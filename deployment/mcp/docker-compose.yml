@@ -56,6 +56,10 @@ services:
       IARSMA_WEBMAIL_MCP_URL: "${IARSMA_WEBMAIL_MCP_URL:-}"
       IARSMA_AGENT_CONTEXT_ACTION_LOG_URL: "${IARSMA_AGENT_CONTEXT_ACTION_LOG_URL:-}"
       IARSMA_MEMORY_BACKEND_URL: "${IARSMA_MEMORY_BACKEND_URL:-}"
+      # files.* reads the operator's GitHub repo, which Stalwart can't
+      # restrict per user. Comma-separated Stalwart usernames allowed
+      # the files:* scopes; empty means nobody.
+      IARSMA_FILES_ALLOWED_USERS: "${IARSMA_FILES_ALLOWED_USERS:-}"
     # Healthcheck via the same /mcp endpoint; an unauthenticated POST
     # returns 401 quickly, which is enough to confirm the listener
     # is alive without needing a valid token in the image config.

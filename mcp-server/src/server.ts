@@ -77,6 +77,8 @@ export type IarsmaServerOptions = {
    * tool is denied until the operator grants scopes explicitly.
    */
   readonly localScopes?: ScopeSet;
+  /** Pending-approval writer for `APPROVAL_REQUIRED_TOOLS` (D-062). */
+  readonly approvalSink?: DispatcherDeps['approvalSink'];
 };
 
 export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
@@ -86,6 +88,7 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
   const dispatcher = createDispatcher({
     tools: opts.tools,
     ...(opts.handlers !== undefined ? { handlers: opts.handlers } : {}),
+    ...(opts.approvalSink !== undefined ? { approvalSink: opts.approvalSink } : {}),
   });
 
   const capabilities: Record<string, unknown> = { tools: {} };
@@ -142,12 +145,16 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
       | undefined;
     const scopes = authInfo?.scopes ?? opts.localScopes ?? NO_SCOPES;
     const cleanInput = stripIarsmaArgs(args);
+    // D-046: a destructive tool called without an explicit mode previews.
+    // Committing takes `{mode: 'commit', params}` (or the flat
+    // `_iarsmaDryRun: false`). Read-only tools have nothing to preview.
+    const isDestructive = opts.tools.get(req.params.name)?.isDestructive === true;
     const dryRun =
       envelopeDryRun !== undefined
         ? envelopeDryRun
         : typeof dryRunArg === 'boolean'
           ? dryRunArg
-          : false;
+          : isDestructive;
 
     const result = await dispatcher.invoke(req.params.name, cleanInput, scopes, {
       dryRun,
@@ -184,7 +191,6 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
                 status: 'pending_approval',
                 approvalId: result.approvalId,
                 message: result.reason,
-                pollUrl: `/agents/approvals/${encodeURIComponent(result.approvalId)}`,
               }),
             },
           ],

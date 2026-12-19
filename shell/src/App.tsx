@@ -60,7 +60,12 @@ import { accentAtom, applyAppearance, densityAtom } from './runtime/appearance.j
 import { hiddenCalendarIdsAtom, toggleCalendarId } from './runtime/calendar-visibility.js';
 import { createSendBuffer, type SendBuffer } from './runtime/send-buffer.js';
 import { SendBufferProvider, useOutboxCount } from './runtime/send-buffer-context.js';
-import type { MailSendInput, MailSendResult, Session } from './runtime/jmap-client.js';
+import type {
+  MailModifyInput,
+  MailSendInput,
+  MailSendResult,
+  Session,
+} from './runtime/jmap-client.js';
 import type { LabelDef } from './runtime/label-registry.js';
 import { DEFAULT_LABEL_COLOR } from './runtime/label-registry.js';
 import { pushGenerationAtom, usePushSubscription } from './runtime/push-subscription.js';
@@ -432,6 +437,23 @@ function toApprovalCard(req: ApprovalRequest): {
 
 function summarizeApproval(req: ApprovalRequest): string {
   switch (req.toolName) {
+    case 'mail.send': {
+      const p = req.params as { subject?: unknown; to?: unknown };
+      const to = Array.isArray(p.to) ? (p.to as Array<{ email?: unknown }>) : [];
+      const first = to[0]?.email;
+      if (typeof p.subject === 'string' && typeof first === 'string') {
+        const more = to.length > 1 ? ` +${to.length - 1}` : '';
+        return `Send "${p.subject}" to ${first}${more}`;
+      }
+      return req.toolName;
+    }
+    case 'mail.delete': {
+      const ids = (req.params as { emailIds?: unknown }).emailIds;
+      if (Array.isArray(ids)) {
+        return `Move ${ids.length} ${ids.length === 1 ? 'email' : 'emails'} to Trash`;
+      }
+      return req.toolName;
+    }
     case 'files.propose_write': {
       const p = req.params as { path?: unknown; message?: unknown };
       if (typeof p.path === 'string' && typeof p.message === 'string') {
@@ -445,23 +467,57 @@ function summarizeApproval(req: ApprovalRequest): string {
 }
 
 /**
- * Dispatch an approved action by tool name (Phase 5b, D-053).
+ * Validate an approved action and return the function that runs it
+ * (Phase 5b, D-053; mail tools D-062).
  *
- * The MCP server appends pending approvals but never executes destructive
- * GitHub writes — the browser holds those credentials. When the human
- * approves, this function runs the underlying action using the user's
- * IDB-backed GitHub PAT, then the caller flips the approval keyword to
- * `$approval_approved` via the JMAP store.
+ * The MCP server appends pending approvals but never executes them — the
+ * browser holds the credentials (the user's GitHub PAT, the user's JMAP
+ * session). When the human approves, the caller validates the action here,
+ * flips the approval keyword to `$approval_approved`, and only then runs
+ * the returned function, so a failed keyword write can't lead to a second
+ * run of the same approval.
  *
  * Per-tool dispatch is intentionally explicit (no registry of executors)
  * so the auth posture for each new approve-able tool is reviewed
  * individually before it lands.
  */
-async function executeApprovedAction(
+function prepareApprovedAction(
   approval: ApprovalRequest,
   gh: ReturnType<typeof githubClient> | null,
-): Promise<void> {
+  invoker: Invoker,
+): () => Promise<void> {
   switch (approval.toolName) {
+    case 'mail.send': {
+      // D-062: an agent's send runs as the user's own commit, through the
+      // logging invoker, with only the fields the Approvals card showed.
+      const input = pickMailSendInput(approval.params);
+      if (input === null) {
+        throw new Error('mail.send approval is missing recipients, subject, identity or body.');
+      }
+      return async () => {
+        await invoker.invoke('mail.send', input);
+      };
+    }
+    case 'mail.delete': {
+      const params = approval.params as { emailIds?: unknown } | null;
+      const ids = params?.emailIds;
+      if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
+        throw new Error('mail.delete approval is missing emailIds.');
+      }
+      const emailIds = ids as string[];
+      return async () => {
+        await invoker.invoke('mail.delete', { emailIds });
+      };
+    }
+    case 'mail.modify': {
+      const input = pickMailModifyInput(approval.params);
+      if (input === null) {
+        throw new Error('mail.modify approval is missing emailIds or a mailbox change.');
+      }
+      return async () => {
+        await invoker.invoke('mail.modify', input);
+      };
+    }
     case 'files.propose_write': {
       if (gh === null) {
         throw new Error(
@@ -484,23 +540,74 @@ async function executeApprovedAction(
       ) {
         throw new Error('files.propose_write approval is missing path/content/message.');
       }
+      const { path, content, message } = params;
       const baseSha =
         typeof preview.diff?.baseSha === 'string' && preview.diff.baseSha.length > 0
           ? preview.diff.baseSha
           : undefined;
-      await gh.write(
-        params.path,
-        params.content,
-        params.message,
-        ...(baseSha !== undefined ? [baseSha] : []),
-      );
-      return;
+      return async () => {
+        await gh.write(path, content, message, ...(baseSha !== undefined ? [baseSha] : []));
+      };
     }
     default:
       throw new Error(
         `Approval execution for tool '${approval.toolName}' is not wired in this browser build.`,
       );
   }
+}
+
+/**
+ * Copy only the `MailSendInput` fields the Approvals card renders, so an
+ * agent can't slip an unseen field into an approved send.
+ */
+function pickMailSendInput(raw: unknown): MailSendInput | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const p = raw as Partial<MailSendInput>;
+  if (
+    typeof p.sentMailboxId !== 'string' ||
+    typeof p.identityId !== 'string' ||
+    p.from === undefined ||
+    !Array.isArray(p.to) ||
+    typeof p.subject !== 'string' ||
+    (p.bodyText === undefined && p.bodyHtml === undefined)
+  ) {
+    return null;
+  }
+  return {
+    sentMailboxId: p.sentMailboxId,
+    identityId: p.identityId,
+    from: p.from,
+    to: p.to,
+    subject: p.subject,
+    ...(p.cc !== undefined ? { cc: p.cc } : {}),
+    ...(p.bcc !== undefined ? { bcc: p.bcc } : {}),
+    ...(p.bodyText !== undefined ? { bodyText: p.bodyText } : {}),
+    ...(p.bodyHtml !== undefined ? { bodyHtml: p.bodyHtml } : {}),
+    ...(p.inReplyTo !== undefined ? { inReplyTo: p.inReplyTo } : {}),
+    ...(p.references !== undefined ? { references: p.references } : {}),
+    ...(p.sendAt !== undefined ? { sendAt: p.sendAt } : {}),
+    ...(p.attachments !== undefined ? { attachments: p.attachments } : {}),
+  };
+}
+
+function pickMailModifyInput(raw: unknown): MailModifyInput | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const p = raw as { emailIds?: unknown; patch?: unknown };
+  const ids = p.emailIds;
+  if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => typeof id === 'string')) {
+    return null;
+  }
+  const patch = p.patch as MailModifyInput['patch'] | null | undefined;
+  if (patch === null || typeof patch !== 'object' || patch.mailboxIds === undefined) {
+    return null;
+  }
+  return {
+    emailIds: ids as string[],
+    patch: {
+      mailboxIds: patch.mailboxIds,
+      ...(patch.keywords !== undefined ? { keywords: patch.keywords } : {}),
+    },
+  };
 }
 
 /** SegmentedControl options for the mail layout toggle. Icon glyphs
@@ -1622,8 +1729,12 @@ function SignedInShell({
               onApprove={async (id) => {
                 const approval = approvals.find((a) => a.id === id);
                 if (approval === undefined) return;
-                await executeApprovedAction(approval, gh);
+                // Validate first, then mark approved, then run: if marking
+                // fails nothing has run, and a run that fails can't be
+                // re-approved into a second send.
+                const run = prepareApprovedAction(approval, gh, invoker);
                 await approvalStore.approve(id);
+                await run();
                 setCrudRefresh((n) => n + 1);
               }}
               onDeny={async (id) => {

@@ -207,6 +207,18 @@ const commitRes = await client.callTool({
 });
 ```
 
+A destructive tool called **without** a `mode` previews; it never commits by default (D-046).
+
+### Sending and deleting mail need the owner's approval
+
+An agent's `mail.send` or `mail.delete` commit, or a `mail.modify` that moves mail between folders, never runs directly (D-062). The server checks the request, queues it in the user's Approvals view and returns:
+
+```json
+{ "status": "pending_approval", "approvalId": "<id>", "message": "mail.send is waiting for the account owner to approve it..." }
+```
+
+Nothing is sent or moved until the user approves it in Iarsma; the browser then runs it with the user's own session. The commit needs an HTTP connection with a per-agent key, because the approval is written with that key; stdio callers get `forbidden`.
+
 ## Same flow with curl
 
 For one-off scripting, you can hit the HTTP endpoint directly. The body is JSON-RPC 2.0 over MCP's call shape:

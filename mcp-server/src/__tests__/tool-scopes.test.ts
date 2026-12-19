@@ -115,9 +115,9 @@ describe('call-time scope enforcement', () => {
   it('allows when the caller holds the required scope', async () => {
     const d = createDispatcher({
       tools,
-      handlers: new Map([['mail.send', echoHandler]]),
+      handlers: new Map([['thread.get', echoHandler]]),
     });
-    const r = await d.invoke('mail.send', { to: 'a@b.com' }, makeScopeSet(['mail:send']));
+    const r = await d.invoke('thread.get', { threadId: 't1' }, makeScopeSet(['mail:read']));
     expect(r).toMatchObject({ kind: 'ok' });
   });
 
