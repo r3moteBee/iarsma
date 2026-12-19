@@ -97,7 +97,7 @@ package version="0.0.0" base_path="/":
     set -euo pipefail
     just codegen
     just wasm
-    VITE_BASE_PATH={{base_path}} pnpm --filter '@iarsma/shell' run build
+    IARSMA_VERSION={{version}} VITE_BASE_PATH={{base_path}} pnpm --filter '@iarsma/shell' run build
     # Append a base-path slug to the filename for non-root builds so
     # multiple base-path variants don't collide.
     if [[ "{{base_path}}" == "/" ]]; then

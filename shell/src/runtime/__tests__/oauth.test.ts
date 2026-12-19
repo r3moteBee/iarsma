@@ -44,11 +44,11 @@ const CONFIG = {
   redirectUri: 'http://localhost:5173/auth/callback',
 };
 
-function discoveryFetch(): typeof fetch {
+function discoveryFetch(overrides: Record<string, unknown> = {}): typeof fetch {
   return vi.fn(async (url) => {
     const u = String(url);
     if (u.endsWith('/.well-known/openid-configuration')) {
-      return new Response(JSON.stringify(STALWART_DISCOVERY), {
+      return new Response(JSON.stringify({ ...STALWART_DISCOVERY, ...overrides }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -89,6 +89,50 @@ describe('startSignIn', () => {
     expect(codeChallenge).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(state).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(nonce).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
+
+  const MAIL = 'urn:ietf:params:oauth:scope:mail';
+  const CONTACTS = 'urn:ietf:params:oauth:scope:contacts';
+  const CALENDARS = 'urn:ietf:params:oauth:scope:calendars';
+  const FILES = 'urn:ietf:params:oauth:scope:files';
+  const SECURITY = 'urn:stalwart:oauth:scope:security';
+
+  it.each([
+    [
+      'Stalwart 1.x',
+      [
+        'openid',
+        'offline_access',
+        MAIL,
+        CONTACTS,
+        CALENDARS,
+        SECURITY,
+        'urn:stalwart:oauth:scope:settings',
+        'urn:stalwart:oauth:scope:full',
+        FILES,
+      ],
+      ['openid', 'offline_access', MAIL, CONTACTS, CALENDARS, FILES, SECURITY],
+    ],
+    [
+      'Stalwart 0.16',
+      ['openid', 'offline_access', MAIL, CONTACTS, CALENDARS],
+      ['openid', 'offline_access', MAIL, CONTACTS, CALENDARS],
+    ],
+    ['a server that lists no scopes', undefined, ['openid', 'offline_access']],
+  ])('requests the access Iarsma needs from %s', async (_server, supported, expected) => {
+    _resetDiscoveryCacheForTests();
+    let redirectedTo = '';
+    await expect(
+      startSignIn({
+        config: CONFIG,
+        storage: inMemoryAuthStorage(),
+        fetch: discoveryFetch({ scopes_supported: supported }),
+        redirect: (url) => {
+          redirectedTo = url;
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_callback' });
+    expect(new URL(redirectedTo).searchParams.get('scope')?.split(' ')).toEqual(expected);
   });
 
   it('persists a PKCE entry that the callback can later look up by state', async () => {

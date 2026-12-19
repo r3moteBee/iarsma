@@ -165,6 +165,30 @@ function client(config: ShellConfig): oauth.Client {
   };
 }
 
+/** Sign-in itself, plus a refresh token. */
+const SIGN_IN_SCOPES = ['openid', 'offline_access'];
+
+/**
+ * Access Iarsma uses. Stalwart 1.x limits a token to its scopes (`security`
+ * covers the agent API keys) and refuses a sign-in that asks for one the
+ * OAuth client isn't allowed (docs/stalwart-setup.md P-1.1). Stalwart 0.16
+ * gives every token the account's full access whatever is requested.
+ */
+const ACCESS_SCOPES = [
+  'urn:ietf:params:oauth:scope:mail',
+  'urn:ietf:params:oauth:scope:contacts',
+  'urn:ietf:params:oauth:scope:calendars',
+  'urn:ietf:params:oauth:scope:files',
+  'urn:stalwart:oauth:scope:security',
+];
+
+/** Access scopes are requested only where advertised: a provider may reject
+ *  a scope it doesn't know. */
+function signInScope(as: DiscoveredAs): string {
+  const supported = as.scopes_supported ?? [];
+  return [...SIGN_IN_SCOPES, ...ACCESS_SCOPES.filter((s) => supported.includes(s))].join(' ');
+}
+
 /**
  * Start the sign-in flow. Generates PKCE + state + nonce, stashes them,
  * redirects the browser to the authorization endpoint. Does not return
@@ -193,7 +217,7 @@ export async function startSignIn(deps: OAuthDeps): Promise<never> {
   url.searchParams.set('client_id', deps.config.clientId);
   url.searchParams.set('redirect_uri', deps.config.redirectUri);
   url.searchParams.set('response_type', 'code');
-  url.searchParams.set('scope', 'openid offline_access');
+  url.searchParams.set('scope', signInScope(as));
   url.searchParams.set('state', state);
   url.searchParams.set('nonce', nonce);
   url.searchParams.set('code_challenge', codeChallenge);

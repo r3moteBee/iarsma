@@ -2,6 +2,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
+import { STALWART_MANIFEST_FILE, stalwartAppManifest } from './src/bundle/stalwart-manifest';
 import { cspConnectOrigins, stripMonacoCdnDefault, transformCspMeta } from './src/security/csp';
 
 // Vite is the bundler. Same as tuatha (6.4+) — muscle memory carries over.
@@ -82,6 +83,21 @@ function iarsmaCsp(): Plugin {
   };
 }
 
+// Stalwart 1.x only serves bundles that carry its app manifest.
+function stalwartManifest(): Plugin {
+  return {
+    name: 'iarsma-stalwart-manifest',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: STALWART_MANIFEST_FILE,
+        source: stalwartAppManifest(process.env['IARSMA_VERSION']),
+      });
+    },
+  };
+}
+
 // Sourcemaps: off for release builds. The source is public, so maps leak
 // nothing, but they are ~47 MB (Monaco's ~35 MB) against ~16 MB of code in
 // the zip Stalwart serves and the SW caches, and any tag's maps rebuild
@@ -93,7 +109,7 @@ const sourcemap = rawSourcemap === 'hidden' ? 'hidden' : rawSourcemap === 'true'
 
 export default defineConfig({
   base: basePath,
-  plugins: [react(), iarsmaCsp()],
+  plugins: [react(), iarsmaCsp(), stalwartManifest()],
   server: {
     port: 5173,
     strictPort: true,
