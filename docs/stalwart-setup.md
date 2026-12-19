@@ -21,6 +21,7 @@ Iarsma signs users in with OAuth 2.1 + PKCE against Stalwart's built-in OIDC pro
    - **Client Secret:** *leave blank.* Iarsma is a browser-based public client; no secret will ship with the bundle.
    - **Auth Method:** `none` / `PKCE only` / `Public client` — whichever wording your Stalwart UI uses for the no-secret posture.
    - **Grant Types:** `authorization_code` + `refresh_token`.
+   - **Scopes** (Stalwart 1.x only): mail, contacts, calendars, files **and security**. See *Scopes on Stalwart 1.x* below.
    - **PKCE Required:** **on** (S256). PKCE is the only thing protecting the auth-code exchange for a public client.
    - **Redirect URIs:** see *Redirect URIs* below.
    - **Description:** something humans will recognize (e.g. `Iarsma webmail`).
@@ -39,6 +40,22 @@ Register every origin that will host the shell. Phase 0 typically needs all thre
 | Production (web bundle on Stalwart) | `https://<your-mail-server>/<prefix>/auth/callback` | `<prefix>` matches your Stalwart Web Application URL prefix (default `/iarsma` per `deployment.md`) |
 
 Stalwart performs an exact-match check at the auth-request stage. A typo here surfaces as a redirect-uri-mismatch error from the auth server before the user ever sees a sign-in screen.
+
+### Scopes on Stalwart 1.x
+
+Stalwart 0.16 gives every token the account's full access. Stalwart 1.x limits a token to the scopes the app requests, and only allows the ones listed on the OAuth client:
+
+| Scope | Used for |
+|---|---|
+| `urn:ietf:params:oauth:scope:mail` | Mail |
+| `urn:ietf:params:oauth:scope:contacts` | Contacts |
+| `urn:ietf:params:oauth:scope:calendars` | Calendars |
+| `urn:ietf:params:oauth:scope:files` | Files, labels |
+| `urn:stalwart:oauth:scope:security` | Agent API keys |
+
+Iarsma requests each of these that the server advertises in `scopes_supported`. If the client is missing one, Stalwart rejects the whole sign-in with `invalid_scope`.
+
+**Upgrading from 0.16:** `stalwart-migrate` allows mail, contacts, calendars and files by default, but not `security`. Add it to the `webmail` client in the admin UI after the upgrade; until then nobody can sign in to Iarsma. Everyone signs in again after the upgrade, and sees a consent screen once.
 
 ### Verification
 

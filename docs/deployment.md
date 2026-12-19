@@ -46,6 +46,7 @@ The zip's files live **at the root** — no wrapper directory. Stalwart's Web Ap
 ```
 index.html
 version.json            # { "version": "...", "builtAt": "..." }
+stalwart-app.json       # { "id": "iarsma", "version": "..." } — required by Stalwart 1.x
 assets/
 ├─ index-<hash>.js      # Vite bundle, gzip-friendly
 ├─ index-<hash>.css
@@ -53,6 +54,8 @@ assets/
 ├─ action_log.core-<hash>.wasm
 └─ ...
 ```
+
+The Vite build writes `stalwart-app.json` from `IARSMA_VERSION`. Stalwart 1.x refuses a bundle without it, so a prefix that returns 404 after an upgrade to 1.x is usually running a release from before the manifest was added. Stalwart 0.16 ignores it.
 
 The deployer drops their `config.json` alongside `index.html` (or bakes it into the zip before distribution). Schema lives in `shell/src/config.ts`.
 
