@@ -39,7 +39,7 @@
     "typescript-eslint": "^8.59.0"
   },
   "pnpm": {
-    "//": "Security patches forced into transitive deps via overrides. We don't own the manifest entry — these arrived as advisories on packages our parent deps pulled in. Remove an entry once the parent dep pulls in the patched range natively. Every range is capped to the major the parents support: an open-ended `>=` would let a lockfile refresh jump to an incompatible major. As of 2026-12-19: hono, ip-address → via @modelcontextprotocol/sdk. fast-uri → via ajv (MCP SDK + Fastify). dompurify → pinned exactly by monaco-editor. @babel/core, browserslist, baseline-browser-mapping, semver@6 → via jotai's and Vite's Babel toolchain.",
+    "//": "Security patches forced into transitive deps via overrides. We don't own the manifest entry — these arrived as advisories on packages our parent deps pulled in. Remove an entry once the parent dep pulls in the patched range natively. Every range is capped to the major the parents support: an open-ended `>=` would let a lockfile refresh jump to an incompatible major. As of 2026-12-19: hono, ip-address → via @modelcontextprotocol/sdk. fast-uri → via ajv (MCP SDK + Fastify). dompurify → pinned exactly by monaco-editor. @babel/core, browserslist, baseline-browser-mapping, semver@6 → via jotai's and Vite's Babel toolchain. cross-spawn → via ESLint.",
     "overrides": {
       "hono": "^4.13.16",
       "fast-uri": "^3.1.9",
@@ -48,7 +48,8 @@
       "@babel/core": "^7.29.6",
       "browserslist": "^4.28.7",
       "baseline-browser-mapping": "^2.11.0",
-      "semver@^6": "^6.3.2"
+      "semver@^6": "^6.3.2",
+      "cross-spawn": "^7.1.2"
     }
   }
 }
