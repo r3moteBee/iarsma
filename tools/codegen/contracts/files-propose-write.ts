@@ -21,9 +21,7 @@ import { z } from 'zod';
 import { capability } from '../src/index.js';
 
 const Diff = z.object({
-  unified: z
-    .string()
-    .describe('Unified diff (`--- a/path` / `+++ b/path` headers + hunks).'),
+  unified: z.string().describe('Unified diff (`--- a/path` / `+++ b/path` headers + hunks).'),
   baseSha: z
     .string()
     .describe(
@@ -45,13 +43,10 @@ export const filesProposeWrite = capability({
   description:
     'Propose a write to a file in the connected GitHub repo. Dry-run reads the ' +
     'current content and returns a unified diff. Commit appends a pending ' +
-    'approval to the user\'s Approvals mailbox; the actual GitHub commit happens ' +
+    "approval to the user's Approvals mailbox; the actual GitHub commit happens " +
     'browser-side after the human approves.',
   input: z.object({
-    path: z
-      .string()
-      .min(1)
-      .describe('Target file path relative to repo root.'),
+    path: z.string().min(1).describe('Target file path relative to repo root.'),
     content: z
       .string()
       .describe(

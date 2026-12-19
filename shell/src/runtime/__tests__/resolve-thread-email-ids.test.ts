@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  fetchResolveThreadEmailIds,
-  type Session,
-} from '../jmap-client.js';
+import { fetchResolveThreadEmailIds, type Session } from '../jmap-client.js';
 
 function fakeSession(): Session {
   // Only the fields the resolver reads need to be real.

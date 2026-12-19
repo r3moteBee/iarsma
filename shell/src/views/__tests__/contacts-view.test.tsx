@@ -234,7 +234,9 @@ describe('ContactsView CRUD', () => {
     dialogs.forEach((dialog) => {
       const btn = within(dialog as HTMLElement).queryByText('Delete this contact?');
       if (btn) {
-        confirmDeleteBtn = within(dialog as HTMLElement).getByText('Delete', { selector: 'button' });
+        confirmDeleteBtn = within(dialog as HTMLElement).getByText('Delete', {
+          selector: 'button',
+        });
       }
     });
     expect(confirmDeleteBtn).not.toBeNull();

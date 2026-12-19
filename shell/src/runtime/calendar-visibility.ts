@@ -51,10 +51,7 @@ export const hiddenCalendarIdsAtom = atom(
   },
 );
 
-export function toggleCalendarId(
-  hidden: readonly string[],
-  id: string,
-): readonly string[] {
+export function toggleCalendarId(hidden: readonly string[], id: string): readonly string[] {
   if (hidden.includes(id)) return hidden.filter((x) => x !== id);
   return [...hidden, id];
 }

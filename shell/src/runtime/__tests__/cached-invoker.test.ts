@@ -16,10 +16,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cachedInvoker } from '../cached-invoker.js';
-import {
-  inMemoryCacheStorage,
-  type CacheStorage,
-} from '../cache-storage.js';
+import { inMemoryCacheStorage, type CacheStorage } from '../cache-storage.js';
 import type { Invoker } from '../invoker.js';
 
 function inner(handlers: Record<string, () => unknown>): {
@@ -345,9 +342,7 @@ describe('cachedInvoker — revalidation errors', () => {
     await flush();
     expect(onRevalidationError).toHaveBeenCalledTimes(1);
     expect(onRevalidationError.mock.calls[0]?.[0]).toBe('thread.list');
-    expect((onRevalidationError.mock.calls[0]?.[1] as Error).message).toBe(
-      'boom',
-    );
+    expect((onRevalidationError.mock.calls[0]?.[1] as Error).message).toBe('boom');
   });
 
   it('cache-miss errors propagate to the caller', async () => {
@@ -357,9 +352,9 @@ describe('cachedInvoker — revalidation errors', () => {
       },
     });
     const wrapped = cachedInvoker({ inner: invoker, store: cache });
-    await expect(
-      wrapped.invoke('thread.list', { mailboxId: 'mb1' }),
-    ).rejects.toThrow('miss-time error');
+    await expect(wrapped.invoke('thread.list', { mailboxId: 'mb1' })).rejects.toThrow(
+      'miss-time error',
+    );
   });
 
   // PR 58 regression — when the caller passes `bypassCache: true`,
@@ -382,15 +377,9 @@ describe('cachedInvoker — revalidation errors', () => {
 
     // Subsequent call with bypassCache: counter increments again, and
     // the FRESH value is what we receive (not the cached `t1`).
-    const r2 = await wrapped.invoke(
-      'thread.list',
-      { mailboxId: 'mb1' },
-      { bypassCache: true },
-    );
+    const r2 = await wrapped.invoke('thread.list', { mailboxId: 'mb1' }, { bypassCache: true });
     expect((r2 as { threads: { id: string }[] }).threads[0]!.id).not.toBe('t1');
-    expect((r2 as { threads: { id: string }[] }).threads[0]!.id).toBe(
-      `t${counter}`,
-    );
+    expect((r2 as { threads: { id: string }[] }).threads[0]!.id).toBe(`t${counter}`);
     // Cache write-through: the bypass-fetched value is now in the
     // cache. A non-bypass call returns it synchronously.
     const r3 = await wrapped.invoke('thread.list', { mailboxId: 'mb1' });
@@ -398,5 +387,100 @@ describe('cachedInvoker — revalidation errors', () => {
       (r2 as { threads: { id: string }[] }).threads[0]!.id,
     );
     expect(calls.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('cachedInvoker — account isolation (getOwner)', () => {
+  it("never serves one account's cached rows to another account", async () => {
+    let owner: string | null = 'alice-sub';
+    let mailbox = 'alice-inbox';
+    const { invoker, calls } = inner({
+      'mailbox.list': () => [{ id: mailbox }],
+    });
+    const wrapped = cachedInvoker({ inner: invoker, store: cache, getOwner: () => owner });
+
+    expect(await wrapped.invoke('mailbox.list', {})).toEqual([{ id: 'alice-inbox' }]);
+    await flush();
+
+    // Bob signs in on the same browser; the cache was NOT cleared.
+    owner = 'bob-sub';
+    mailbox = 'bob-inbox';
+    const out = await wrapped.invoke('mailbox.list', {});
+    expect(out).toEqual([{ id: 'bob-inbox' }]);
+    // A miss for Bob (fetched synchronously), not Alice's row + SWR.
+    expect(calls).toHaveLength(2);
+  });
+
+  it('serves a hit to the same owner (stale-while-revalidate still works)', async () => {
+    const { invoker, calls } = inner({ 'mailbox.list': () => [{ id: 'inbox' }] });
+    const wrapped = cachedInvoker({ inner: invoker, store: cache, getOwner: () => 'alice-sub' });
+    await wrapped.invoke('mailbox.list', {});
+    await flush();
+    expect(await wrapped.invoke('mailbox.list', {})).toEqual([{ id: 'inbox' }]);
+    await flush();
+    // Initial miss + background revalidation of the hit.
+    expect(calls).toHaveLength(2);
+  });
+
+  it('treats unscoped rows written before scoping existed as a miss', async () => {
+    await cache.put('mailboxes', '{}', [{ id: 'legacy-row-of-unknown-owner' }]);
+    const { invoker } = inner({ 'mailbox.list': () => [{ id: 'fresh' }] });
+    const wrapped = cachedInvoker({ inner: invoker, store: cache, getOwner: () => 'alice-sub' });
+    expect(await wrapped.invoke('mailbox.list', {})).toEqual([{ id: 'fresh' }]);
+  });
+
+  it('bypasses the cache entirely when there is no owner', async () => {
+    await cache.put('mailboxes', '{}', { owner: 'alice-sub', value: [{ id: 'alice' }] });
+    const { invoker, calls } = inner({ 'mailbox.list': () => [{ id: 'anon' }] });
+    const wrapped = cachedInvoker({ inner: invoker, store: cache, getOwner: () => null });
+    expect(await wrapped.invoke('mailbox.list', {})).toEqual([{ id: 'anon' }]);
+    expect(calls).toHaveLength(1);
+    // Nothing written for the owner-less call.
+    expect(await cache.get('mailboxes', '{}')).toEqual({
+      owner: 'alice-sub',
+      value: [{ id: 'alice' }],
+    });
+  });
+
+  it('does not share an in-flight fetch across owners', async () => {
+    let owner = 'alice-sub';
+    let resolveAlice: (v: unknown) => void = () => {};
+    const calls: string[] = [];
+    const invoker: Invoker = {
+      async invoke() {
+        calls.push(owner);
+        if (owner === 'alice-sub') {
+          return (await new Promise<unknown>((r) => {
+            resolveAlice = r;
+          })) as never;
+        }
+        return [{ id: 'bob' }] as never;
+      },
+    };
+    const wrapped = cachedInvoker({ inner: invoker, store: cache, getOwner: () => owner });
+    const alicePromise = wrapped.invoke('mailbox.list', {});
+    await flush();
+    owner = 'bob-sub';
+    const bob = await wrapped.invoke('mailbox.list', {});
+    expect(bob).toEqual([{ id: 'bob' }]);
+    resolveAlice([{ id: 'alice' }]);
+    expect(await alicePromise).toEqual([{ id: 'alice' }]);
+    expect(calls).toEqual(['alice-sub', 'bob-sub']);
+  });
+});
+
+describe('cachedInvoker — account change during a fetch', () => {
+  it('does not write a result through when the owner changed mid-flight', async () => {
+    let owner: string | null = 'alice-sub';
+    const invoker: Invoker = {
+      async invoke() {
+        // The token layer switched accounts while this request ran.
+        owner = 'bob-sub';
+        return [{ id: 'whose-is-this' }] as never;
+      },
+    };
+    const wrapped = cachedInvoker({ inner: invoker, store: cache, getOwner: () => owner });
+    expect(await wrapped.invoke('mailbox.list', {})).toEqual([{ id: 'whose-is-this' }]);
+    expect(await cache.get('mailboxes', '{}')).toBeNull();
   });
 });

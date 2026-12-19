@@ -23,7 +23,8 @@ import type { ToolError } from '../types.js';
 const SAMPLE_SESSION: Session = {
   username: 'user@example.net',
   apiUrl: 'https://sw-mail.example.net/jmap/',
-  downloadUrl: 'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
+  downloadUrl:
+    'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
   uploadUrl: 'https://sw-mail.example.net/jmap/upload/{accountId}/',
   eventSourceUrl:
     'https://sw-mail.example.net/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}',
@@ -31,10 +32,7 @@ const SAMPLE_SESSION: Session = {
   primaryAccountIdMail: 'c',
 };
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
@@ -214,9 +212,7 @@ describe('parseContactGetResponse', () => {
 
   it('throws when contact is not found (empty list)', () => {
     const response = JSON.stringify({
-      methodResponses: [
-        ['ContactCard/get', { list: [] }, '0'],
-      ],
+      methodResponses: [['ContactCard/get', { list: [] }, '0']],
     });
     expect(() => parseContactGetResponse(response)).toThrow();
   });

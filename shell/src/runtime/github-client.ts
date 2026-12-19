@@ -65,12 +65,7 @@ export interface GitHubClient {
   /** Read the file at the given path. */
   read(path: string): Promise<FileContent>;
   /** Create or update a file. Pass `sha` when updating an existing file. */
-  write(
-    path: string,
-    content: string,
-    message: string,
-    sha?: string,
-  ): Promise<CommitResult>;
+  write(path: string, content: string, message: string, sha?: string): Promise<CommitResult>;
   /** Delete a file. `sha` is the current blob SHA (required by GitHub). */
   delete(path: string, message: string, sha: string): Promise<CommitResult>;
   /** Commit history for a single path. */
@@ -164,10 +159,7 @@ export type GitHubClientOptions = {
   readonly baseUrl?: string;
 };
 
-export function githubClient(
-  config: GitHubConfig,
-  opts?: GitHubClientOptions,
-): GitHubClient {
+export function githubClient(config: GitHubConfig, opts?: GitHubClientOptions): GitHubClient {
   const base = opts?.baseUrl ?? 'https://api.github.com';
   const branch = config.branch ?? 'main';
   const doFetch: typeof fetch = opts?.fetchImpl ?? fetch;
@@ -281,9 +273,7 @@ export function githubClient(
         `sha=${encodeURIComponent(branch)}`,
         `per_page=${limit}`,
       ].join('&');
-      const resp = await api(
-        `/repos/${config.owner}/${config.repo}/commits?${query}`,
-      );
+      const resp = await api(`/repos/${config.owner}/${config.repo}/commits?${query}`);
       if (!resp.ok) {
         throw new Error(`github history ${path}: ${resp.status} ${await errorText(resp)}`);
       }

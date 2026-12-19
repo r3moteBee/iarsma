@@ -8,12 +8,7 @@
  */
 
 import { useAtom } from 'jotai';
-import {
-  ACCENT_PRESETS,
-  accentAtom,
-  accentDef,
-  type AccentPreset,
-} from '../runtime/appearance.js';
+import { ACCENT_PRESETS, accentAtom, accentDef, type AccentPreset } from '../runtime/appearance.js';
 import styles from './accent-picker.module.css';
 
 export function AccentPicker() {

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  toggle,
-  selectRange,
-  selectAll,
-  clearSelection,
-} from '../thread-selection.js';
+import { toggle, selectRange, selectAll, clearSelection } from '../thread-selection.js';
 
 const IDS = ['a', 'b', 'c', 'd', 'e'];
 

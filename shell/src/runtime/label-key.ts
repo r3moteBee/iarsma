@@ -9,10 +9,7 @@ function slugify(name: string): string {
     .replace(/[_-]+$/g, ''); // re-trim if slice landed on a separator
 }
 
-export function mintLabelKey(
-  name: string,
-  existingKeys: readonly string[],
-): string | null {
+export function mintLabelKey(name: string, existingKeys: readonly string[]): string | null {
   const base = slugify(name);
   if (!base || !KEY_RE.test(base)) return null;
   const taken = new Set(existingKeys.map((k) => k.toLowerCase()));

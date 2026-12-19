@@ -61,9 +61,8 @@ export function AgentDashboardView({
       </header>
 
       <p className={styles.lede}>
-        Issue, revoke, and audit the agents authorized against this
-        mailbox. Token records live in Stalwart, so this list and the
-        Revoke buttons work from any device you sign in on.
+        Issue, revoke, and audit the agents authorized against this mailbox. Token records live in
+        Stalwart, so this list and the Revoke buttons work from any device you sign in on.
       </p>
 
       {/* Aggregate metrics — large readable numbers, no chart yet. */}
@@ -113,7 +112,9 @@ export function AgentDashboardView({
                 <th scope="col" className={styles.numericCol}>
                   Total
                 </th>
-                <th scope="col"><span className="visually-hidden">Actions</span></th>
+                <th scope="col">
+                  <span className="visually-hidden">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -180,7 +181,9 @@ function AgentRow({
         <ul className={styles.scopeList}>
           {a.scopes.map((s) => (
             <li key={s}>
-              <Badge variant="scope" color="neutral">{s}</Badge>
+              <Badge variant="scope" color="neutral">
+                {s}
+              </Badge>
             </li>
           ))}
         </ul>
@@ -192,7 +195,8 @@ function AgentRow({
         {a.actionsInWindow}
         {a.actionsInWindow > 0 ? (
           <span className={styles.commitSplit}>
-            {' '}({a.commitsInWindow} commit, {a.dryRunsInWindow} dry)
+            {' '}
+            ({a.commitsInWindow} commit, {a.dryRunsInWindow} dry)
           </span>
         ) : null}
       </td>
@@ -239,9 +243,8 @@ function AgentRow({
               }
             >
               <p>
-                Revoke the <strong>{a.name}</strong> token? Agents
-                using it will start getting 401s within a few seconds.
-                This can't be undone.
+                Revoke the <strong>{a.name}</strong> token? Agents using it will start getting 401s
+                within a few seconds. This can't be undone.
               </p>
             </Dialog>
           </>
@@ -266,22 +269,32 @@ function AggregateCard({
     <div className={styles.aggregateCard}>
       <div className={styles.aggregateValue}>{value}</div>
       <div className={styles.aggregateLabel}>{label}</div>
-      {hint !== undefined ? (
-        <div className={styles.aggregateHint}>{hint}</div>
-      ) : null}
+      {hint !== undefined ? <div className={styles.aggregateHint}>{hint}</div> : null}
     </div>
   );
 }
 
 function statusFor(a: AgentDashboardEntry): ReactNode {
   if (a.revoked) {
-    return <Badge variant="status" color="warning">Revoked</Badge>;
+    return (
+      <Badge variant="status" color="warning">
+        Revoked
+      </Badge>
+    );
   }
   const expiresMs = Date.parse(a.expiresAt);
   if (!Number.isNaN(expiresMs) && expiresMs < Date.now()) {
-    return <Badge variant="status" color="warning">Expired</Badge>;
+    return (
+      <Badge variant="status" color="warning">
+        Expired
+      </Badge>
+    );
   }
-  return <Badge variant="status" color="accent">Active</Badge>;
+  return (
+    <Badge variant="status" color="accent">
+      Active
+    </Badge>
+  );
 }
 
 function shortId(id: string): string {

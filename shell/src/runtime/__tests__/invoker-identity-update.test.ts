@@ -16,18 +16,15 @@ const SESSION_FIXTURE = readFileSync(
   'utf8',
 );
 
-function makeFetch(
-  apiBodies: readonly string[],
-): { fetch: ReturnType<typeof vi.fn<typeof fetch>>; calls: string[] } {
+function makeFetch(apiBodies: readonly string[]): {
+  fetch: ReturnType<typeof vi.fn<typeof fetch>>;
+  calls: string[];
+} {
   const calls: string[] = [];
   let i = 0;
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.endsWith('/.well-known/jmap')) {
       return new Response(SESSION_FIXTURE, { status: 200 });
     }
@@ -45,13 +42,7 @@ function makeFetch(
 describe('identity.update (PR 33)', () => {
   it('issues Identity/set update with the textSignature patch', async () => {
     const ok = JSON.stringify({
-      methodResponses: [
-        [
-          'Identity/set',
-          { accountId: 'c', updated: { 'I-1': null } },
-          '0',
-        ],
-      ],
+      methodResponses: [['Identity/set', { accountId: 'c', updated: { 'I-1': null } }, '0']],
     });
     const { fetch: fetchMock, calls } = makeFetch([ok]);
     const inv = jmapInvoker({
@@ -73,9 +64,7 @@ describe('identity.update (PR 33)', () => {
 
   it('sends explicit null to clear a signature', async () => {
     const ok = JSON.stringify({
-      methodResponses: [
-        ['Identity/set', { accountId: 'c', updated: { 'I-1': null } }, '0'],
-      ],
+      methodResponses: [['Identity/set', { accountId: 'c', updated: { 'I-1': null } }, '0']],
     });
     const { fetch: fetchMock, calls } = makeFetch([ok]);
     const inv = jmapInvoker({
@@ -92,9 +81,7 @@ describe('identity.update (PR 33)', () => {
 
   it('omits unset patch fields (no field touched server-side)', async () => {
     const ok = JSON.stringify({
-      methodResponses: [
-        ['Identity/set', { accountId: 'c', updated: { 'I-1': null } }, '0'],
-      ],
+      methodResponses: [['Identity/set', { accountId: 'c', updated: { 'I-1': null } }, '0']],
     });
     const { fetch: fetchMock, calls } = makeFetch([ok]);
     const inv = jmapInvoker({

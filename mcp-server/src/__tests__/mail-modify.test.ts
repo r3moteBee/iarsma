@@ -40,11 +40,7 @@ const EMAIL_SET_UPDATE_OK_BODY = JSON.stringify({
   ],
 });
 
-function makeTwoStageFetch(
-  sessionBody: string,
-  setBody: string,
-  setStatus = 200,
-): typeof fetch {
+function makeTwoStageFetch(sessionBody: string, setBody: string, setStatus = 200): typeof fetch {
   let call = 0;
   return vi.fn(async () => {
     call += 1;
@@ -110,12 +106,10 @@ describe('createMailModifyHandler — commit', () => {
     expect((fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(2);
 
     // Verify the second call (Email/set) sent the right body.
-    const secondCall = (fetchSpy as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[1]!;
+    const secondCall = (fetchSpy as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[1]!;
     const sentBody = JSON.parse(secondCall[1].body as string);
-    expect(sentBody.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:mail',
-    ]);
+    expect(sentBody.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail']);
     const methodCall = sentBody.methodCalls[0];
     expect(methodCall[0]).toBe('Email/set');
     // Verify path-based update syntax
@@ -194,10 +188,7 @@ describe('createMailModifyHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     await expect(
-      handler(
-        { emailIds: ['E-001'], patch: {} },
-        { dryRun: true, scopes: SCOPES },
-      ),
+      handler({ emailIds: ['E-001'], patch: {} }, { dryRun: true, scopes: SCOPES }),
     ).rejects.toThrow(/patch.*mailboxIds.*keywords/);
   });
 
@@ -208,10 +199,7 @@ describe('createMailModifyHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     await expect(
-      handler(
-        { emailIds: ['E-001'] },
-        { dryRun: true, scopes: SCOPES },
-      ),
+      handler({ emailIds: ['E-001'] }, { dryRun: true, scopes: SCOPES }),
     ).rejects.toThrow(/patch/);
   });
 });

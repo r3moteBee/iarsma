@@ -516,10 +516,7 @@ describe('CalendarView', () => {
       fireEvent.click(start);
       fireEvent.keyDown(start, { key: 'ArrowDown' });
       // 15 May + 7 days = 22 May.
-      expect(screen.getByTestId('calendar-day-2026-05-22')).toHaveAttribute(
-        'tabindex',
-        '0',
-      );
+      expect(screen.getByTestId('calendar-day-2026-05-22')).toHaveAttribute('tabindex', '0');
     });
 
     it('Enter on a focused cell calls onDateChange with that day', () => {
@@ -552,9 +549,7 @@ describe('CalendarView', () => {
           onDateChange={noop}
         />,
       );
-      const focusable = document.querySelectorAll<HTMLElement>(
-        '[data-date][tabindex="0"]',
-      );
+      const focusable = document.querySelectorAll<HTMLElement>('[data-date][tabindex="0"]');
       expect(focusable.length).toBe(1);
     });
   });
@@ -985,12 +980,8 @@ describe('CalendarView', () => {
       const chips = screen.getByRole('list', { name: /invited attendees/i });
       expect(chips.textContent).toContain('alice@example.invalid');
 
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Remove alice@example.invalid' }),
-      );
-      expect(
-        screen.queryByRole('list', { name: /invited attendees/i }),
-      ).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Remove alice@example.invalid' }));
+      expect(screen.queryByRole('list', { name: /invited attendees/i })).toBeNull();
     });
 
     it('rejects an invalid email — chip is not created', () => {
@@ -1009,9 +1000,7 @@ describe('CalendarView', () => {
       fireEvent.change(input, { target: { value: 'not-an-email' } });
       fireEvent.keyDown(input, { key: 'Enter' });
       // The chip list never materializes; an alert announces the error.
-      expect(
-        screen.queryByRole('list', { name: /invited attendees/i }),
-      ).toBeNull();
+      expect(screen.queryByRole('list', { name: /invited attendees/i })).toBeNull();
       expect(screen.getByRole('alert').textContent).toMatch(/email/i);
     });
 
@@ -1171,9 +1160,7 @@ describe('CalendarView', () => {
       const onEditCalendar = vi.fn();
       const onDeleteCalendar = vi.fn();
       renderCalendarView({
-        calendars: [
-          { id: 'a', name: 'Work', isDefault: false },
-        ],
+        calendars: [{ id: 'a', name: 'Work', isDefault: false }],
         onEditCalendar,
         onDeleteCalendar,
       });

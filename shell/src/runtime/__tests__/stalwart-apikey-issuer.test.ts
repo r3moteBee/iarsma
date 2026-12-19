@@ -38,18 +38,22 @@ describe('stalwartApiKeyIssuer.issueToken', () => {
       received = bodyOf(init);
       return jsonRes({
         methodResponses: [
-          ['x:ApiKey/set', {
-            created: {
-              c0: {
-                id: 'apikey-1',
-                description: 'my-agent',
-                createdAt: '2026-06-06T12:00:00Z',
-                expiresAt: '2027-06-06T12:00:00Z',
-                permissions: { '@type': 'Replace', permissions: {} },
-                secret: 'API_zzz',
+          [
+            'x:ApiKey/set',
+            {
+              created: {
+                c0: {
+                  id: 'apikey-1',
+                  description: 'my-agent',
+                  createdAt: '2026-06-06T12:00:00Z',
+                  expiresAt: '2027-06-06T12:00:00Z',
+                  permissions: { '@type': 'Replace', permissions: {} },
+                  secret: 'API_zzz',
+                },
               },
             },
-          }, '0'],
+            '0',
+          ],
         ],
       });
     });
@@ -91,15 +95,21 @@ describe('stalwartApiKeyIssuer.issueToken', () => {
   });
 
   it('throws when Stalwart returns notCreated', async () => {
-    const fetchFn = makeFetch(() => jsonRes({
-      methodResponses: [
-        ['x:ApiKey/set', {
-          notCreated: {
-            c0: { type: 'overQuota', description: 'too many keys' },
-          },
-        }, '0'],
-      ],
-    }));
+    const fetchFn = makeFetch(() =>
+      jsonRes({
+        methodResponses: [
+          [
+            'x:ApiKey/set',
+            {
+              notCreated: {
+                c0: { type: 'overQuota', description: 'too many keys' },
+              },
+            },
+            '0',
+          ],
+        ],
+      }),
+    );
     const issuer = stalwartApiKeyIssuer({
       jmapUrl: JMAP_URL,
       userToken: USER,
@@ -115,49 +125,55 @@ describe('stalwartApiKeyIssuer.issueToken', () => {
 
 describe('stalwartApiKeyIssuer.listTokens', () => {
   it('calls x:ApiKey/query + x:ApiKey/get and maps records back to AgentTokenInfo', async () => {
-    const fetchFn = makeFetch(() => jsonRes({
-      methodResponses: [
-        ['x:ApiKey/query', { ids: ['k1', 'k2'] }, '0'],
-        ['x:ApiKey/get', {
-          list: [
+    const fetchFn = makeFetch(() =>
+      jsonRes({
+        methodResponses: [
+          ['x:ApiKey/query', { ids: ['k1', 'k2'] }, '0'],
+          [
+            'x:ApiKey/get',
             {
-              id: 'k1',
-              description: 'reader',
-              createdAt: '2026-06-01T00:00:00Z',
-              expiresAt: '2027-06-01T00:00:00Z',
-              permissions: {
-                '@type': 'Replace',
-                permissions: {
-                  authenticate: true,
-                  jmapCoreEcho: true,
-                  jmapEmailGet: true,
-                  jmapEmailQuery: true,
-                  jmapEmailChanges: true,
-                  jmapEmailQueryChanges: true,
-                  jmapMailboxGet: true,
-                  jmapMailboxQuery: true,
-                  jmapMailboxChanges: true,
-                  jmapMailboxQueryChanges: true,
-                  jmapThreadGet: true,
-                  jmapThreadChanges: true,
-                  jmapIdentityGet: true,
-                  jmapIdentityChanges: true,
-                  jmapSearchSnippetGet: true,
-                  jmapBlobGet: true,
+              list: [
+                {
+                  id: 'k1',
+                  description: 'reader',
+                  createdAt: '2026-06-01T00:00:00Z',
+                  expiresAt: '2027-06-01T00:00:00Z',
+                  permissions: {
+                    '@type': 'Replace',
+                    permissions: {
+                      authenticate: true,
+                      jmapCoreEcho: true,
+                      jmapEmailGet: true,
+                      jmapEmailQuery: true,
+                      jmapEmailChanges: true,
+                      jmapEmailQueryChanges: true,
+                      jmapMailboxGet: true,
+                      jmapMailboxQuery: true,
+                      jmapMailboxChanges: true,
+                      jmapMailboxQueryChanges: true,
+                      jmapThreadGet: true,
+                      jmapThreadChanges: true,
+                      jmapIdentityGet: true,
+                      jmapIdentityChanges: true,
+                      jmapSearchSnippetGet: true,
+                      jmapBlobGet: true,
+                    },
+                  },
                 },
-              },
+                {
+                  id: 'k2',
+                  description: 'sender',
+                  createdAt: '2026-06-02T00:00:00Z',
+                  expiresAt: null,
+                  permissions: { '@type': 'Inherit' },
+                },
+              ],
             },
-            {
-              id: 'k2',
-              description: 'sender',
-              createdAt: '2026-06-02T00:00:00Z',
-              expiresAt: null,
-              permissions: { '@type': 'Inherit' },
-            },
+            '1',
           ],
-        }, '1'],
-      ],
-    }));
+        ],
+      }),
+    );
     const issuer = stalwartApiKeyIssuer({
       jmapUrl: JMAP_URL,
       userToken: USER,
@@ -184,12 +200,14 @@ describe('stalwartApiKeyIssuer.listTokens', () => {
   });
 
   it('returns an empty list when query returns no ids', async () => {
-    const fetchFn = makeFetch(() => jsonRes({
-      methodResponses: [
-        ['x:ApiKey/query', { ids: [] }, '0'],
-        ['x:ApiKey/get', { list: [] }, '1'],
-      ],
-    }));
+    const fetchFn = makeFetch(() =>
+      jsonRes({
+        methodResponses: [
+          ['x:ApiKey/query', { ids: [] }, '0'],
+          ['x:ApiKey/get', { list: [] }, '1'],
+        ],
+      }),
+    );
     const issuer = stalwartApiKeyIssuer({
       jmapUrl: JMAP_URL,
       userToken: USER,
@@ -207,9 +225,7 @@ describe('stalwartApiKeyIssuer.revokeToken', () => {
     const fetchFn = makeFetch((init) => {
       received = bodyOf(init);
       return jsonRes({
-        methodResponses: [
-          ['x:ApiKey/set', { destroyed: ['k1'] }, '0'],
-        ],
+        methodResponses: [['x:ApiKey/set', { destroyed: ['k1'] }, '0']],
       });
     });
     const issuer = stalwartApiKeyIssuer({
@@ -221,17 +237,23 @@ describe('stalwartApiKeyIssuer.revokeToken', () => {
     await expect(issuer.revokeToken('k1')).resolves.toBeUndefined();
     const call = received!.methodCalls[0]!;
     const args = call[1];
-    expect((args.destroy as string[])).toEqual(['k1']);
+    expect(args.destroy as string[]).toEqual(['k1']);
   });
 
   it('throws with the not-destroyed reason when Stalwart refuses', async () => {
-    const fetchFn = makeFetch(() => jsonRes({
-      methodResponses: [
-        ['x:ApiKey/set', {
-          notDestroyed: { k1: { type: 'forbidden', description: 'not yours' } },
-        }, '0'],
-      ],
-    }));
+    const fetchFn = makeFetch(() =>
+      jsonRes({
+        methodResponses: [
+          [
+            'x:ApiKey/set',
+            {
+              notDestroyed: { k1: { type: 'forbidden', description: 'not yours' } },
+            },
+            '0',
+          ],
+        ],
+      }),
+    );
     const issuer = stalwartApiKeyIssuer({
       jmapUrl: JMAP_URL,
       userToken: USER,
@@ -267,18 +289,22 @@ async function permissionsForScopes(scopes: readonly string[]): Promise<Record<s
     received = bodyOf(init);
     return jsonRes({
       methodResponses: [
-        ['x:ApiKey/set', {
-          created: {
-            c0: {
-              id: 'apikey-test',
-              description: 'test',
-              createdAt: '2026-06-06T12:00:00Z',
-              expiresAt: '2027-06-06T12:00:00Z',
-              permissions: { '@type': 'Replace', permissions: {} },
-              secret: 'API_test_secret',
+        [
+          'x:ApiKey/set',
+          {
+            created: {
+              c0: {
+                id: 'apikey-test',
+                description: 'test',
+                createdAt: '2026-06-06T12:00:00Z',
+                expiresAt: '2027-06-06T12:00:00Z',
+                permissions: { '@type': 'Replace', permissions: {} },
+                secret: 'API_test_secret',
+              },
             },
           },
-        }, '0'],
+          '0',
+        ],
       ],
     });
   });
@@ -324,30 +350,36 @@ describe('SCOPE_PERMISSIONS map — mail:label scopes (Task 6)', () => {
   });
 
   it('listTokens reverse-maps mail:label:read from Replace permissions', async () => {
-    const fetchFn = makeFetch(() => jsonRes({
-      methodResponses: [
-        ['x:ApiKey/query', { ids: ['k-label-r'] }, '0'],
-        ['x:ApiKey/get', {
-          list: [
+    const fetchFn = makeFetch(() =>
+      jsonRes({
+        methodResponses: [
+          ['x:ApiKey/query', { ids: ['k-label-r'] }, '0'],
+          [
+            'x:ApiKey/get',
             {
-              id: 'k-label-r',
-              description: 'label-reader',
-              createdAt: '2026-06-06T12:00:00Z',
-              expiresAt: '2027-06-06T12:00:00Z',
-              permissions: {
-                '@type': 'Replace',
-                permissions: {
-                  authenticate: true,
-                  jmapCoreEcho: true,
-                  jmapFileNodeGet: true,
-                  jmapBlobGet: true,
+              list: [
+                {
+                  id: 'k-label-r',
+                  description: 'label-reader',
+                  createdAt: '2026-06-06T12:00:00Z',
+                  expiresAt: '2027-06-06T12:00:00Z',
+                  permissions: {
+                    '@type': 'Replace',
+                    permissions: {
+                      authenticate: true,
+                      jmapCoreEcho: true,
+                      jmapFileNodeGet: true,
+                      jmapBlobGet: true,
+                    },
+                  },
                 },
-              },
+              ],
             },
+            '1',
           ],
-        }, '1'],
-      ],
-    }));
+        ],
+      }),
+    );
     const issuer = stalwartApiKeyIssuer({
       jmapUrl: JMAP_URL,
       userToken: USER,
@@ -362,33 +394,39 @@ describe('SCOPE_PERMISSIONS map — mail:label scopes (Task 6)', () => {
   });
 
   it('listTokens reverse-maps mail:label:write from Replace permissions', async () => {
-    const fetchFn = makeFetch(() => jsonRes({
-      methodResponses: [
-        ['x:ApiKey/query', { ids: ['k-label-w'] }, '0'],
-        ['x:ApiKey/get', {
-          list: [
+    const fetchFn = makeFetch(() =>
+      jsonRes({
+        methodResponses: [
+          ['x:ApiKey/query', { ids: ['k-label-w'] }, '0'],
+          [
+            'x:ApiKey/get',
             {
-              id: 'k-label-w',
-              description: 'label-writer',
-              createdAt: '2026-06-06T12:00:00Z',
-              expiresAt: '2027-06-06T12:00:00Z',
-              permissions: {
-                '@type': 'Replace',
-                permissions: {
-                  authenticate: true,
-                  jmapCoreEcho: true,
-                  jmapFileNodeGet: true,
-                  jmapFileNodeCreate: true,
-                  jmapFileNodeUpdate: true,
-                  jmapBlobUpload: true,
-                  jmapBlobGet: true,
+              list: [
+                {
+                  id: 'k-label-w',
+                  description: 'label-writer',
+                  createdAt: '2026-06-06T12:00:00Z',
+                  expiresAt: '2027-06-06T12:00:00Z',
+                  permissions: {
+                    '@type': 'Replace',
+                    permissions: {
+                      authenticate: true,
+                      jmapCoreEcho: true,
+                      jmapFileNodeGet: true,
+                      jmapFileNodeCreate: true,
+                      jmapFileNodeUpdate: true,
+                      jmapBlobUpload: true,
+                      jmapBlobGet: true,
+                    },
+                  },
                 },
-              },
+              ],
             },
+            '1',
           ],
-        }, '1'],
-      ],
-    }));
+        ],
+      }),
+    );
     const issuer = stalwartApiKeyIssuer({
       jmapUrl: JMAP_URL,
       userToken: USER,

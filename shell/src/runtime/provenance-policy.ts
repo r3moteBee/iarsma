@@ -36,6 +36,7 @@ export const DESTRUCTIVE_TOOLS: ReadonlySet<string> = new Set([
   'mail.delete',
   'mail.draft',
   'mail.modify',
+  'mail.restore-mailboxes',
   'mail.send',
 ]);
 
@@ -57,17 +58,13 @@ export type AffectedJsonBuilder = (output: unknown) => string;
  * (stringified) when the output shape doesn't match — the entry is
  * still recorded; only the artifact list is empty.
  */
-export const AFFECTED_JSON_BUILDERS: Readonly<
-  Record<string, AffectedJsonBuilder>
-> = {
+export const AFFECTED_JSON_BUILDERS: Readonly<Record<string, AffectedJsonBuilder>> = {
   'contact.create': (output) => {
     const o = output as { contactId?: unknown } | undefined;
     if (o === undefined || typeof o.contactId !== 'string') {
       return JSON.stringify([] as AffectedArtifact[]);
     }
-    return JSON.stringify([
-      { kind: 'contact', id: o.contactId, op: 'create' } as AffectedArtifact,
-    ]);
+    return JSON.stringify([{ kind: 'contact', id: o.contactId, op: 'create' } as AffectedArtifact]);
   },
   'contact.delete': (_output) => {
     return JSON.stringify([] as AffectedArtifact[]);
@@ -102,15 +99,19 @@ export const AFFECTED_JSON_BUILDERS: Readonly<
     if (o === undefined || typeof o.emailId !== 'string') {
       return JSON.stringify([] as AffectedArtifact[]);
     }
-    return JSON.stringify([
-      { kind: 'mail', id: o.emailId, op: 'create' } as AffectedArtifact,
-    ]);
+    return JSON.stringify([{ kind: 'mail', id: o.emailId, op: 'create' } as AffectedArtifact]);
   },
   'mail.modify': (_output) => {
     // mail.modify's output only has `modifiedCount` — no individual
     // artifact ids are returned by the JMAP Email/set update response.
     // We still register the builder so the provenance entry records the
     // tool as destructive; the affected-json is an empty array.
+    return JSON.stringify([] as AffectedArtifact[]);
+  },
+  'mail.restore-mailboxes': (_output) => {
+    // UI-only per-email undo of a move/delete (undo-registry.ts). Same
+    // `modifiedCount`-only output as mail.modify. Listed as destructive
+    // so its commit registers its own inverse (redo from Activity).
     return JSON.stringify([] as AffectedArtifact[]);
   },
   'mail.send': (output) => {
@@ -122,9 +123,7 @@ export const AFFECTED_JSON_BUILDERS: Readonly<
     // — the submission is the relay's commitment to send, separate
     // from the message itself. Future cancellation will operate on
     // the submission id.
-    const artifacts: AffectedArtifact[] = [
-      { kind: 'mail', id: o.emailId, op: 'create' },
-    ];
+    const artifacts: AffectedArtifact[] = [{ kind: 'mail', id: o.emailId, op: 'create' }];
     if (typeof o.submissionId === 'string') {
       artifacts.push({
         kind: 'mail-submission',
@@ -136,10 +135,7 @@ export const AFFECTED_JSON_BUILDERS: Readonly<
   },
 };
 
-export function affectedJsonFor(
-  toolName: string,
-  output: unknown,
-): string | undefined {
+export function affectedJsonFor(toolName: string, output: unknown): string | undefined {
   const builder = AFFECTED_JSON_BUILDERS[toolName];
   if (builder === undefined) return undefined;
   return builder(output);

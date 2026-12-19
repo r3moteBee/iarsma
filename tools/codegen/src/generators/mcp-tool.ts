@@ -16,11 +16,7 @@
  */
 
 import { errorEnvelopeJsonSchema, type CapabilityAST, type Stability } from '../types.js';
-import {
-  jsonSchemaForCapability,
-  typeNodeToJsonSchema,
-  type JSONSchema,
-} from './json-schema.js';
+import { jsonSchemaForCapability, typeNodeToJsonSchema, type JSONSchema } from './json-schema.js';
 
 export type McpToolRegistration = {
   /** Dotted-path tool name, e.g. "session.get". */

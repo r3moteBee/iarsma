@@ -43,7 +43,9 @@ export type RecipientFieldProps = {
   /** U-5 — recently-emailed addresses (from send history) merged into
    *  the contact suggestions. Most-recent-first; deduped against
    *  contacts by email (a contact's name wins when both exist). */
-  readonly recentRecipients?: ReadonlyArray<{ readonly email: string; readonly name?: string }> | undefined;
+  readonly recentRecipients?:
+    | ReadonlyArray<{ readonly email: string; readonly name?: string }>
+    | undefined;
 };
 
 // ── Pure helpers (also exported for unit testing) ────────────────
@@ -73,13 +75,12 @@ export function applySuggestion(
 ): { readonly value: string; readonly cursor: number } {
   const upToCursor = value.slice(0, cursor);
   const lastComma = upToCursor.lastIndexOf(',');
-  const before = lastComma === -1
-    ? ''
-    : value.slice(0, lastComma + 1).replace(/\s+$/, '') + ' ';
+  const before = lastComma === -1 ? '' : value.slice(0, lastComma + 1).replace(/\s+$/, '') + ' ';
   const after = value.slice(cursor);
-  const chip = suggestion.displayName !== ''
-    ? `${suggestion.displayName} <${suggestion.email}>`
-    : suggestion.email;
+  const chip =
+    suggestion.displayName !== ''
+      ? `${suggestion.displayName} <${suggestion.email}>`
+      : suggestion.email;
   const next = `${before}${chip}, ${after.replace(/^\s+/, '')}`;
   return { value: next, cursor: before.length + chip.length + 2 };
 }
@@ -93,10 +94,7 @@ export function applySuggestion(
  *   - name contains term:                    30
  *   - no match:                              -1 (caller filters)
  */
-export function scoreSuggestion(
-  s: RecipientSuggestion,
-  term: string,
-): number {
+export function scoreSuggestion(s: RecipientSuggestion, term: string): number {
   if (term === '') return -1;
   const t = term.toLowerCase();
   const e = s.email.toLowerCase();
@@ -123,9 +121,7 @@ function flattenContacts(contacts: ReadonlyArray<Contact>): RecipientSuggestion[
   const out: RecipientSuggestion[] = [];
   for (const c of contacts) {
     const display =
-      c.name?.full ??
-      [c.name?.given, c.name?.surname].filter(Boolean).join(' ') ??
-      '';
+      c.name?.full ?? [c.name?.given, c.name?.surname].filter(Boolean).join(' ') ?? '';
     for (const e of c.emails ?? []) {
       out.push({ displayName: display, email: e.address });
     }
@@ -148,7 +144,7 @@ export function RecipientField({
   const contactsHook = useContactList({});
   const allSuggestions = useMemo<RecipientSuggestion[]>(() => {
     const fromContacts = flattenContacts(
-      ((contactsHook.data ?? { contacts: [] }).contacts) as Contact[],
+      (contactsHook.data ?? { contacts: [] }).contacts as Contact[],
     );
     // Merge send-history (U-5). Contacts win on name; recents only add
     // addresses not already covered by a contact.
@@ -294,12 +290,7 @@ export function RecipientField({
         {...(ariaDescribedBy !== undefined ? { 'aria-describedby': ariaDescribedBy } : {})}
       />
       {open && matches.length > 0 ? (
-        <ul
-          id={listboxId}
-          role="listbox"
-          style={popupStyle}
-          data-testid={`${id}-suggestions`}
-        >
+        <ul id={listboxId} role="listbox" style={popupStyle} data-testid={`${id}-suggestions`}>
           {matches.map((m, i) => (
             <li
               key={`${m.email}-${i}`}
@@ -314,17 +305,16 @@ export function RecipientField({
               style={{
                 padding: '0.35em 0.75em',
                 cursor: 'pointer',
-                background: i === activeIdx
-                  ? 'color-mix(in srgb, var(--accent) 14%, transparent)'
-                  : 'transparent',
+                background:
+                  i === activeIdx
+                    ? 'color-mix(in srgb, var(--accent) 14%, transparent)'
+                    : 'transparent',
               }}
             >
               {m.displayName !== '' ? (
                 <>
                   <span style={{ fontWeight: 500 }}>{m.displayName}</span>{' '}
-                  <span style={{ color: 'var(--fg-muted)' }}>
-                    &lt;{m.email}&gt;
-                  </span>
+                  <span style={{ color: 'var(--fg-muted)' }}>&lt;{m.email}&gt;</span>
                 </>
               ) : (
                 <span>{m.email}</span>

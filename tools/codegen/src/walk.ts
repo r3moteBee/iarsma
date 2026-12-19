@@ -69,13 +69,14 @@ export function walkZod(schema: z.ZodTypeAny): TypeNode {
         // in `option<T>` because it's a type-level claim ("the value may
         // be `null`"), distinct from "the field may be absent."
         const childForType = unwrapOptional(child);
-        const field: Field = optional && description !== undefined
-          ? { name, type: walkZod(childForType), optional, description }
-          : optional
-            ? { name, type: walkZod(childForType), optional }
-            : description !== undefined
-              ? { name, type: walkZod(childForType), optional: false, description }
-              : { name, type: walkZod(childForType), optional: false };
+        const field: Field =
+          optional && description !== undefined
+            ? { name, type: walkZod(childForType), optional, description }
+            : optional
+              ? { name, type: walkZod(childForType), optional }
+              : description !== undefined
+                ? { name, type: walkZod(childForType), optional: false, description }
+                : { name, type: walkZod(childForType), optional: false };
         return field;
       });
       return { kind: 'record', fields };
@@ -102,9 +103,7 @@ export function walkZod(schema: z.ZodTypeAny): TypeNode {
       const cases: VariantCase[] = options.map((opt) => {
         const ast = walkZod(opt);
         if (ast.kind !== 'record') {
-          throw new UnhandledZodKind(
-            `discriminated-union case is not an object (got ${ast.kind})`,
-          );
+          throw new UnhandledZodKind(`discriminated-union case is not an object (got ${ast.kind})`);
         }
         const tagField = ast.fields.find((f) => f.name === discriminator);
         if (!tagField || tagField.type.kind !== 'enum' || tagField.type.values.length !== 1) {
@@ -136,8 +135,8 @@ export function walkZod(schema: z.ZodTypeAny): TypeNode {
       const which = effect.type === 'refinement' ? 'z.refine' : 'z.transform';
       throw new UnhandledZodKind(
         `${which} is not WIT-clean (D-036). Move validation/transformation into ` +
-        `implementation code, or annotate the contract with @migration-cost and ` +
-        `accept the per-capability migration cost when porting to WIT.`,
+          `implementation code, or annotate the contract with @migration-cost and ` +
+          `accept the per-capability migration cost when porting to WIT.`,
       );
     }
 
@@ -149,32 +148,32 @@ export function walkZod(schema: z.ZodTypeAny): TypeNode {
     case 'ZodBranded':
       throw new UnhandledZodKind(
         'branded types in capability schemas are not WIT-clean (D-036). ' +
-        'Apply branding at the consumption site (TS-only) instead of in the schema.',
+          'Apply branding at the consumption site (TS-only) instead of in the schema.',
       );
 
     case 'ZodUnion':
       throw new UnhandledZodKind(
         'z.union (non-discriminated) is not supported by the walker. ' +
-        'Use z.discriminatedUnion to keep variant cases unambiguous in WIT.',
+          'Use z.discriminatedUnion to keep variant cases unambiguous in WIT.',
       );
 
     case 'ZodTuple':
       throw new UnhandledZodKind(
         'z.tuple is not supported. WIT prefers records (named fields) over tuples ' +
-        '(positional). Use z.object({...}) instead.',
+          '(positional). Use z.object({...}) instead.',
       );
 
     case 'ZodRecord':
       throw new UnhandledZodKind(
         'z.record (open-ended map) is not supported. WIT requires explicit field ' +
-        'lists. Use z.object({...}) with declared keys instead.',
+          'lists. Use z.object({...}) with declared keys instead.',
       );
 
     case 'ZodMap':
     case 'ZodSet':
       throw new UnhandledZodKind(
         `${typeName} has no WIT equivalent. Model as z.array(z.object({...})) ` +
-        'with explicit key/value fields.',
+          'with explicit key/value fields.',
       );
 
     case 'ZodDate':
@@ -189,7 +188,7 @@ export function walkZod(schema: z.ZodTypeAny): TypeNode {
     case 'ZodNever':
       throw new UnhandledZodKind(
         `${typeName} is not supported by the walker. Use a primitive WIT-clean ` +
-        'type instead (e.g., z.string() for ISO dates).',
+          'type instead (e.g., z.string() for ISO dates).',
       );
 
     default:

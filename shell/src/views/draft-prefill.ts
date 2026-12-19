@@ -24,19 +24,13 @@ export function buildDraftPrefill(email: EmailFull): ComposePrefill {
   return {
     ...(email.to !== undefined && email.to.length > 0 ? { to: email.to } : {}),
     ...(email.cc !== undefined && email.cc.length > 0 ? { cc: email.cc } : {}),
-    ...(email.bcc !== undefined && email.bcc.length > 0
-      ? { bcc: email.bcc }
-      : {}),
+    ...(email.bcc !== undefined && email.bcc.length > 0 ? { bcc: email.bcc } : {}),
     ...(email.subject !== undefined ? { subject: email.subject } : {}),
     ...(email.bodyHtml !== undefined ? { bodyHtml: email.bodyHtml } : {}),
     ...(email.bodyText !== undefined ? { bodyText: email.bodyText } : {}),
     // Preserve threading headers when the draft was started as a
     // reply. JMAP returns them as arrays; we use the first entry.
-    ...(email.inReplyTo.length > 0
-      ? { inReplyTo: email.inReplyTo[0] }
-      : {}),
-    ...(email.references.length > 0
-      ? { references: email.references.join(' ') }
-      : {}),
+    ...(email.inReplyTo.length > 0 ? { inReplyTo: email.inReplyTo[0] } : {}),
+    ...(email.references.length > 0 ? { references: email.references.join(' ') } : {}),
   };
 }

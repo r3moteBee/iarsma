@@ -55,10 +55,11 @@ describe('createThreadListHandler — happy path', () => {
       bearerToken: 'agent-token',
       fetch: fetchSpy,
     });
-    const result = (await handler(
-      { mailboxId: 'Mb01', position: 0, limit: 25 },
-      ctx,
-    )) as { threads: ReadonlyArray<{ id: string }>; position: number; total?: number };
+    const result = (await handler({ mailboxId: 'Mb01', position: 0, limit: 25 }, ctx)) as {
+      threads: ReadonlyArray<{ id: string }>;
+      position: number;
+      total?: number;
+    };
     expect(result.threads).toHaveLength(3);
     expect(result.position).toBe(0);
     expect(result.total).toBe(42);
@@ -99,9 +100,7 @@ describe('createThreadListHandler — happy path', () => {
       limit: 25,
       calculateTotal: true,
     });
-    expect(body.methodCalls[0][1].sort).toEqual([
-      { property: 'receivedAt', isAscending: false },
-    ]);
+    expect(body.methodCalls[0][1].sort).toEqual([{ property: 'receivedAt', isAscending: false }]);
     expect(body.methodCalls[1][0]).toBe('Email/get');
     expect(body.methodCalls[1][1]['#ids']).toEqual({
       resultOf: '0',
@@ -120,7 +119,10 @@ describe('createThreadListHandler — happy path', () => {
     });
     await handler({ mailboxId: 'Mb01' }, ctx);
     const body = JSON.parse(
-      String((fetchSpy as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[1]?.[1]?.body),
+      String(
+        (fetchSpy as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[1]?.[1]
+          ?.body,
+      ),
     );
     expect(body.methodCalls[0][1].position).toBe(0);
     expect(body.methodCalls[0][1].limit).toBe(50);
@@ -135,7 +137,10 @@ describe('createThreadListHandler — happy path', () => {
     });
     await handler({ mailboxId: 'Mb01', limit: 5000 }, ctx);
     const body = JSON.parse(
-      String((fetchSpy as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[1]?.[1]?.body),
+      String(
+        (fetchSpy as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls[1]?.[1]
+          ?.body,
+      ),
     );
     expect(body.methodCalls[0][1].limit).toBe(200);
   });
@@ -165,21 +170,21 @@ describe('createThreadListHandler — input validation', () => {
   });
 
   it('rejects negative position', async () => {
-    await expect(
-      handler({ mailboxId: 'Mb01', position: -1 }, ctx),
-    ).rejects.toMatchObject({ code: 'invalid_input' });
+    await expect(handler({ mailboxId: 'Mb01', position: -1 }, ctx)).rejects.toMatchObject({
+      code: 'invalid_input',
+    });
   });
 
   it('rejects fractional limit', async () => {
-    await expect(
-      handler({ mailboxId: 'Mb01', limit: 1.5 }, ctx),
-    ).rejects.toMatchObject({ code: 'invalid_input' });
+    await expect(handler({ mailboxId: 'Mb01', limit: 1.5 }, ctx)).rejects.toMatchObject({
+      code: 'invalid_input',
+    });
   });
 
   it('rejects zero or negative limit', async () => {
-    await expect(
-      handler({ mailboxId: 'Mb01', limit: 0 }, ctx),
-    ).rejects.toMatchObject({ code: 'invalid_input' });
+    await expect(handler({ mailboxId: 'Mb01', limit: 0 }, ctx)).rejects.toMatchObject({
+      code: 'invalid_input',
+    });
   });
 });
 
@@ -215,8 +220,6 @@ describe('createThreadListHandler — error paths', () => {
       bearerToken: 't',
       fetch: makeTwoStageFetch(SESSION_BODY, errBody),
     });
-    await expect(handler({ mailboxId: 'Mb01' }, ctx)).rejects.toThrow(
-      /method-error|unknownMethod/,
-    );
+    await expect(handler({ mailboxId: 'Mb01' }, ctx)).rejects.toThrow(/method-error|unknownMethod/);
   });
 });

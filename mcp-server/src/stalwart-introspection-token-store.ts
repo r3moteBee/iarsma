@@ -138,12 +138,9 @@ export function stalwartIntrospectionTokenStore(
     if (typeof clientId !== 'string') {
       throw new Error('introspection response missing client_id for active token');
     }
-    const scopes = typeof scopeStr === 'string'
-      ? scopeStr.split(' ').filter((s) => s.length > 0)
-      : [];
-    const name = typeof username === 'string' && username.length > 0
-      ? username
-      : clientId;
+    const scopes =
+      typeof scopeStr === 'string' ? scopeStr.split(' ').filter((s) => s.length > 0) : [];
+    const name = typeof username === 'string' && username.length > 0 ? username : clientId;
 
     return {
       id: clientId,

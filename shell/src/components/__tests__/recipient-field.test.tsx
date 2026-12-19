@@ -23,11 +23,7 @@ vi.mock('@iarsma/wasm-bindings/action-log', () => ({
   chain: { canonicalize: () => new Uint8Array(0), verifyLinks: () => undefined },
 }));
 
-import {
-  applySuggestion,
-  currentTerm,
-  scoreSuggestion,
-} from '../recipient-field.js';
+import { applySuggestion, currentTerm, scoreSuggestion } from '../recipient-field.js';
 
 describe('currentTerm', () => {
   it('returns the substring after the last comma before the cursor', () => {

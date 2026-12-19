@@ -12,6 +12,7 @@ import {
   session as jmapClientSession,
 } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolError } from './types.js';
+import { warnIfCspBlocksConnect } from '../security/csp-diagnostics.js';
 
 export type Session = {
   readonly username: string;
@@ -93,7 +94,14 @@ export async function fetchSession(opts: JmapClientOptions): Promise<Session> {
     );
   }
   const body = await response.text();
-  return parseSession(body);
+  const session = parseSession(body);
+  // Stalwart advertises absolute URLs built from its configured public
+  // hostname, which can differ from the host the shell was loaded from.
+  warnIfCspBlocksConnect(
+    [session.apiUrl, session.eventSourceUrl, session.downloadUrl, session.uploadUrl],
+    'The JMAP session',
+  );
+  return session;
 }
 
 /**
@@ -119,10 +127,7 @@ export type FetchMailboxListOptions = JmapClientOptions & {
   readonly session: Session;
 };
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 /**
  * POST a `Mailbox/get` request to the JMAP API URL and parse the response
@@ -130,9 +135,7 @@ const JMAP_USING_MAIL = [
  * (and the capability contract) returns; the host folds it into a tree
  * on `parentId` at render time.
  */
-export async function fetchMailboxList(
-  opts: FetchMailboxListOptions,
-): Promise<Mailbox[]> {
+export async function fetchMailboxList(opts: FetchMailboxListOptions): Promise<Mailbox[]> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -140,9 +143,7 @@ export async function fetchMailboxList(
   const fetchImpl = opts.fetch ?? fetch;
   const body = JSON.stringify({
     using: JMAP_USING_MAIL,
-    methodCalls: [
-      ['Mailbox/get', { accountId: opts.session.primaryAccountIdMail }, '0'],
-    ],
+    methodCalls: [['Mailbox/get', { accountId: opts.session.primaryAccountIdMail }, '0']],
   });
   let response: Response;
   try {
@@ -211,16 +212,13 @@ export function parseMailboxes(body: string): Mailbox[] {
  * Stalwart provisions a Trash on every account; this should only
  * trip for accounts on servers that don't.
  */
-export async function resolveTrashMailboxId(
-  opts: FetchMailboxListOptions,
-): Promise<string> {
+export async function resolveTrashMailboxId(opts: FetchMailboxListOptions): Promise<string> {
   const list = await fetchMailboxList(opts);
   const trash = list.find((m) => m.role === 'trash');
   if (trash === undefined) {
     throw makeError(
       'no_trash_mailbox',
-      'mail.delete (soft delete) requires a mailbox with role: trash; ' +
-        'the account has none.',
+      'mail.delete (soft delete) requires a mailbox with role: trash; ' + 'the account has none.',
     );
   }
   return trash.id;
@@ -295,19 +293,19 @@ export async function fetchEmailMailboxMemberships(
   }
   const responses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(responses) || responses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/get memberships: no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Email/get memberships: no methodResponses array.');
   }
   const first = responses[0] as unknown;
   if (!Array.isArray(first) || first.length < 2) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/get memberships: malformed methodResponse entry.',
-    );
+    throw makeError('jmap_parse_error', 'Email/get memberships: malformed methodResponse entry.');
   }
-  const result = first[1] as { list?: unknown };
+  return membershipsFromEmailGet(first[1]);
+}
+
+/** Map<emailId, mailboxIds[]> from an `Email/get` (mailboxIds-only)
+ *  response's arguments. Malformed rows are skipped. */
+function membershipsFromEmailGet(args: unknown): Map<string, readonly string[]> {
+  const result = (args ?? {}) as { list?: unknown };
   const items = Array.isArray(result.list) ? result.list : [];
   const out = new Map<string, readonly string[]>();
   for (const row of items) {
@@ -402,17 +400,11 @@ export async function fetchEmailIdsInMailbox(
   }
   const responses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(responses) || responses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/query (ids): no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Email/query (ids): no methodResponses array.');
   }
   const first = responses[0] as unknown;
   if (!Array.isArray(first) || first.length < 2) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/query (ids): malformed methodResponse entry.',
-    );
+    throw makeError('jmap_parse_error', 'Email/query (ids): malformed methodResponse entry.');
   }
   const result = first[1] as { ids?: unknown };
   if (!Array.isArray(result.ids)) return [];
@@ -502,9 +494,7 @@ export function buildThreadListRequest(opts: BuildThreadListRequestOptions): str
   const hasMbx = opts.mailboxId !== undefined;
   const hasKw = opts.hasKeyword !== undefined;
   if ((!hasMbx && !hasKw) || (hasMbx && hasKw)) {
-    throw new Error(
-      'buildThreadListRequest: provide exactly one of mailboxId or hasKeyword.',
-    );
+    throw new Error('buildThreadListRequest: provide exactly one of mailboxId or hasKeyword.');
   }
   const position = opts.position ?? 0;
   const limit = Math.min(opts.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
@@ -546,9 +536,7 @@ export function buildThreadListRequest(opts: BuildThreadListRequestOptions): str
  * roundtrip (RFC 8620 §3.7) — `Email/get` references `Email/query.ids`
  * via a `#ids` back-reference.
  */
-export async function fetchThreadList(
-  opts: FetchThreadListOptions,
-): Promise<ThreadList> {
+export async function fetchThreadList(opts: FetchThreadListOptions): Promise<ThreadList> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -654,10 +642,7 @@ export function buildEmailSearchRequest(opts: {
     opts.inMailboxId !== undefined
       ? {
           operator: 'AND',
-          conditions: [
-            { text: opts.query },
-            { inMailbox: opts.inMailboxId },
-          ],
+          conditions: [{ text: opts.query }, { inMailbox: opts.inMailboxId }],
         }
       : { text: opts.query };
   return JSON.stringify({
@@ -689,9 +674,7 @@ export function buildEmailSearchRequest(opts: {
   });
 }
 
-export async function fetchThreadSearch(
-  opts: FetchThreadSearchOptions,
-): Promise<ThreadList> {
+export async function fetchThreadSearch(opts: FetchThreadSearchOptions): Promise<ThreadList> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -703,9 +686,7 @@ export async function fetchThreadSearch(
   const body = buildEmailSearchRequest({
     accountId: opts.session.primaryAccountIdMail,
     query: opts.query,
-    ...(opts.inMailboxId !== undefined
-      ? { inMailboxId: opts.inMailboxId }
-      : {}),
+    ...(opts.inMailboxId !== undefined ? { inMailboxId: opts.inMailboxId } : {}),
     ...(opts.position !== undefined ? { position: opts.position } : {}),
     ...(opts.limit !== undefined ? { limit: opts.limit } : {}),
   });
@@ -823,9 +804,7 @@ const EMAIL_FULL_PROPERTIES = [
  * Hosts MUST sanitize `bodyHtml` via `iarsma:html-sanitizer` before
  * rendering.
  */
-export async function fetchThreadGet(
-  opts: FetchThreadGetOptions,
-): Promise<ThreadGet> {
+export async function fetchThreadGet(opts: FetchThreadGetOptions): Promise<ThreadGet> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -889,11 +868,7 @@ export function parseThreadGet(body: string): ThreadGet {
   try {
     raw = jmapClientEmail.parseThreadGetResponse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse Thread/get response: ${describe(e)}`,
-      e,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse Thread/get response: ${describe(e)}`, e);
   }
   return {
     thread: {
@@ -992,10 +967,7 @@ export async function fetchResolveThreadEmailIds(
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse Thread/get batch: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse Thread/get batch: ${describe(e)}`);
   }
   const responses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(responses) || responses.length === 0) {
@@ -1114,9 +1086,7 @@ export function buildMailDraftRequest(opts: {
     mailboxIds: { [params.mailboxId]: true },
     keywords: { $draft: true },
     from: params.from.name !== undefined ? [params.from] : [{ email: params.from.email }],
-    to: params.to.map((a) =>
-      a.name !== undefined ? a : { email: a.email },
-    ),
+    to: params.to.map((a) => (a.name !== undefined ? a : { email: a.email })),
     subject: params.subject,
     bodyStructure,
     bodyValues,
@@ -1158,9 +1128,7 @@ export function buildMailDraftRequest(opts: {
  * invoker; the dry-run branch should NOT call this — it constructs
  * the preview locally.
  */
-export async function fetchMailDraftCommit(
-  opts: FetchMailDraftOptions,
-): Promise<MailDraftResult> {
+export async function fetchMailDraftCommit(opts: FetchMailDraftOptions): Promise<MailDraftResult> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -1210,27 +1178,18 @@ export function parseEmailSetResponse(body: string): MailDraftResult {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse Email/set response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse Email/set response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'Email/set response is not an object.');
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/set response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Email/set response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'Email/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Email/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Email/set.');
   }
   const result = first[1] as {
     created?: Record<string, unknown>;
@@ -1250,20 +1209,14 @@ export function parseEmailSetResponse(body: string): MailDraftResult {
     | { id?: string; blobId?: string; threadId?: string; size?: number | bigint }
     | undefined;
   if (created === undefined) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/set response has no created["c0"] entry.',
-    );
+    throw makeError('jmap_parse_error', 'Email/set response has no created["c0"] entry.');
   }
   if (
     typeof created.id !== 'string' ||
     typeof created.blobId !== 'string' ||
     typeof created.threadId !== 'string'
   ) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/set created["c0"] is missing required fields.',
-    );
+    throw makeError('jmap_parse_error', 'Email/set created["c0"] is missing required fields.');
   }
   return {
     emailId: created.id,
@@ -1349,10 +1302,7 @@ export async function fetchAttachmentUpload(
   try {
     parsed = await response.json();
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse blob-upload response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse blob-upload response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'Blob-upload response is not an object.');
@@ -1363,10 +1313,7 @@ export async function fetchAttachmentUpload(
     typeof r.blobId !== 'string' ||
     typeof r.type !== 'string'
   ) {
-    throw makeError(
-      'jmap_parse_error',
-      'Blob-upload response is missing required fields.',
-    );
+    throw makeError('jmap_parse_error', 'Blob-upload response is missing required fields.');
   }
   return {
     accountId: r.accountId,
@@ -1406,18 +1353,13 @@ export type FetchIdentityListOptions = JmapClientOptions & {
   readonly session: Session;
 };
 
-const JMAP_USING_SUBMISSION = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:submission',
-];
+const JMAP_USING_SUBMISSION = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:submission'];
 
 /**
  * Build the JMAP `Identity/get` request. `ids: null` fetches every
  * identity the authenticated account is permitted to see.
  */
-export function buildIdentityListRequest(opts: {
-  readonly accountId: string;
-}): string {
+export function buildIdentityListRequest(opts: { readonly accountId: string }): string {
   return JSON.stringify({
     using: JMAP_USING_SUBMISSION,
     methodCalls: [
@@ -1433,9 +1375,7 @@ export function buildIdentityListRequest(opts: {
   });
 }
 
-export async function fetchIdentityList(
-  opts: FetchIdentityListOptions,
-): Promise<IdentityList> {
+export async function fetchIdentityList(opts: FetchIdentityListOptions): Promise<IdentityList> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -1473,27 +1413,18 @@ export function parseIdentityListResponse(body: string): IdentityList {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse Identity/get response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse Identity/get response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'Identity/get response is not an object.');
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Identity/get response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Identity/get response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first[0] !== 'Identity/get') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Identity/get.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Identity/get.');
   }
   const list = (first[1] as { list?: unknown }).list;
   if (!Array.isArray(list)) {
@@ -1505,10 +1436,7 @@ export function parseIdentityListResponse(body: string): IdentityList {
 
 function parseIdentity(raw: unknown, index: number): Identity {
   if (raw === null || typeof raw !== 'object') {
-    throw makeError(
-      'jmap_parse_error',
-      `Identity at index ${index} is not an object.`,
-    );
+    throw makeError('jmap_parse_error', `Identity at index ${index} is not an object.`);
   }
   const r = raw as Record<string, unknown>;
   if (
@@ -1517,26 +1445,17 @@ function parseIdentity(raw: unknown, index: number): Identity {
     typeof r.email !== 'string' ||
     typeof r.mayDelete !== 'boolean'
   ) {
-    throw makeError(
-      'jmap_parse_error',
-      `Identity at index ${index} is missing required fields.`,
-    );
+    throw makeError('jmap_parse_error', `Identity at index ${index} is missing required fields.`);
   }
   return {
     id: r.id,
     name: r.name,
     email: r.email,
     mayDelete: r.mayDelete,
-    ...(Array.isArray(r.replyTo)
-      ? { replyTo: r.replyTo.map(parseAddress) }
-      : {}),
+    ...(Array.isArray(r.replyTo) ? { replyTo: r.replyTo.map(parseAddress) } : {}),
     ...(Array.isArray(r.bcc) ? { bcc: r.bcc.map(parseAddress) } : {}),
-    ...(typeof r.textSignature === 'string'
-      ? { textSignature: r.textSignature }
-      : {}),
-    ...(typeof r.htmlSignature === 'string'
-      ? { htmlSignature: r.htmlSignature }
-      : {}),
+    ...(typeof r.textSignature === 'string' ? { textSignature: r.textSignature } : {}),
+    ...(typeof r.htmlSignature === 'string' ? { htmlSignature: r.htmlSignature } : {}),
   };
 }
 
@@ -1548,9 +1467,7 @@ function parseAddress(raw: unknown): EmailAddress {
   if (typeof r.email !== 'string') {
     throw makeError('jmap_parse_error', 'Email address is missing `email`.');
   }
-  return typeof r.name === 'string'
-    ? { name: r.name, email: r.email }
-    : { email: r.email };
+  return typeof r.name === 'string' ? { name: r.name, email: r.email } : { email: r.email };
 }
 
 // ──────────────────────────────────────────────────────────────────────
@@ -1574,9 +1491,7 @@ export type CommitIdentityUpdateOptions = JmapClientOptions & {
   readonly patch: IdentityPatch;
 };
 
-export async function commitIdentityUpdate(
-  opts: CommitIdentityUpdateOptions,
-): Promise<void> {
+export async function commitIdentityUpdate(opts: CommitIdentityUpdateOptions): Promise<void> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -1630,17 +1545,11 @@ export async function commitIdentityUpdate(
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse Identity/set: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse Identity/set: ${describe(e)}`);
   }
   const responses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(responses) || responses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Identity/set: no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Identity/set: no methodResponses array.');
   }
   const first = responses[0] as unknown;
   if (!Array.isArray(first) || first.length < 2) return;
@@ -1652,10 +1561,7 @@ export async function commitIdentityUpdate(
     Object.keys(result.notUpdated).length > 0
   ) {
     const reason = JSON.stringify(result.notUpdated);
-    throw makeError(
-      'identity_set_failed',
-      `Identity/set rejected: ${reason}`,
-    );
+    throw makeError('identity_set_failed', `Identity/set rejected: ${reason}`);
   }
 }
 
@@ -1729,9 +1635,7 @@ export function buildMailSendRequest(opts: {
     bodyValues[partId] = { value: params.bodyHtml };
   }
   const bodyStructure =
-    bodyParts.length === 1
-      ? bodyParts[0]
-      : { type: 'multipart/alternative', subParts: bodyParts };
+    bodyParts.length === 1 ? bodyParts[0] : { type: 'multipart/alternative', subParts: bodyParts };
 
   const email: Record<string, unknown> = {
     mailboxIds: { [params.sentMailboxId]: true },
@@ -1793,18 +1697,13 @@ export function buildMailSendRequest(opts: {
  * POST a chained `Email/set` + `EmailSubmission/set` and parse the
  * response. Returns the union of both `created` records.
  */
-export async function fetchMailSendCommit(
-  opts: FetchMailSendOptions,
-): Promise<MailSendResult> {
+export async function fetchMailSendCommit(opts: FetchMailSendOptions): Promise<MailSendResult> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
   }
   if (opts.params.bodyText === undefined && opts.params.bodyHtml === undefined) {
-    throw makeError(
-      'invalid_argument',
-      'mail.send requires at least one of bodyText or bodyHtml.',
-    );
+    throw makeError('invalid_argument', 'mail.send requires at least one of bodyText or bodyHtml.');
   }
   if (opts.params.to.length === 0) {
     throw makeError('invalid_argument', 'mail.send requires at least one recipient.');
@@ -1874,10 +1773,7 @@ export function parseEmailSubmissionSetResponse(body: string): MailSendResult {
     throw makeError('jmap_parse_error', 'First methodResponse is not Email/set.');
   }
   if (!Array.isArray(subResp) || subResp[0] !== 'EmailSubmission/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'Second methodResponse is not EmailSubmission/set.',
-    );
+    throw makeError('jmap_parse_error', 'Second methodResponse is not EmailSubmission/set.');
   }
   // Email/set first
   const emailResult = emailResp[1] as {
@@ -1903,10 +1799,7 @@ export function parseEmailSubmissionSetResponse(body: string): MailSendResult {
     typeof createdEmail.blobId !== 'string' ||
     typeof createdEmail.threadId !== 'string'
   ) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/set created["c0"] is missing required fields.',
-    );
+    throw makeError('jmap_parse_error', 'Email/set created["c0"] is missing required fields.');
   }
   // EmailSubmission/set second
   const subResult = subResp[1] as {
@@ -1923,9 +1816,7 @@ export function parseEmailSubmissionSetResponse(body: string): MailSendResult {
       );
     }
   }
-  const createdSub = subResult.created?.['s0'] as
-    | { id?: string; sendAt?: string }
-    | undefined;
+  const createdSub = subResult.created?.['s0'] as { id?: string; sendAt?: string } | undefined;
   if (createdSub === undefined || typeof createdSub.id !== 'string') {
     throw makeError(
       'jmap_parse_error',
@@ -1985,6 +1876,15 @@ export type MailModifyResult = { readonly modifiedCount: number };
 export type FetchMailModifyOptions = JmapClientOptions & {
   readonly session: Session;
   readonly params: MailModifyInput;
+  /** Also read each email's mailboxIds — in the SAME request, ahead of
+   *  the update — for the undo registry's per-email inverse. */
+  readonly captureMemberships?: boolean;
+};
+
+/** A mailbox write's result, plus — when requested and the server
+ *  answered the read — each email's memberships from just before it. */
+export type MailModifyCommitResult = MailModifyResult & {
+  readonly previousMailboxesByEmail?: Readonly<Record<string, readonly string[]>>;
 };
 
 /**
@@ -2022,10 +1922,7 @@ export function buildMailModifyRequest(opts: {
     }
   }
   if (Object.keys(patchObj).length === 0) {
-    throw makeError(
-      'invalid_argument',
-      'mail.modify: empty patch — nothing to update.',
-    );
+    throw makeError('invalid_argument', 'mail.modify: empty patch — nothing to update.');
   }
   const update: Record<string, Record<string, boolean | null>> = {};
   for (const emailId of params.emailIds) {
@@ -2065,17 +1962,11 @@ export function parseMailModifyResponse(body: string): MailModifyResult {
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/set update response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Email/set update response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'Email/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Email/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Email/set.');
   }
   const result = first[1] as {
     updated?: Record<string, unknown>;
@@ -2103,14 +1994,117 @@ export function parseMailModifyResponse(body: string): MailModifyResult {
  */
 export async function fetchMailModifyCommit(
   opts: FetchMailModifyOptions,
-): Promise<MailModifyResult> {
+): Promise<MailModifyCommitResult> {
+  return postEmailSetUpdate(
+    opts,
+    (accountId) => buildMailModifyRequest({ accountId, params: opts.params }),
+    opts.captureMemberships === true ? opts.params.emailIds : undefined,
+  );
+}
+
+/**
+ * One group of a per-email mailbox restore: the `mailboxIds` patch
+ * applied to exactly these emails.
+ */
+export type MailboxPatchGroup = {
+  readonly emailIds: readonly string[];
+  readonly mailboxIds: Readonly<Record<string, boolean>>;
+};
+
+/**
+ * Build ONE `Email/set` update carrying a distinct `mailboxIds` patch
+ * per group — what the per-email undo of a mixed-membership move or
+ * delete needs (`mail.restore-mailboxes`). Pure function — no I/O.
+ * Groups must be disjoint (a later group would silently overwrite an
+ * earlier one's patch for the same email) and non-empty.
+ */
+export function buildMailRestoreMailboxesRequest(opts: {
+  readonly accountId: string;
+  readonly groups: readonly MailboxPatchGroup[];
+}): string {
+  // A Map, not an object literal: ids are opaque server strings, and an
+  // object would treat "__proto__" / "constructor" specially.
+  const update = new Map<string, Record<string, boolean>>();
+  for (const group of opts.groups) {
+    const patchObj: Record<string, boolean> = {};
+    for (const [id, value] of Object.entries(group.mailboxIds)) {
+      patchObj[`mailboxIds/${id}`] = value;
+    }
+    if (Object.keys(patchObj).length === 0) {
+      throw makeError(
+        'invalid_argument',
+        'mail.restore-mailboxes: empty mailboxIds patch in a group.',
+      );
+    }
+    for (const emailId of group.emailIds) {
+      if (update.has(emailId)) {
+        throw makeError(
+          'invalid_argument',
+          `mail.restore-mailboxes: email "${emailId}" appears in more than one group.`,
+        );
+      }
+      update.set(emailId, { ...patchObj });
+    }
+  }
+  if (update.size === 0) {
+    throw makeError('invalid_argument', 'mail.restore-mailboxes: no emails to update.');
+  }
+  return JSON.stringify({
+    using: JMAP_USING_MAIL,
+    methodCalls: [
+      ['Email/set', { accountId: opts.accountId, update: Object.fromEntries(update) }, '0'],
+    ],
+  });
+}
+
+/** POST the grouped restore built by `buildMailRestoreMailboxesRequest`,
+ *  capturing the memberships it overwrites (the restore is itself
+ *  undoable). */
+export async function fetchMailRestoreMailboxesCommit(
+  opts: JmapClientOptions & {
+    readonly session: Session;
+    readonly groups: readonly MailboxPatchGroup[];
+  },
+): Promise<MailModifyCommitResult> {
+  return postEmailSetUpdate(
+    opts,
+    (accountId) => buildMailRestoreMailboxesRequest({ accountId, groups: opts.groups }),
+    opts.groups.flatMap((g) => g.emailIds),
+  );
+}
+
+/** Call id of the memberships read riding ahead of an Email/set update. */
+const PREVIOUS_MEMBERSHIPS_CALL_ID = 'prev';
+
+/**
+ * POST an `Email/set` update. With `captureIds`, an `Email/get` of
+ * those emails' mailboxIds is prepended to the same request: JMAP runs
+ * method calls in order, so it sees the state immediately before the
+ * update — no extra round trip, no window for a concurrent change. The
+ * read is best-effort: if the server fails it, the update still stands
+ * and the result simply carries no memberships.
+ */
+async function postEmailSetUpdate(
+  opts: JmapClientOptions & { readonly session: Session },
+  buildBody: (accountId: string) => string,
+  captureIds?: readonly string[],
+): Promise<MailModifyCommitResult> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
   }
   const fetchImpl = opts.fetch ?? fetch;
   const accountId = opts.session.primaryAccountIdMail;
-  const body = buildMailModifyRequest({ accountId, params: opts.params });
+  let body = buildBody(accountId);
+  if (captureIds !== undefined) {
+    const request = JSON.parse(body) as { methodCalls: unknown[] };
+    request.methodCalls.unshift([
+      'Email/get',
+      { accountId, ids: captureIds, properties: ['mailboxIds'] },
+      PREVIOUS_MEMBERSHIPS_CALL_ID,
+    ]);
+    body = JSON.stringify(request);
+  }
 
   let response: Response;
   try {
@@ -2133,7 +2127,35 @@ export async function fetchMailModifyCommit(
     );
   }
   const text = await response.text();
-  return parseMailModifyResponse(text);
+  if (captureIds === undefined) return parseMailModifyResponse(text);
+  return parseCapturedUpdateResponse(text);
+}
+
+/** Split a capture-prefixed response: memberships from the leading
+ *  Email/get (when it succeeded), the update result from the rest. */
+function parseCapturedUpdateResponse(text: string): MailModifyCommitResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    throw makeError(
+      'jmap_parse_error',
+      `Failed to parse Email/set update response: ${describe(e)}`,
+    );
+  }
+  const responses = (parsed as { methodResponses?: unknown } | null)?.methodResponses;
+  if (!Array.isArray(responses)) return parseMailModifyResponse(text);
+  const isCapture = (r: unknown): boolean =>
+    Array.isArray(r) && r[2] === PREVIOUS_MEMBERSHIPS_CALL_ID;
+  const capture = responses.find(isCapture) as unknown[] | undefined;
+  const result = parseMailModifyResponse(
+    JSON.stringify({ methodResponses: responses.filter((r) => !isCapture(r)) }),
+  );
+  if (capture === undefined || capture[0] !== 'Email/get') return result;
+  return {
+    ...result,
+    previousMailboxesByEmail: Object.fromEntries(membershipsFromEmailGet(capture[1])),
+  };
 }
 
 // ──────────────────────────────────────────────────────────────────────
@@ -2184,17 +2206,11 @@ export function parseMailDeleteResponse(body: string): MailDeleteResult {
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Email/set destroy response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Email/set destroy response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'Email/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Email/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Email/set.');
   }
   const result = first[1] as {
     destroyed?: unknown[];
@@ -2208,11 +2224,7 @@ export function parseMailDeleteResponse(body: string): MailDeleteResult {
         return `${id}: ${entry.type ?? 'unknown'}${entry.description !== undefined ? ` — ${entry.description}` : ''}`;
       })
       .join('; ');
-    throw makeError(
-      'jmap_set_error',
-      `Email/set notDestroyed: ${details}`,
-      result.notDestroyed,
-    );
+    throw makeError('jmap_set_error', `Email/set notDestroyed: ${details}`, result.notDestroyed);
   }
   const destroyed = Array.isArray(result.destroyed) ? result.destroyed : [];
   return { deletedCount: destroyed.length };
@@ -2274,18 +2286,13 @@ export type FetchCalendarListOptions = JmapClientOptions & {
   readonly session: Session;
 };
 
-const JMAP_USING_CALENDARS = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:calendars',
-];
+const JMAP_USING_CALENDARS = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars'];
 
 /**
  * Build the JMAP `Calendar/get` request. `ids: null` fetches every
  * calendar the authenticated account is permitted to see.
  */
-export function buildCalendarListRequest(opts: {
-  readonly accountId: string;
-}): string {
+export function buildCalendarListRequest(opts: { readonly accountId: string }): string {
   return JSON.stringify({
     using: JMAP_USING_CALENDARS,
     methodCalls: [
@@ -2301,9 +2308,7 @@ export function buildCalendarListRequest(opts: {
   });
 }
 
-export async function fetchCalendarList(
-  opts: FetchCalendarListOptions,
-): Promise<Calendar[]> {
+export async function fetchCalendarList(opts: FetchCalendarListOptions): Promise<Calendar[]> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -2341,27 +2346,18 @@ export function parseCalendarListResponse(body: string): Calendar[] {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse Calendar/get response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse Calendar/get response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'Calendar/get response is not an object.');
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Calendar/get response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Calendar/get response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first[0] !== 'Calendar/get') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Calendar/get.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Calendar/get.');
   }
   const list = (first[1] as { list?: unknown }).list;
   if (!Array.isArray(list)) {
@@ -2372,17 +2368,11 @@ export function parseCalendarListResponse(body: string): Calendar[] {
 
 function parseCalendar(raw: unknown, index: number): Calendar {
   if (raw === null || typeof raw !== 'object') {
-    throw makeError(
-      'jmap_parse_error',
-      `Calendar at index ${index} is not an object.`,
-    );
+    throw makeError('jmap_parse_error', `Calendar at index ${index} is not an object.`);
   }
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || typeof r.name !== 'string') {
-    throw makeError(
-      'jmap_parse_error',
-      `Calendar at index ${index} is missing required fields.`,
-    );
+    throw makeError('jmap_parse_error', `Calendar at index ${index} is missing required fields.`);
   }
   return {
     id: r.id,
@@ -2406,18 +2396,23 @@ export type CalendarEvent = {
   readonly duration?: string;
   readonly timeZone?: string;
   readonly status?: 'confirmed' | 'tentative' | 'cancelled';
-  readonly participants?: Readonly<Record<string, {
-    name?: string;
-    email: string;
-    kind?: string;
-    participationStatus?: string;
-    /** RFC 8984 §4.4.1 — roles map; common keys are
-     *  `owner`, `attendee`, `chair`, `optional`. */
-    roles?: Readonly<Record<string, boolean>>;
-    /** RFC 8984 §4.4.1 — when true, the organizer asked this
-     *  participant to RSVP. Surfaces in the UI for invite tracking. */
-    expectReply?: boolean;
-  }>>;
+  readonly participants?: Readonly<
+    Record<
+      string,
+      {
+        name?: string;
+        email: string;
+        kind?: string;
+        participationStatus?: string;
+        /** RFC 8984 §4.4.1 — roles map; common keys are
+         *  `owner`, `attendee`, `chair`, `optional`. */
+        roles?: Readonly<Record<string, boolean>>;
+        /** RFC 8984 §4.4.1 — when true, the organizer asked this
+         *  participant to RSVP. Surfaces in the UI for invite tracking. */
+        expectReply?: boolean;
+      }
+    >
+  >;
   readonly locations?: Readonly<Record<string, { name?: string }>>;
 };
 
@@ -2502,9 +2497,7 @@ export function buildEventListRequest(opts: {
   });
 }
 
-export async function fetchEventList(
-  opts: FetchEventListOptions,
-): Promise<EventList> {
+export async function fetchEventList(opts: FetchEventListOptions): Promise<EventList> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -2566,16 +2559,10 @@ export function parseEventListResponse(body: string): EventList {
   const queryResp = methodResponses[0];
   const getResp = methodResponses[1];
   if (!Array.isArray(queryResp) || queryResp[0] !== 'CalendarEvent/query') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not CalendarEvent/query.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not CalendarEvent/query.');
   }
   if (!Array.isArray(getResp) || getResp[0] !== 'CalendarEvent/get') {
-    throw makeError(
-      'jmap_parse_error',
-      'Second methodResponse is not CalendarEvent/get.',
-    );
+    throw makeError('jmap_parse_error', 'Second methodResponse is not CalendarEvent/get.');
   }
   const queryResult = queryResp[1] as { position?: number; total?: number };
   const getResult = getResp[1] as { list?: unknown[] };
@@ -2619,9 +2606,7 @@ export function buildEventGetRequest(opts: {
   });
 }
 
-export async function fetchEventGet(
-  opts: FetchEventGetOptions,
-): Promise<CalendarEvent> {
+export async function fetchEventGet(opts: FetchEventGetOptions): Promise<CalendarEvent> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -2671,24 +2656,15 @@ export function parseEventGetResponse(body: string): CalendarEvent {
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'CalendarEvent/get response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'CalendarEvent/get response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first[0] !== 'CalendarEvent/get') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not CalendarEvent/get.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not CalendarEvent/get.');
   }
   const result = first[1] as { list?: unknown[]; notFound?: string[] };
   if (Array.isArray(result.notFound) && result.notFound.length > 0) {
-    throw makeError(
-      'not_found',
-      `CalendarEvent not found: ${result.notFound.join(', ')}`,
-    );
+    throw makeError('not_found', `CalendarEvent not found: ${result.notFound.join(', ')}`);
   }
   const list = Array.isArray(result.list) ? result.list : [];
   if (list.length === 0) {
@@ -2699,10 +2675,7 @@ export function parseEventGetResponse(body: string): CalendarEvent {
 
 function parseCalendarEvent(raw: unknown, index: number): CalendarEvent {
   if (raw === null || typeof raw !== 'object') {
-    throw makeError(
-      'jmap_parse_error',
-      `CalendarEvent at index ${index} is not an object.`,
-    );
+    throw makeError('jmap_parse_error', `CalendarEvent at index ${index} is not an object.`);
   }
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || typeof r.title !== 'string' || typeof r.start !== 'string') {
@@ -2711,9 +2684,10 @@ function parseCalendarEvent(raw: unknown, index: number): CalendarEvent {
       `CalendarEvent at index ${index} is missing required fields.`,
     );
   }
-  const calendarIds = (r.calendarIds !== null && typeof r.calendarIds === 'object')
-    ? r.calendarIds as Record<string, boolean>
-    : {};
+  const calendarIds =
+    r.calendarIds !== null && typeof r.calendarIds === 'object'
+      ? (r.calendarIds as Record<string, boolean>)
+      : {};
   return {
     id: r.id,
     calendarIds,
@@ -2723,7 +2697,7 @@ function parseCalendarEvent(raw: unknown, index: number): CalendarEvent {
     ...(typeof r.duration === 'string' ? { duration: r.duration } : {}),
     ...(typeof r.timeZone === 'string' ? { timeZone: r.timeZone } : {}),
     ...(typeof r.status === 'string' &&
-      (r.status === 'confirmed' || r.status === 'tentative' || r.status === 'cancelled')
+    (r.status === 'confirmed' || r.status === 'tentative' || r.status === 'cancelled')
       ? { status: r.status }
       : {}),
     ...(r.participants !== null && typeof r.participants === 'object'
@@ -2744,9 +2718,7 @@ type ParsedParticipant = {
   expectReply?: boolean;
 };
 
-function parseParticipants(
-  raw: Record<string, unknown>,
-): Record<string, ParsedParticipant> {
+function parseParticipants(raw: Record<string, unknown>): Record<string, ParsedParticipant> {
   const result: Record<string, ParsedParticipant> = {};
   for (const [key, value] of Object.entries(raw)) {
     if (value !== null && typeof value === 'object') {
@@ -2755,10 +2727,7 @@ function parseParticipants(
       // (`sendTo.imip` of form `mailto:foo@bar`). Stalwart emits the
       // former on CalendarEvent/get; we tolerate both so REPLY parsing
       // (PR 55) doesn't need a second code path.
-      const email =
-        typeof p.email === 'string'
-          ? p.email
-          : extractImipEmail(p.sendTo);
+      const email = typeof p.email === 'string' ? p.email : extractImipEmail(p.sendTo);
       if (email !== undefined) {
         const roles = parseRoles(p.roles);
         result[key] = {
@@ -2769,9 +2738,7 @@ function parseParticipants(
             ? { participationStatus: p.participationStatus }
             : {}),
           ...(roles !== undefined ? { roles } : {}),
-          ...(typeof p.expectReply === 'boolean'
-            ? { expectReply: p.expectReply }
-            : {}),
+          ...(typeof p.expectReply === 'boolean' ? { expectReply: p.expectReply } : {}),
         };
       }
     }
@@ -2794,14 +2761,10 @@ function extractImipEmail(sendTo: unknown): string | undefined {
   if (typeof imip !== 'string') return undefined;
   // `mailto:foo@bar` per RFC 8984 §4.4.1.
   const prefix = 'mailto:';
-  return imip.toLowerCase().startsWith(prefix)
-    ? imip.slice(prefix.length)
-    : undefined;
+  return imip.toLowerCase().startsWith(prefix) ? imip.slice(prefix.length) : undefined;
 }
 
-function parseLocations(
-  raw: Record<string, unknown>,
-): Record<string, { name?: string }> {
+function parseLocations(raw: Record<string, unknown>): Record<string, { name?: string }> {
   const result: Record<string, { name?: string }> = {};
   for (const [key, value] of Object.entries(raw)) {
     if (value !== null && typeof value === 'object') {
@@ -2841,18 +2804,9 @@ export type FetchContactGetOptions = JmapClientOptions & {
   readonly contactId: string;
 };
 
-const JMAP_USING_CONTACTS = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:contacts',
-];
+const JMAP_USING_CONTACTS = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:contacts'];
 
-const CONTACT_CARD_PROPERTIES = [
-  'id',
-  'name',
-  'emails',
-  'phones',
-  'organizations',
-];
+const CONTACT_CARD_PROPERTIES = ['id', 'name', 'emails', 'phones', 'organizations'];
 
 /**
  * Build the JMAP `AddressBook/get` → `ContactCard/query` → `ContactCard/get`
@@ -2870,11 +2824,7 @@ export function buildContactListRequest(opts: {
   return JSON.stringify({
     using: JMAP_USING_CONTACTS,
     methodCalls: [
-      [
-        'AddressBook/get',
-        { accountId: opts.accountId },
-        '0',
-      ],
+      ['AddressBook/get', { accountId: opts.accountId }, '0'],
       [
         'ContactCard/query',
         {
@@ -2919,9 +2869,7 @@ export function buildContactGetRequest(opts: {
   });
 }
 
-export async function fetchContactList(
-  opts: FetchContactListOptions,
-): Promise<ContactList> {
+export async function fetchContactList(opts: FetchContactListOptions): Promise<ContactList> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -2960,10 +2908,7 @@ export function parseContactListResponse(body: string): ContactList {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse ContactCard response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse ContactCard response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'ContactCard response is not an object.');
@@ -2978,16 +2923,10 @@ export function parseContactListResponse(body: string): ContactList {
   const queryResp = methodResponses[1];
   const getResp = methodResponses[2];
   if (!Array.isArray(queryResp) || queryResp[0] !== 'ContactCard/query') {
-    throw makeError(
-      'jmap_parse_error',
-      'Second methodResponse is not ContactCard/query.',
-    );
+    throw makeError('jmap_parse_error', 'Second methodResponse is not ContactCard/query.');
   }
   if (!Array.isArray(getResp) || getResp[0] !== 'ContactCard/get') {
-    throw makeError(
-      'jmap_parse_error',
-      'Third methodResponse is not ContactCard/get.',
-    );
+    throw makeError('jmap_parse_error', 'Third methodResponse is not ContactCard/get.');
   }
   const queryResult = queryResp[1] as { total?: number };
   const getResult = getResp[1] as { list?: unknown[] };
@@ -2998,9 +2937,7 @@ export function parseContactListResponse(body: string): ContactList {
   };
 }
 
-export async function fetchContactGet(
-  opts: FetchContactGetOptions,
-): Promise<Contact> {
+export async function fetchContactGet(opts: FetchContactGetOptions): Promise<Contact> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -3039,34 +2976,22 @@ export function parseContactGetResponse(body: string): Contact {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse ContactCard/get response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse ContactCard/get response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'ContactCard/get response is not an object.');
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'ContactCard/get response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'ContactCard/get response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first[0] !== 'ContactCard/get') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not ContactCard/get.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not ContactCard/get.');
   }
   const result = first[1] as { list?: unknown[]; notFound?: string[] };
   if (Array.isArray(result.notFound) && result.notFound.length > 0) {
-    throw makeError(
-      'not_found',
-      `ContactCard not found: ${result.notFound.join(', ')}`,
-    );
+    throw makeError('not_found', `ContactCard not found: ${result.notFound.join(', ')}`);
   }
   const list = Array.isArray(result.list) ? result.list : [];
   if (list.length === 0) {
@@ -3082,10 +3007,7 @@ export function parseContactGetResponse(body: string): Contact {
  */
 function parseContact(raw: unknown, index: number): Contact {
   if (raw === null || typeof raw !== 'object') {
-    throw makeError(
-      'jmap_parse_error',
-      `ContactCard at index ${index} is not an object.`,
-    );
+    throw makeError('jmap_parse_error', `ContactCard at index ${index} is not an object.`);
   }
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string') {
@@ -3221,6 +3143,7 @@ export type EventCreateResult = { readonly eventId: string };
 
 export type EventUpdateInput = {
   readonly eventId: string;
+  readonly calendarId?: string;
   readonly title?: string;
   readonly start?: string;
   readonly duration?: string;
@@ -3306,6 +3229,9 @@ export function buildEventUpdateRequest(opts: {
 }): string {
   const { accountId, params } = opts;
   const patch: Record<string, unknown> = {};
+  if (params.calendarId !== undefined) {
+    patch.calendarIds = { [params.calendarId]: true };
+  }
   if (params.title !== undefined) {
     patch.title = params.title;
   }
@@ -3324,7 +3250,7 @@ export function buildEventUpdateRequest(opts: {
   if (params.participants !== undefined) {
     patch.participants =
       params.participants.length === 0
-        ? null  // Explicit null clears the field (JMAP path-patch).
+        ? null // Explicit null clears the field (JMAP path-patch).
         : participantsToJSCalendar(params.participants);
   }
   return JSON.stringify({
@@ -3365,8 +3291,7 @@ function participantsToJSCalendar(
       sendTo: { imip: `mailto:${p.email}` },
       kind: 'individual',
       roles: { ...p.roles },
-      participationStatus:
-        p.participationStatus ?? (isOrganizer ? 'accepted' : 'needs-action'),
+      participationStatus: p.participationStatus ?? (isOrganizer ? 'accepted' : 'needs-action'),
       expectReply: p.expectReply ?? !isOrganizer,
     };
     if (p.name !== undefined && p.name !== '') obj.name = p.name;
@@ -3408,17 +3333,11 @@ export function parseEventCreateResponse(body: string): EventCreateResult {
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'CalendarEvent/set response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'CalendarEvent/set response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'CalendarEvent/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not CalendarEvent/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not CalendarEvent/set.');
   }
   const result = first[1] as {
     created?: Record<string, unknown>;
@@ -3436,10 +3355,7 @@ export function parseEventCreateResponse(body: string): EventCreateResult {
   }
   const created = result.created?.['c0'] as { id?: string } | undefined;
   if (created === undefined || typeof created.id !== 'string') {
-    throw makeError(
-      'jmap_parse_error',
-      'CalendarEvent/set response has no created["c0"] entry.',
-    );
+    throw makeError('jmap_parse_error', 'CalendarEvent/set response has no created["c0"] entry.');
   }
   return { eventId: created.id };
 }
@@ -3469,10 +3385,7 @@ export function parseEventUpdateResponse(body: string): EventUpdateResult {
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'CalendarEvent/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not CalendarEvent/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not CalendarEvent/set.');
   }
   const result = first[1] as {
     updated?: Record<string, unknown>;
@@ -3482,6 +3395,9 @@ export function parseEventUpdateResponse(body: string): EventUpdateResult {
     const entries = Object.entries(result.notUpdated);
     if (entries.length > 0) {
       const [id, err] = entries[0]!;
+      if (err.type === 'notFound') {
+        throw makeError('event_not_found', `CalendarEvent ${id} not found.`, result.notUpdated);
+      }
       throw makeError(
         'jmap_set_error',
         `CalendarEvent/set update rejected for ${id}: ${err.type ?? 'unknown'}${err.description !== undefined ? ` — ${err.description}` : ''}`,
@@ -3517,10 +3433,7 @@ export function parseEventDeleteResponse(body: string): EventDeleteResult {
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'CalendarEvent/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not CalendarEvent/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not CalendarEvent/set.');
   }
   const result = first[1] as {
     destroyed?: unknown[];
@@ -3528,6 +3441,15 @@ export function parseEventDeleteResponse(body: string): EventDeleteResult {
   };
   if (result.notDestroyed !== undefined && Object.keys(result.notDestroyed).length > 0) {
     const ids = Object.keys(result.notDestroyed);
+    const firstId = ids[0]!;
+    const firstEntry = result.notDestroyed[firstId]!;
+    if (firstEntry.type === 'notFound') {
+      throw makeError(
+        'event_not_found',
+        `CalendarEvent ${firstId} not found.`,
+        result.notDestroyed,
+      );
+    }
     const details = ids
       .map((id) => {
         const entry = result.notDestroyed![id]!;
@@ -3706,14 +3628,19 @@ export type FetchContactDeleteOptions = JmapClientOptions & {
  * given/surname parts. Returns `undefined` when no name parts are present
  * so callers can omit the field entirely rather than send an empty object.
  */
-function normalizeContactName(
-  name: { readonly full?: string; readonly given?: string; readonly surname?: string },
-): { full?: string; given?: string; surname?: string } | undefined {
+function normalizeContactName(name: {
+  readonly full?: string;
+  readonly given?: string;
+  readonly surname?: string;
+}): { full?: string; given?: string; surname?: string } | undefined {
   const given = name.given !== undefined && name.given.trim() !== '' ? name.given : undefined;
   const surname =
     name.surname !== undefined && name.surname.trim() !== '' ? name.surname : undefined;
   const explicitFull = name.full !== undefined && name.full.trim() !== '' ? name.full : undefined;
-  const derived = [given, surname].filter((p) => p !== undefined).join(' ').trim();
+  const derived = [given, surname]
+    .filter((p) => p !== undefined)
+    .join(' ')
+    .trim();
   const full = explicitFull ?? (derived === '' ? undefined : derived);
   if (full === undefined && given === undefined && surname === undefined) {
     return undefined;
@@ -3863,27 +3790,18 @@ export function parseContactCreateResponse(body: string): ContactCreateResult {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse ContactCard/set response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse ContactCard/set response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'ContactCard/set response is not an object.');
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'ContactCard/set response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'ContactCard/set response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'ContactCard/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not ContactCard/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not ContactCard/set.');
   }
   const result = first[1] as {
     created?: Record<string, unknown>;
@@ -3901,10 +3819,7 @@ export function parseContactCreateResponse(body: string): ContactCreateResult {
   }
   const created = result.created?.['c0'] as { id?: string } | undefined;
   if (created === undefined || typeof created.id !== 'string') {
-    throw makeError(
-      'jmap_parse_error',
-      'ContactCard/set response has no created["c0"] entry.',
-    );
+    throw makeError('jmap_parse_error', 'ContactCard/set response has no created["c0"] entry.');
   }
   return { contactId: created.id };
 }
@@ -3934,10 +3849,7 @@ export function parseContactUpdateResponse(body: string): ContactUpdateResult {
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'ContactCard/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not ContactCard/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not ContactCard/set.');
   }
   const result = first[1] as {
     updated?: Record<string, unknown>;
@@ -3982,10 +3894,7 @@ export function parseContactDeleteResponse(body: string): ContactDeleteResult {
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'ContactCard/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not ContactCard/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not ContactCard/set.');
   }
   const result = first[1] as {
     destroyed?: unknown[];
@@ -4161,10 +4070,7 @@ export type CommitVacationResponseOptions = JmapClientOptions & {
   readonly input: VacationResponseInput;
 };
 
-const JMAP_USING_VACATION = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:vacationresponse',
-];
+const JMAP_USING_VACATION = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:vacationresponse'];
 
 export async function fetchVacationResponse(
   opts: FetchVacationResponseOptions,
@@ -4212,24 +4118,15 @@ export async function fetchVacationResponse(
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse VacationResponse/get: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse VacationResponse/get: ${describe(e)}`);
   }
   const responses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(responses) || responses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'VacationResponse/get: no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'VacationResponse/get: no methodResponses array.');
   }
   const first = responses[0] as unknown;
   if (!Array.isArray(first) || first.length < 2) {
-    throw makeError(
-      'jmap_parse_error',
-      'VacationResponse/get: malformed methodResponse entry.',
-    );
+    throw makeError('jmap_parse_error', 'VacationResponse/get: malformed methodResponse entry.');
   }
   const result = first[1] as { list?: unknown };
   if (!Array.isArray(result.list) || result.list.length === 0) return null;
@@ -4245,9 +4142,7 @@ export async function fetchVacationResponse(
   };
 }
 
-export async function commitVacationResponse(
-  opts: CommitVacationResponseOptions,
-): Promise<void> {
+export async function commitVacationResponse(opts: CommitVacationResponseOptions): Promise<void> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -4306,17 +4201,11 @@ export async function commitVacationResponse(
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse VacationResponse/set: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse VacationResponse/set: ${describe(e)}`);
   }
   const responses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(responses) || responses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'VacationResponse/set: no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'VacationResponse/set: no methodResponses array.');
   }
   const first = responses[0] as unknown;
   if (!Array.isArray(first) || first.length < 2) return;
@@ -4328,10 +4217,7 @@ export async function commitVacationResponse(
     Object.keys(result.notUpdated).length > 0
   ) {
     const reason = JSON.stringify(result.notUpdated);
-    throw makeError(
-      'vacation_set_failed',
-      `VacationResponse/set rejected: ${reason}`,
-    );
+    throw makeError('vacation_set_failed', `VacationResponse/set rejected: ${reason}`);
   }
 }
 
@@ -4342,7 +4228,10 @@ export async function commitVacationResponse(
 export type MailboxCreateInput = { readonly name: string; readonly parentId?: string };
 export type MailboxCreateResult = { readonly mailboxId: string };
 
-export function buildMailboxCreateRequest(opts: { readonly accountId: string; readonly params: MailboxCreateInput }): string {
+export function buildMailboxCreateRequest(opts: {
+  readonly accountId: string;
+  readonly params: MailboxCreateInput;
+}): string {
   const { accountId, params } = opts;
   if (params.name.trim() === '') {
     throw makeError('mailbox_name_invalid', "Folder name can't be empty.");
@@ -4356,9 +4245,14 @@ export function buildMailboxCreateRequest(opts: { readonly accountId: string; re
 }
 
 export function parseMailboxCreateResponse(body: string): MailboxCreateResult {
-  const r = JSON.parse(body) as { methodResponses?: Array<[string, Record<string, unknown>, string]> };
+  const r = JSON.parse(body) as {
+    methodResponses?: Array<[string, Record<string, unknown>, string]>;
+  };
   const args = r.methodResponses?.[0]?.[1] as
-    | { created?: Record<string, { id: string }>; notCreated?: Record<string, { type: string; description?: string }> }
+    | {
+        created?: Record<string, { id: string }>;
+        notCreated?: Record<string, { type: string; description?: string }>;
+      }
     | undefined;
   const created = args?.created?.n0;
   if (created !== undefined) return { mailboxId: created.id };
@@ -4367,7 +4261,10 @@ export function parseMailboxCreateResponse(body: string): MailboxCreateResult {
   if (nc !== undefined) {
     const desc = nc.description ?? nc.type;
     if (/exist|already|duplicate|unique/i.test(desc)) {
-      throw makeError('mailbox_name_conflict', 'A folder with that name already exists here. Pick a different name.');
+      throw makeError(
+        'mailbox_name_conflict',
+        'A folder with that name already exists here. Pick a different name.',
+      );
     }
     throw makeError('mailbox_set_failed', `Couldn't create the folder: ${desc}.`);
   }
@@ -4417,28 +4314,41 @@ export async function fetchMailboxCreateCommit(
 export type MailboxUpdateInput = { readonly mailboxId: string; readonly name: string };
 export type MailboxUpdateResult = { readonly updated: boolean };
 
-export function buildMailboxUpdateRequest(opts: { readonly accountId: string; readonly params: MailboxUpdateInput }): string {
+export function buildMailboxUpdateRequest(opts: {
+  readonly accountId: string;
+  readonly params: MailboxUpdateInput;
+}): string {
   const { accountId, params } = opts;
   if (params.name.trim() === '') {
     throw makeError('mailbox_name_invalid', "Folder name can't be empty.");
   }
   return JSON.stringify({
     using: JMAP_USING_MAIL,
-    methodCalls: [['Mailbox/set', { accountId, update: { [params.mailboxId]: { name: params.name } } }, '0']],
+    methodCalls: [
+      ['Mailbox/set', { accountId, update: { [params.mailboxId]: { name: params.name } } }, '0'],
+    ],
   });
 }
 
 export function parseMailboxUpdateResponse(body: string, mailboxId: string): MailboxUpdateResult {
-  const r = JSON.parse(body) as { methodResponses?: Array<[string, Record<string, unknown>, string]> };
+  const r = JSON.parse(body) as {
+    methodResponses?: Array<[string, Record<string, unknown>, string]>;
+  };
   const args = r.methodResponses?.[0]?.[1] as
-    | { updated?: Record<string, unknown>; notUpdated?: Record<string, { type: string; description?: string }> }
+    | {
+        updated?: Record<string, unknown>;
+        notUpdated?: Record<string, { type: string; description?: string }>;
+      }
     | undefined;
   if (args?.updated !== undefined && mailboxId in args.updated) return { updated: true };
   const nu = args?.notUpdated?.[mailboxId];
   if (nu !== undefined) {
     const desc = nu.description ?? nu.type;
     if (/exist|already|duplicate|unique/i.test(desc)) {
-      throw makeError('mailbox_name_conflict', 'A folder with that name already exists here. Pick a different name.');
+      throw makeError(
+        'mailbox_name_conflict',
+        'A folder with that name already exists here. Pick a different name.',
+      );
     }
     throw makeError('mailbox_set_failed', `Couldn't rename the folder: ${desc}.`);
   }
@@ -4498,7 +4408,10 @@ const SYSTEM_ROLES = new Set(['inbox', 'sent', 'drafts', 'trash', 'junk', 'archi
  */
 export function assertMailboxDeletable(target: Mailbox, all: readonly Mailbox[]): void {
   if (target.role !== undefined && SYSTEM_ROLES.has(target.role)) {
-    throw makeError('mailbox_protected', `"${target.name}" is a system folder and can't be renamed or deleted.`);
+    throw makeError(
+      'mailbox_protected',
+      `"${target.name}" is a system folder and can't be renamed or deleted.`,
+    );
   }
   if (target.myRights.mayDelete === false) {
     throw makeError('mailbox_forbidden', `You don't have permission to delete "${target.name}".`);
@@ -4506,7 +4419,10 @@ export function assertMailboxDeletable(target: Mailbox, all: readonly Mailbox[])
   const children = all.filter((m) => m.parentId === target.id);
   if (children.length > 0) {
     const n = children.length;
-    throw makeError('mailbox_has_children', `Can't delete "${target.name}" — it has ${n} subfolder${n === 1 ? '' : 's'}. Delete or move those first.`);
+    throw makeError(
+      'mailbox_has_children',
+      `Can't delete "${target.name}" — it has ${n} subfolder${n === 1 ? '' : 's'}. Delete or move those first.`,
+    );
   }
 }
 
@@ -4521,10 +4437,7 @@ export type FetchMailboxDeleteOptions = FetchMailboxListOptions & {
 /**
  * POST a `Mailbox/set` destroy for a single mailbox id and throw on failure.
  */
-async function postMailboxDestroy(
-  opts: FetchMailboxListOptions,
-  mailboxId: string,
-): Promise<void> {
+async function postMailboxDestroy(opts: FetchMailboxListOptions, mailboxId: string): Promise<void> {
   const token = await opts.getAuthToken();
   if (token === null) {
     throw makeError('unauthorized', 'No auth token available.');
@@ -4568,7 +4481,11 @@ async function postMailboxDestroy(
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw makeError('jmap_parse_error', `Failed to parse Mailbox/set destroy response: ${describe(e)}`, e);
+    throw makeError(
+      'jmap_parse_error',
+      `Failed to parse Mailbox/set destroy response: ${describe(e)}`,
+      e,
+    );
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'Mailbox/set destroy response is not an object.');
@@ -4627,7 +4544,10 @@ export async function fetchMailboxDeleteCommit(
   assertMailboxDeletable(target, all);
   const trash = all.find((m) => m.role === 'trash');
   if (trash === undefined) {
-    throw makeError('trash_not_found', `Can't delete "${target.name}" safely — no Trash folder was found on this account.`);
+    throw makeError(
+      'trash_not_found',
+      `Can't delete "${target.name}" safely — no Trash folder was found on this account.`,
+    );
   }
 
   let movedToTrash = 0;
@@ -4807,19 +4727,21 @@ export function parseFileNodeList(body: string): FileNodeList {
     throw makeError('jmap_parse_error', 'FileNode/get response is missing state.');
   }
   const list = Array.isArray(result.list) ? result.list : [];
-  const nodes: FileNode[] = list.map((raw: unknown) => {
-    if (raw === null || typeof raw !== 'object') return null;
-    const r = raw as Record<string, unknown>;
-    if (typeof r.id !== 'string' || typeof r.name !== 'string') return null;
-    return {
-      id: r.id,
-      name: r.name,
-      ...(r.blobId !== undefined && r.blobId !== null ? { blobId: String(r.blobId) } : {}),
-      // parentId can be null (root) or a string (parent node id) — preserve both
-      ...(r.parentId !== undefined ? { parentId: r.parentId as string | null } : {}),
-      ...(typeof r.size === 'number' ? { size: r.size } : {}),
-    };
-  }).filter((n): n is FileNode => n !== null);
+  const nodes: FileNode[] = list
+    .map((raw: unknown) => {
+      if (raw === null || typeof raw !== 'object') return null;
+      const r = raw as Record<string, unknown>;
+      if (typeof r.id !== 'string' || typeof r.name !== 'string') return null;
+      return {
+        id: r.id,
+        name: r.name,
+        ...(r.blobId !== undefined && r.blobId !== null ? { blobId: String(r.blobId) } : {}),
+        // parentId can be null (root) or a string (parent node id) — preserve both
+        ...(r.parentId !== undefined ? { parentId: r.parentId as string | null } : {}),
+        ...(typeof r.size === 'number' ? { size: r.size } : {}),
+      };
+    })
+    .filter((n): n is FileNode => n !== null);
   return { state: result.state, nodes };
 }
 
@@ -5034,27 +4956,18 @@ export function parseCalendarSetCreateResponse(body: string): { calendarId: stri
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError(
-      'jmap_parse_error',
-      `Failed to parse Calendar/set response: ${describe(e)}`,
-    );
+    throw makeError('jmap_parse_error', `Failed to parse Calendar/set response: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'Calendar/set response is not an object.');
   }
   const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
-    throw makeError(
-      'jmap_parse_error',
-      'Calendar/set response has no methodResponses array.',
-    );
+    throw makeError('jmap_parse_error', 'Calendar/set response has no methodResponses array.');
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'Calendar/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Calendar/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Calendar/set.');
   }
   const result = first[1] as {
     created?: Record<string, unknown>;
@@ -5072,10 +4985,7 @@ export function parseCalendarSetCreateResponse(body: string): { calendarId: stri
   }
   const created = result.created?.['c0'] as { id?: string } | undefined;
   if (created === undefined || typeof created.id !== 'string') {
-    throw makeError(
-      'jmap_parse_error',
-      'Calendar/set response has no created["c0"] entry.',
-    );
+    throw makeError('jmap_parse_error', 'Calendar/set response has no created["c0"] entry.');
   }
   return { calendarId: created.id };
 }
@@ -5108,10 +5018,7 @@ export function parseCalendarSetUpdateResponse(
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'Calendar/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Calendar/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Calendar/set.');
   }
   const result = first[1] as {
     updated?: Record<string, unknown>;
@@ -5122,9 +5029,7 @@ export function parseCalendarSetUpdateResponse(
     if (entries.length > 0) {
       // Prefer the entry keyed by the requested calendarId; fall back to first entry.
       const preferredEntry = result.notUpdated[calendarId];
-      const [id, err] = preferredEntry !== undefined
-        ? [calendarId, preferredEntry]
-        : entries[0]!;
+      const [id, err] = preferredEntry !== undefined ? [calendarId, preferredEntry] : entries[0]!;
       throw makeError(
         'jmap_set_error',
         `Calendar/set update rejected for ${id}: ${err.type ?? 'unknown'}${err.description !== undefined ? ` — ${err.description}` : ''}`,
@@ -5244,11 +5149,17 @@ export function buildCalendarDeleteRequest(opts: {
 }): string {
   return JSON.stringify({
     using: JMAP_USING_CALENDARS,
-    methodCalls: [['Calendar/set', {
-      accountId: opts.accountId,
-      ...(opts.removeEvents ? { onDestroyRemoveEvents: true } : {}),
-      destroy: [opts.calendarId],
-    }, '0']],
+    methodCalls: [
+      [
+        'Calendar/set',
+        {
+          accountId: opts.accountId,
+          ...(opts.removeEvents ? { onDestroyRemoveEvents: true } : {}),
+          destroy: [opts.calendarId],
+        },
+        '0',
+      ],
+    ],
   });
 }
 
@@ -5328,10 +5239,7 @@ export function parseCalendarSetDestroyResponse(
   }
   const first = methodResponses[0];
   if (!Array.isArray(first) || first.length < 2 || first[0] !== 'Calendar/set') {
-    throw makeError(
-      'jmap_parse_error',
-      'First methodResponse is not Calendar/set.',
-    );
+    throw makeError('jmap_parse_error', 'First methodResponse is not Calendar/set.');
   }
   const result = first[1] as {
     destroyed?: unknown[];
@@ -5340,11 +5248,7 @@ export function parseCalendarSetDestroyResponse(
   if (result.notDestroyed !== undefined && Object.keys(result.notDestroyed).length > 0) {
     const entry = result.notDestroyed[calendarId];
     if (entry?.type === 'calendarHasEvent') {
-      throw makeError(
-        'calendar_not_empty',
-        'Calendar is not empty.',
-        result.notDestroyed,
-      );
+      throw makeError('calendar_not_empty', 'Calendar is not empty.', result.notDestroyed);
     }
     // Any other notDestroyed reason → generic set error
     const ids = Object.keys(result.notDestroyed);
@@ -5354,11 +5258,7 @@ export function parseCalendarSetDestroyResponse(
         return `${id}: ${e.type ?? 'unknown'}${e.description !== undefined ? ` — ${e.description}` : ''}`;
       })
       .join('; ');
-    throw makeError(
-      'jmap_set_error',
-      `Calendar/set notDestroyed: ${details}`,
-      result.notDestroyed,
-    );
+    throw makeError('jmap_set_error', `Calendar/set notDestroyed: ${details}`, result.notDestroyed);
   }
   return { deleted: true };
 }
