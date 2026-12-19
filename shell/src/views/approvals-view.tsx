@@ -91,6 +91,9 @@ function formatPreviewBody(toolName: string, preview: unknown, params: unknown):
   if (toolName === 'mail.delete' && isMailDeleteParams(params)) {
     return <MailDeleteApprovalBody count={params.emailIds.length} preview={preview} />;
   }
+  if (toolName === 'mail.modify' && isMailModifyParams(params)) {
+    return <MailModifyApprovalBody params={params} />;
+  }
   if (toolName === 'files.propose_write' && isFilesProposeWritePreview(preview)) {
     const isCreate = preview.diff.isCreate === true;
     return (
@@ -124,14 +127,23 @@ function formatPreviewBody(toolName: string, preview: unknown, params: unknown):
 
 type ApprovalAddress = { readonly name?: string; readonly email: string };
 
+type ApprovalAttachment = {
+  readonly name?: string;
+  readonly type?: string;
+  readonly size?: number;
+};
+
 type MailSendParams = {
+  readonly from?: ApprovalAddress;
+  readonly sendAt?: string;
+  readonly inReplyTo?: string;
   readonly to: readonly ApprovalAddress[];
   readonly cc?: readonly ApprovalAddress[];
   readonly bcc?: readonly ApprovalAddress[];
   readonly subject: string;
   readonly bodyText?: string;
   readonly bodyHtml?: string;
-  readonly attachments?: readonly unknown[];
+  readonly attachments?: readonly ApprovalAttachment[];
 };
 
 function isAddress(a: unknown): a is ApprovalAddress {
@@ -146,6 +158,10 @@ function isAddressList(v: unknown): v is readonly ApprovalAddress[] {
   return Array.isArray(v) && v.every(isAddress);
 }
 
+function isAttachmentList(v: unknown): v is readonly ApprovalAttachment[] {
+  return Array.isArray(v) && v.every((a) => a !== null && typeof a === 'object');
+}
+
 function isMailSendParams(v: unknown): v is MailSendParams {
   if (v === null || typeof v !== 'object') return false;
   const o = v as Record<string, unknown>;
@@ -153,8 +169,30 @@ function isMailSendParams(v: unknown): v is MailSendParams {
     isAddressList(o['to']) &&
     (o['cc'] === undefined || isAddressList(o['cc'])) &&
     (o['bcc'] === undefined || isAddressList(o['bcc'])) &&
-    typeof o['subject'] === 'string'
+    typeof o['subject'] === 'string' &&
+    (o['from'] === undefined || isAddress(o['from'])) &&
+    (o['sendAt'] === undefined || typeof o['sendAt'] === 'string') &&
+    (o['inReplyTo'] === undefined || typeof o['inReplyTo'] === 'string') &&
+    (o['bodyText'] === undefined || typeof o['bodyText'] === 'string') &&
+    (o['bodyHtml'] === undefined || typeof o['bodyHtml'] === 'string') &&
+    (o['attachments'] === undefined || isAttachmentList(o['attachments']))
   );
+}
+
+type MailModifyParams = {
+  readonly emailIds: readonly string[];
+  readonly patch: {
+    readonly mailboxIds: Readonly<Record<string, boolean>>;
+    readonly keywords?: Readonly<Record<string, boolean | null>>;
+  };
+};
+
+function isMailModifyParams(v: unknown): v is MailModifyParams {
+  if (!isMailDeleteParams(v)) return false;
+  const patch = (v as { patch?: unknown }).patch;
+  if (patch === null || typeof patch !== 'object') return false;
+  const mailboxIds = (patch as { mailboxIds?: unknown }).mailboxIds;
+  return mailboxIds !== null && typeof mailboxIds === 'object';
 }
 
 function isMailDeleteParams(v: unknown): v is { readonly emailIds: readonly string[] } {
@@ -171,6 +209,12 @@ function formatAddresses(list: readonly ApprovalAddress[]): string {
   return list.map(formatAddress).join(', ');
 }
 
+function formatAttachment(a: ApprovalAttachment): string {
+  const name = a.name ?? 'unnamed';
+  const size = typeof a.size === 'number' ? `, ${Math.ceil(a.size / 1024)} KB` : '';
+  return a.type !== undefined ? `${name} (${a.type}${size})` : name;
+}
+
 const approvalBodyBlockStyle = {
   margin: 0,
   padding: 'var(--space-sm) var(--space-md)',
@@ -184,10 +228,16 @@ const approvalBodyBlockStyle = {
 } as const;
 
 function MailSendApprovalBody({ params }: { readonly params: MailSendParams }) {
-  const attachmentCount = params.attachments?.length ?? 0;
+  const attachments = params.attachments ?? [];
   return (
     <>
       <dl data-testid="approval-mail-send" style={{ margin: '0 0 var(--space-sm)' }}>
+        {params.from !== undefined && (
+          <>
+            <dt>From</dt>
+            <dd>{formatAddress(params.from)}</dd>
+          </>
+        )}
         <dt>To</dt>
         <dd>{formatAddresses(params.to)}</dd>
         {params.cc !== undefined && params.cc.length > 0 && (
@@ -204,17 +254,39 @@ function MailSendApprovalBody({ params }: { readonly params: MailSendParams }) {
         )}
         <dt>Subject</dt>
         <dd>{params.subject}</dd>
-        {attachmentCount > 0 && (
+        {params.sendAt !== undefined && (
+          <>
+            <dt>Send at</dt>
+            <dd>{params.sendAt}</dd>
+          </>
+        )}
+        {params.inReplyTo !== undefined && (
+          <>
+            <dt>In reply to</dt>
+            <dd>{params.inReplyTo}</dd>
+          </>
+        )}
+        {attachments.length > 0 && (
           <>
             <dt>Attachments</dt>
-            <dd>{attachmentCount}</dd>
+            <dd>{attachments.map(formatAttachment).join(', ')}</dd>
           </>
         )}
       </dl>
       {/* Plain text only: an agent-supplied HTML body is never rendered here. */}
-      <pre data-testid="approval-mail-body" style={approvalBodyBlockStyle}>
-        {params.bodyText ?? params.bodyHtml ?? ''}
-      </pre>
+      {params.bodyText !== undefined && (
+        <pre data-testid="approval-mail-body" style={approvalBodyBlockStyle}>
+          {params.bodyText}
+        </pre>
+      )}
+      {params.bodyHtml !== undefined && (
+        <>
+          <p style={{ margin: 'var(--space-sm) 0' }}>HTML version (source)</p>
+          <pre data-testid="approval-mail-html" style={approvalBodyBlockStyle}>
+            {params.bodyHtml}
+          </pre>
+        </>
+      )}
     </>
   );
 }
@@ -254,6 +326,27 @@ function MailDeleteApprovalBody({ count, preview }: MailDeleteApprovalProps) {
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+function describeMailboxChange([mailboxId, add]: [string, boolean]): string {
+  return `${add ? 'Add to' : 'Remove from'} mailbox ${mailboxId}`;
+}
+
+function MailModifyApprovalBody({ params }: { readonly params: MailModifyParams }) {
+  const count = params.emailIds.length;
+  const changes = Object.entries(params.patch.mailboxIds).map(describeMailboxChange);
+  return (
+    <>
+      <p data-testid="approval-mail-modify" style={{ margin: '0 0 var(--space-sm)' }}>
+        Change the folders of {count} {count === 1 ? 'email' : 'emails'}
+      </p>
+      <ul style={{ margin: 0 }}>
+        {changes.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
     </>
   );
 }

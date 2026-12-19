@@ -273,6 +273,18 @@ describe('createMailSendHandler — input validation', () => {
     await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(/identityId/);
   });
 
+  it('rejects an empty body on preview too, so no approval is queued for it', async () => {
+    const handler = createMailSendHandler({
+      jmapBaseUrl: 'https://x',
+      bearerToken: 'tok',
+      fetch: vi.fn() as unknown as typeof fetch,
+    });
+    const { bodyText: _ignored, ...noBody } = SAMPLE_INPUT;
+    await expect(handler(noBody, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
+      /bodyText.*bodyHtml/,
+    );
+  });
+
   it('rejects an empty body on commit', async () => {
     const handler = createMailSendHandler({
       jmapBaseUrl: 'https://x',

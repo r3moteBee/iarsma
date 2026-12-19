@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   APPROVAL_REQUIRED_TOOLS,
   createDispatcher,
+  requiresApproval,
   type ApprovalSinkRequest,
   type ToolHandler,
 } from '../invocation.js';
@@ -237,5 +238,27 @@ describe('approval routing for agent send and delete (D-062)', () => {
       bearerToken: 'agent-key',
     });
     expect(r).toMatchObject({ kind: 'error', code: 'tool_error' });
+  });
+});
+
+describe('requiresApproval (D-062)', () => {
+  it('gates send and delete commits', () => {
+    expect(requiresApproval('mail.send', {})).toBe(true);
+    expect(requiresApproval('mail.delete', { emailIds: ['e1'] })).toBe(true);
+  });
+
+  it('gates a mail.modify that changes mailbox membership', () => {
+    const input = { emailIds: ['e1'], patch: { mailboxIds: { trash: true, inbox: false } } };
+    expect(requiresApproval('mail.modify', input)).toBe(true);
+  });
+
+  it('lets keyword-only mail.modify patches through', () => {
+    const input = { emailIds: ['e1'], patch: { keywords: { $seen: true } } };
+    expect(requiresApproval('mail.modify', input)).toBe(false);
+  });
+
+  it('leaves other tools alone', () => {
+    expect(requiresApproval('mail.draft', {})).toBe(false);
+    expect(requiresApproval('files.propose_write', {})).toBe(false);
   });
 });

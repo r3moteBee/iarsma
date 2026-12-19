@@ -643,16 +643,18 @@ So this PR isn't backtracking PR 36 — it's the realization that the OAuth path
 ## D-062 — Agent mail sends and deletes always go through approval; destructive tools preview by default
 
 **Date:** 2026-12-19
-**Decision:** On the MCP server, a commit of `mail.send` or `mail.delete` never runs the handler. The dispatcher builds the preview with the agent's key, writes a pending approval to the user's Approvals mailbox (the same record `files.propose_write` uses, D-053) and returns `require_approval`. When the human approves, the browser runs the action through its own logging invoker with the user's session and exactly the `params` the Approvals card showed (the card renders `mail.send` from `params`, not the truncated preview). Separately, a destructive tool called without `{mode}` (or `_iarsmaDryRun`) now previews instead of committing, as D-046 always intended.
+**Decision:** On the MCP server, a commit of `mail.send` or `mail.delete`, or of a `mail.modify` whose patch changes `mailboxIds` (a move to Trash is the same effect as a delete), never runs the handler. The dispatcher builds the preview with the agent's key, writes a pending approval to the user's Approvals mailbox (the same record `files.propose_write` uses, D-053) and returns `require_approval`. When the human approves, the browser validates the action, marks the approval approved, and only then runs it through its own logging invoker with the user's session, so a failed keyword write can never lead to a second send. It runs only the fields the Approvals card shows: for `mail.send` that is from, recipients, subject, send time, reply headers, attachments by name, the text body and the HTML body as source (never the truncated agent preview). Separately, a destructive tool called without `{mode}` (or `_iarsmaDryRun`) now previews instead of committing, as D-046 always intended.
 
 **Why:** The audit (December 2026) found agents could send and delete mail with no human in the loop and that commit was the default, contrary to D-046 and `docs/capability-scopes.md` ("always routes through approval queue"). Routing in the dispatcher, not per handler, keeps the rule in one place for the policy engine (A6) to take over later.
 
 **Trade-offs accepted:**
 - No auto-approve path yet. A trusted agent that should send without asking needs the policy engine seam wired first; until then every agent send waits for a human.
 - stdio callers cannot send or delete mail (no per-agent key to write the approval with).
+- Agents that file mail into folders (`mail.modify` with `mailboxIds`) now wait for approval too; keyword changes (read, flag, label) still run directly.
+- The gate is the MCP server's. An agent's Stalwart key still carries whatever permissions it was issued with; a key that holds `EmailSubmission/set` or destroy rights can bypass MCP and call JMAP directly. Issue agent keys without those rights.
 - Approved sends bypass the compose send-delay buffer; the approval itself is the deliberate step.
 
 **How to apply:**
-- To make another tool approval-only, add it to `APPROVAL_REQUIRED_TOOLS` in `mcp-server/src/invocation.ts` and add an explicit executor case in `executeApprovedAction` (`shell/src/App.tsx`) plus a card formatter in `approvals-view.tsx`.
+- To make another tool approval-only, extend `requiresApproval` in `mcp-server/src/invocation.ts` and add an explicit case in `prepareApprovedAction` (`shell/src/App.tsx`) plus a card formatter in `approvals-view.tsx` that shows every field the executor sends.
 - Follow-ups (audit A5): verify `previewHashHex` at approve time, and stop agents with `mail:modify` from editing approval keywords.
 

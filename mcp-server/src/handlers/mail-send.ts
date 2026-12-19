@@ -105,9 +105,6 @@ export function createMailSendHandler(deps: MailSendDeps): ToolHandler {
 
     // Commit branch: resolve session, POST chained Email/set +
     // EmailSubmission/set.
-    if (params.bodyText === undefined && params.bodyHtml === undefined) {
-      throw badInput('mail.send requires at least one of bodyText or bodyHtml');
-    }
     const fetchImpl = deps.fetch ?? fetch;
     const sessionUrl = `${deps.jmapBaseUrl.replace(/\/$/, '')}/.well-known/jmap`;
     const sessionResponse = await tryFetch(fetchImpl, sessionUrl, {
@@ -361,6 +358,11 @@ function parseInput(input: unknown): MailSendInput {
   if (i.attachments !== undefined) {
     if (!Array.isArray(i.attachments)) throw badInput('attachments must be an array');
     Object.assign(out, { attachments: i.attachments as AttachmentRef[] });
+  }
+  // Checked here, not only on commit, so a preview (and the approval an
+  // agent commit becomes, D-062) can't be queued for a send that would fail.
+  if (out.bodyText === undefined && out.bodyHtml === undefined) {
+    throw badInput('mail.send requires at least one of bodyText or bodyHtml');
   }
   return out;
 }

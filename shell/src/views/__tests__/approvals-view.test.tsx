@@ -310,6 +310,44 @@ describe('ApprovalsView', () => {
       expect(screen.getByText('Old newsletter (news@example.com)')).toBeInTheDocument();
     });
 
+    it('shows the HTML part as source next to the text part', () => {
+      const withHtml: ApprovalCardData = {
+        ...MAIL_APPROVALS[0]!,
+        id: 'send-2',
+        params: {
+          ...(MAIL_APPROVALS[0]!.params as object),
+          bodyHtml: '<p>Different <b>HTML</b> text</p>',
+        },
+      };
+      render(<ApprovalsView approvals={[withHtml]} onApprove={noop} onDeny={noop} />);
+      expect(screen.getByTestId('approval-mail-html').textContent).toBe(
+        '<p>Different <b>HTML</b> text</p>',
+      );
+      expect(screen.getByTestId('approval-mail-body').textContent).toContain('END-OF-BODY');
+    });
+
+    it('describes a mail.modify folder change', () => {
+      const move: ApprovalCardData = {
+        id: 'mod-1',
+        toolName: 'mail.modify',
+        agentName: 'Helper',
+        summary: 'Change folders for 1 email',
+        requestedAt: new Date().toISOString(),
+        status: 'pending',
+        preview: {},
+        params: {
+          emailIds: ['e1'],
+          patch: { mailboxIds: { 'Mb-trash': true, 'Mb-inbox': false } },
+        },
+      };
+      render(<ApprovalsView approvals={[move]} onApprove={noop} onDeny={noop} />);
+      expect(screen.getByTestId('approval-mail-modify').textContent).toBe(
+        'Change the folders of 1 email',
+      );
+      expect(screen.getByText('Add to mailbox Mb-trash')).toBeInTheDocument();
+      expect(screen.getByText('Remove from mailbox Mb-inbox')).toBeInTheDocument();
+    });
+
     it('has no axe violations with mail approvals', async () => {
       const { container } = render(
         <ApprovalsView approvals={MAIL_APPROVALS} onApprove={noop} onDeny={noop} />,
