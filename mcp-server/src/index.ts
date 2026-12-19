@@ -34,6 +34,7 @@ import {
   type HttpTransportConfig,
 } from './http-transport.js';
 import type { ToolHandler } from './invocation.js';
+import { makeScopeSet } from './scope-filter.js';
 import { createIarsmaMcpServer } from './server.js';
 import { loadTools } from './tool-loader.js';
 
@@ -125,9 +126,19 @@ async function main(): Promise<void> {
     `[iarsma-mcp] files.* wired (config ${githubConfigStore.current() === null ? 'NOT set — set IARSMA_GITHUB_TOKEN/OWNER/REPO or write run/github-config.json' : 'present'})`,
   );
 
+  // Scopes for callers with no per-agent identity (stdio, and HTTP calls
+  // that use the legacy IARSMA_MCP_HTTP_TOKEN). Comma-separated; empty by
+  // default, which denies every tool until the operator grants scopes.
+  const localScopes = makeScopeSet((process.env['IARSMA_LOCAL_SCOPES'] ?? '').split(','));
+  const localScopesLabel =
+    localScopes.size === 0 ? '<none — set IARSMA_LOCAL_SCOPES>' : [...localScopes].join(', ');
+  // eslint-disable-next-line no-console
+  console.error(`[iarsma-mcp] stdio / shared-secret scopes: ${localScopesLabel}`);
+
   const stdioServer = createIarsmaMcpServer({
     tools,
     handlers,
+    localScopes,
     ...(agentContext !== null ? { agentContext } : {}),
   });
   const transport = new StdioServerTransport();
@@ -198,6 +209,7 @@ async function main(): Promise<void> {
       createIarsmaMcpServer({
         tools,
         handlers,
+        localScopes,
         ...(agentContext !== null ? { agentContext } : {}),
       });
     const { port } = await startHttpTransport({
@@ -300,8 +312,6 @@ export type {
 } from './handlers/mail-delete.js';
 export { loadTools, ToolLoadError } from './tool-loader.js';
 export type { ToolRegistration } from './tool-loader.js';
-export { extractIdentity, AuthError, headersFromObject } from './auth.js';
-export type { AgentIdentity, HeadersLike } from './auth.js';
 export { makeScopeSet, hasAllScopes, visibleTools } from './scope-filter.js';
 export type { ScopeSet } from './scope-filter.js';
 export { createDispatcher } from './invocation.js';

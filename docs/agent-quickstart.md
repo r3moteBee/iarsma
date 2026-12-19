@@ -95,9 +95,11 @@ Full schema: `docs/discovery.md`.
 
 No authentication. The MCP server spawns with `IARSMA_JMAP_BASE_URL` + `IARSMA_AGENT_TOKEN` in its environment; every connected client uses the same JMAP credentials. Production deployments don't use stdio.
 
+stdio has no per-agent identity, so the operator grants its scopes with `IARSMA_LOCAL_SCOPES` (comma-separated, e.g. `mail:read,mail:read.metadata,session:read`). It is empty by default, which denies every tool. Scopes are never taken from tool arguments.
+
 ### Streamable HTTP (remote)
 
-**Phase 2**: single shared bearer secret. The operator sets `IARSMA_MCP_HTTP_TOKEN` on the server; every connected agent presents the same token. This is **not** suitable for production deployments with multiple agents — anyone who learns the token impersonates the whole account.
+**Phase 2**: single shared bearer secret. The operator sets `IARSMA_MCP_HTTP_TOKEN` on the server; every connected agent presents the same token. This is **not** suitable for production deployments with multiple agents — anyone who learns the token impersonates the whole account. Callers on the shared secret get the same `IARSMA_LOCAL_SCOPES` as stdio.
 
 ```http
 POST /mcp HTTP/1.1
@@ -256,6 +258,7 @@ export IARSMA_WEBMAIL_MCP_URL="https://sw-mail.example.net/mcp"
 # Enable HTTP transport (omit to run stdio-only):
 export IARSMA_MCP_HTTP_PORT="8765"
 export IARSMA_MCP_HTTP_TOKEN="$(openssl rand -hex 32)"  # share with agents
+export IARSMA_LOCAL_SCOPES="mail:read,mail:read.metadata,session:read"  # stdio + shared-secret callers; empty denies all
 export IARSMA_MCP_HTTP_HOST="0.0.0.0"  # default; restrict to "127.0.0.1" for localhost-only
 
 # Run:
