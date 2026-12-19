@@ -43,7 +43,7 @@ describe('stalwartSessionTokenStore', () => {
     expect(id!.id.length).toBeGreaterThan(0);
   });
 
-  it('grants every known iarsma scope by default — Stalwart enforces per-call (PR 41)', async () => {
+  it('grants every mail scope by default — Stalwart enforces per-call (PR 41)', async () => {
     const store = stalwartSessionTokenStore({
       jmapBaseUrl: BASE,
       fetch: makeFetch(() => ok({ username: 'u', primaryAccounts: {} })),
@@ -54,7 +54,37 @@ describe('stalwartSessionTokenStore', () => {
     for (const s of ['mail:read', 'mail:draft', 'mail:send', 'mail:modify', 'mail:delete']) {
       expect(id!.scopes.has(s)).toBe(true);
     }
-    // Files scopes too:
+  });
+
+  it('withholds files:* from users not on the files allowlist', async () => {
+    const store = stalwartSessionTokenStore({
+      jmapBaseUrl: BASE,
+      fetch: makeFetch(() => ok({ username: 'someone@example.test', primaryAccounts: {} })),
+      filesAllowedUsers: new Set(['brent@example.test']),
+    });
+    const id = await store.resolve('other-user-key');
+    expect(id).not.toBeNull();
+    expect(id!.scopes.has('mail:read')).toBe(true);
+    expect(id!.scopes.has('files:read')).toBe(false);
+    expect(id!.scopes.has('files:write')).toBe(false);
+  });
+
+  it('withholds files:* from everyone when no allowlist is set', async () => {
+    const store = stalwartSessionTokenStore({
+      jmapBaseUrl: BASE,
+      fetch: makeFetch(() => ok({ username: 'brent@example.test', primaryAccounts: {} })),
+    });
+    const id = await store.resolve('any-bearer');
+    expect(id!.scopes.has('files:read')).toBe(false);
+  });
+
+  it('grants files:* to allowlisted users, case-insensitively', async () => {
+    const store = stalwartSessionTokenStore({
+      jmapBaseUrl: BASE,
+      fetch: makeFetch(() => ok({ username: 'Brent@Example.test', primaryAccounts: {} })),
+      filesAllowedUsers: new Set([' brent@example.test ']),
+    });
+    const id = await store.resolve('brent-key');
     expect(id!.scopes.has('files:read')).toBe(true);
     expect(id!.scopes.has('files:write')).toBe(true);
   });

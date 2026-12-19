@@ -111,6 +111,7 @@ Then set `IARSMA_WEBMAIL_MCP_URL=https://mcp.example.test/mcp` in `.env` so the 
 | Every agent gets `401 Unauthorized` | The bearer the agent presents doesn't authenticate against Stalwart. Check the key is unrevoked under the webmail's Agent tokens panel (it'll be there since Stalwart owns the list now). |
 | First agent call hangs, then 401 | The MCP server can't reach Stalwart's `/.well-known/jmap`. Verify `IARSMA_JMAP_BASE_URL` is reachable from inside the container. |
 | `session-validate non-OK 5xx` in logs | Stalwart returned an unexpected error to the validation call. Investigate Stalwart-side; the MCP server fails closed and rejects the request. |
+| Agents get `scope_denied` for `files.*` | Add the Stalwart username to `IARSMA_FILES_ALLOWED_USERS` (comma-separated). Files tools act on the operator's GitHub repo, so nobody gets them by default. |
 | Agents get `not_implemented` for tools | `IARSMA_JMAP_BASE_URL` not set — the JMAP handler couldn't bind upstream. |
 | Container exits immediately | `docker compose logs iarsma-mcp` — most likely a missing required env var, or `IARSMA_JMAP_BASE_URL` isn't reachable from inside the container. |
 | Port `8765` already used | Override `IARSMA_MCP_HTTP_PORT` in `.env` (e.g., `9000`) and rerun `docker compose up -d`. |
