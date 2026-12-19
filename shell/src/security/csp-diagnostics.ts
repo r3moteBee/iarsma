@@ -85,6 +85,7 @@ export function warnIfCspBlocksConnect(
     blocked.add(new URL(url).origin);
   }
   if (blocked.size > 0) {
+    // eslint-disable-next-line no-console
     console.warn(
       `[iarsma] ${where} points at ${[...blocked].join(', ')}, which this build's ` +
         'Content-Security-Policy (connect-src) blocks. Rebuild with ' +

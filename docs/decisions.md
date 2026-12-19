@@ -182,7 +182,7 @@ When an existing decision is reversed or refined, edit the entry and add an "Upd
 
 ## D-036 — WIT-clean discipline as local lint rules
 **Date:** 2026-04-26
-**Decision:** The four WIT-clean checks (`z.refine`, `z.transform`, `z.intersection`, branded types in capability schemas) live as a custom local rule set in `tools/codegen/eslint-rules/wit-clean/`. Loaded from the project's `eslintrc`. Warnings only, never failures (per D-021). Not published to npm.
+**Decision:** The four WIT-clean checks (`z.refine`, `z.transform`, `z.intersection`, branded types in capability schemas) live as a custom local rule set in `tools/codegen/eslint-rules/wit-clean/`. Loaded from the project's `eslint.config.mjs`. Warnings only, never failures (per D-021). Not published to npm.
 **Why:** No existing community plugin covers exactly these four anti-patterns — they encode an architectural decision specific to this project, not a general "Zod best practices" idea. Belt-and-suspenders: the AST walker also throws `UnhandledZodKind` on these, so even if the lint rule is bypassed the codegen itself fails loud.
 **How to apply:** Authors override per-occurrence with an `// @migration-cost: <reason>` comment. The lint rule respects the override; the codegen walker does not (the walker always fails loud — overrides require writing the implementation in a different shape).
 

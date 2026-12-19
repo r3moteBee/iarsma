@@ -133,7 +133,7 @@ describe('markdownForCapability', () => {
     // simply `string`, with optionality conveyed by the empty Required
     // cell. ZodNullable still renders as `T | null`.
     expect(md).toContain('`body`');
-    expect(md).toMatch(/\| `body` \| `string` \|  \|/);
+    expect(md).toMatch(/\| `body` \| `string` \| {2}\|/);
   });
 
   it('renders empty-record inputs as "(no fields)"', () => {

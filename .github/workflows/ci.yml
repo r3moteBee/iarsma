@@ -102,6 +102,9 @@ jobs:
       - name: Typecheck all workspaces
         run: pnpm -r --workspace-concurrency=1 typecheck
 
+      - name: Lint all workspaces
+        run: pnpm lint
+
       - name: Run tests in all workspaces
         run: pnpm -r --workspace-concurrency=1 run test
 

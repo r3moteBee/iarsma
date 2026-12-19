@@ -101,9 +101,11 @@ export function useThreadSearchPaginated(
         if (reqIdRef.current !== myReq) return;
         setError(toToolError(e));
       } finally {
-        if (reqIdRef.current !== myReq) return;
-        if (isFirst) setIsLoading(false);
-        else setIsLoadingMore(false);
+        // A superseded request must not clear the newer one's loading state.
+        if (reqIdRef.current === myReq) {
+          if (isFirst) setIsLoading(false);
+          else setIsLoadingMore(false);
+        }
       }
     },
     [invoker, trimmed, pageSize],

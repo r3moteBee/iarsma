@@ -621,7 +621,6 @@ function MessageView(props: {
                 // sanitizeHtml ran above. The output is the security
                 // boundary — never bypass it for sender-controlled bytes.
                 // `.msgBody` adds CSS containment as a second layer.
-                // eslint-disable-next-line react/no-danger
                 dangerouslySetInnerHTML={{ __html: sanitized }}
               />
             ) : email.bodyText !== undefined && email.bodyText.length > 0 ? (

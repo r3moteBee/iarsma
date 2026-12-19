@@ -498,6 +498,7 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
     attachments,
     sendPreviewHash,
     sendHook,
+    invoker,
     sendBuffer,
     sendDelayMs,
     onClose,
