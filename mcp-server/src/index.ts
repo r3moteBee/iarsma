@@ -35,6 +35,8 @@ import {
 } from './http-transport.js';
 import type { ToolHandler } from './invocation.js';
 import { makeScopeSet } from './scope-filter.js';
+import { createApproval, hashPreview } from './approval-bridge.js';
+import type { ApprovalSink } from './invocation.js';
 import { createIarsmaMcpServer } from './server.js';
 import { loadTools } from './tool-loader.js';
 
@@ -135,10 +137,30 @@ async function main(): Promise<void> {
   // eslint-disable-next-line no-console
   console.error(`[iarsma-mcp] stdio / shared-secret scopes: ${localScopesLabel}`);
 
+  // D-062: agent commits of mail.send / mail.delete become pending
+  // approvals in the user's Approvals mailbox, written with the agent's
+  // own key. The browser runs them after the human approves.
+  const approvalSink: ApprovalSink | undefined =
+    sessionGetDeps === null
+      ? undefined
+      : async (req) =>
+          createApproval(
+            { jmapBaseUrl: sessionGetDeps.jmapBaseUrl, stalwartApiKey: req.bearerToken },
+            {
+              toolName: req.toolName,
+              requestingAgentId: req.agentId ?? 'unknown',
+              requestingAgentName: req.agentName ?? req.agentId ?? 'unknown',
+              params: req.params,
+              preview: req.preview,
+              previewHashHex: await hashPreview(req.preview),
+            },
+          );
+
   const stdioServer = createIarsmaMcpServer({
     tools,
     handlers,
     localScopes,
+    ...(approvalSink !== undefined ? { approvalSink } : {}),
     ...(agentContext !== null ? { agentContext } : {}),
   });
   const transport = new StdioServerTransport();
@@ -210,6 +232,7 @@ async function main(): Promise<void> {
         tools,
         handlers,
         localScopes,
+        ...(approvalSink !== undefined ? { approvalSink } : {}),
         ...(agentContext !== null ? { agentContext } : {}),
       });
     const { port } = await startHttpTransport({

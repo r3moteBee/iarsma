@@ -639,3 +639,20 @@ So this PR isn't backtracking PR 36 — it's the realization that the OAuth path
 - `style-src 'unsafe-inline'` (React style attributes, mail-body styles, Monaco).
 - Cross-origin JMAP/OIDC deploys must extend `connect-src` (`IARSMA_CSP_CONNECT_SRC` at build time, or edit `index.html`).
 - No `frame-ancestors` / reporting (meta CSP limits); hosts that can send headers should add `frame-ancestors 'none'` themselves.
+
+## D-062 — Agent mail sends and deletes always go through approval; destructive tools preview by default
+
+**Date:** 2026-12-19
+**Decision:** On the MCP server, a commit of `mail.send` or `mail.delete` never runs the handler. The dispatcher builds the preview with the agent's key, writes a pending approval to the user's Approvals mailbox (the same record `files.propose_write` uses, D-053) and returns `require_approval`. When the human approves, the browser runs the action through its own logging invoker with the user's session and exactly the `params` the Approvals card showed (the card renders `mail.send` from `params`, not the truncated preview). Separately, a destructive tool called without `{mode}` (or `_iarsmaDryRun`) now previews instead of committing, as D-046 always intended.
+
+**Why:** The audit (December 2026) found agents could send and delete mail with no human in the loop and that commit was the default, contrary to D-046 and `docs/capability-scopes.md` ("always routes through approval queue"). Routing in the dispatcher, not per handler, keeps the rule in one place for the policy engine (A6) to take over later.
+
+**Trade-offs accepted:**
+- No auto-approve path yet. A trusted agent that should send without asking needs the policy engine seam wired first; until then every agent send waits for a human.
+- stdio callers cannot send or delete mail (no per-agent key to write the approval with).
+- Approved sends bypass the compose send-delay buffer; the approval itself is the deliberate step.
+
+**How to apply:**
+- To make another tool approval-only, add it to `APPROVAL_REQUIRED_TOOLS` in `mcp-server/src/invocation.ts` and add an explicit executor case in `executeApprovedAction` (`shell/src/App.tsx`) plus a card formatter in `approvals-view.tsx`.
+- Follow-ups (audit A5): verify `previewHashHex` at approve time, and stop agents with `mail:modify` from editing approval keywords.
+

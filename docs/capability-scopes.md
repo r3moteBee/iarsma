@@ -19,7 +19,7 @@ The `session.get` capability declares this scope. Any agent token without `sessi
 | `mail:read` | Read full message content including bodies and attachments. |
 | `mail:read.metadata` | Read headers, threading, flags only. No bodies, no attachments. |
 | `mail:draft` | Create and edit drafts. Does not send. |
-| `mail:send` | Send mail (always routes through dry-run + policy seam). |
+| `mail:send` | Send mail. Agent sends always route through the approval queue (D-062). |
 | `mail:modify` | Move, label, mark read/unread. Non-destructive mutations. |
 | `mail:delete` | Move to Trash and/or permanently delete. Always routes through approval queue by default. |
 | `mail:mailbox` | Create, rename, and delete mail folders (JMAP Mailbox/set). Required for folder-management capabilities: mailbox.create, mailbox.update, mailbox.delete. |

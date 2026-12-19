@@ -9,8 +9,9 @@
  * The dispatcher's responsibilities are intentionally narrow:
  *   1. Look up the tool by name.
  *   2. Verify the caller's scope set covers `requiredScopes`.
- *   3. (Future) If destructive + dry-run, run the propose/preview path; else
- *      run the commit path. Both go through the policy seam.
+ *   3. If dry-run, run the preview path. A commit of a tool in
+ *      `APPROVAL_REQUIRED_TOOLS` is turned into a pending approval (D-062);
+ *      any other commit runs the handler.
  *   4. Validate input against the tool's input JSON Schema (deferred — Ajv
  *      integration lands when we want client-side validation).
  *   5. Emit an action-log entry (deferred until the action-log component
@@ -65,7 +66,32 @@ export type DispatcherDeps = {
    * empty and the dispatcher returns `not_implemented` for every call.
    */
   readonly handlers?: ReadonlyMap<string, ToolHandler>;
+  /**
+   * Writes a pending approval for the human to review and returns its id.
+   * Commits of tools in `APPROVAL_REQUIRED_TOOLS` go here instead of to the
+   * handler. Absent means those commits are refused (never run directly).
+   */
+  readonly approvalSink?: ApprovalSink;
 };
+
+export type ApprovalSinkRequest = {
+  readonly toolName: string;
+  readonly params: unknown;
+  readonly preview: unknown;
+  /** The caller's own Stalwart key; the approval is written with it. */
+  readonly bearerToken: string;
+  readonly agentId?: string;
+  readonly agentName?: string;
+};
+
+export type ApprovalSink = (req: ApprovalSinkRequest) => Promise<string>;
+
+/**
+ * Tools whose agent commits always go through the human approval queue
+ * (D-062). The browser runs the approved action with the user's own
+ * session after the human approves it in the Approvals view.
+ */
+export const APPROVAL_REQUIRED_TOOLS: ReadonlySet<string> = new Set(['mail.send', 'mail.delete']);
 
 export type ToolHandler = (
   input: unknown,
@@ -115,14 +141,53 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
             `their underlying components do (see docs/implementation-plan.md).`,
         };
       }
+      const ctx = {
+        scopes: callerScopes,
+        ...(options.bearerToken !== undefined ? { bearerToken: options.bearerToken } : {}),
+        ...(options.agentId !== undefined ? { agentId: options.agentId } : {}),
+        ...(options.agentName !== undefined ? { agentName: options.agentName } : {}),
+      };
+
+      // D-062: an agent never commits these directly. Build the preview,
+      // queue it for the human, and report that it is waiting.
+      if (!dryRun && APPROVAL_REQUIRED_TOOLS.has(name)) {
+        if (deps.approvalSink === undefined || options.bearerToken === undefined) {
+          return {
+            kind: 'denied',
+            code: 'forbidden',
+            message:
+              `${name} needs the account owner's approval, but this connection ` +
+              'cannot queue one. Connect over HTTP with a per-agent key.',
+          };
+        }
+        try {
+          const preview = await handler(input, { ...ctx, dryRun: true });
+          const approvalId = await deps.approvalSink({
+            toolName: name,
+            params: input,
+            preview,
+            bearerToken: options.bearerToken,
+            ...(options.agentId !== undefined ? { agentId: options.agentId } : {}),
+            ...(options.agentName !== undefined ? { agentName: options.agentName } : {}),
+          });
+          return {
+            kind: 'require_approval',
+            approvalId,
+            reason:
+              `${name} is waiting for the account owner to approve it in ` +
+              "Iarsma's Approvals view. Nothing has been sent or changed yet.",
+          };
+        } catch (e) {
+          return {
+            kind: 'error',
+            code: e instanceof Error ? 'tool_error' : 'unknown_error',
+            message: e instanceof Error ? e.message : String(e),
+          };
+        }
+      }
+
       try {
-        const output = await handler(input, {
-          dryRun,
-          scopes: callerScopes,
-          ...(options.bearerToken !== undefined ? { bearerToken: options.bearerToken } : {}),
-          ...(options.agentId !== undefined ? { agentId: options.agentId } : {}),
-          ...(options.agentName !== undefined ? { agentName: options.agentName } : {}),
-        });
+        const output = await handler(input, { ...ctx, dryRun });
         return dryRun ? { kind: 'preview', preview: output } : { kind: 'ok', output };
       } catch (e) {
         return {

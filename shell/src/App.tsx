@@ -432,6 +432,25 @@ function toApprovalCard(req: ApprovalRequest): {
 
 function summarizeApproval(req: ApprovalRequest): string {
   switch (req.toolName) {
+    case 'mail.send': {
+      const p = req.params as { subject?: unknown; to?: unknown };
+      const first =
+        Array.isArray(p.to) && p.to.length > 0
+          ? (p.to[0] as { email?: unknown }).email
+          : undefined;
+      if (typeof p.subject === 'string' && typeof first === 'string') {
+        const more = Array.isArray(p.to) && p.to.length > 1 ? ` +${p.to.length - 1}` : '';
+        return `Send "${p.subject}" to ${first}${more}`;
+      }
+      return req.toolName;
+    }
+    case 'mail.delete': {
+      const ids = (req.params as { emailIds?: unknown }).emailIds;
+      if (Array.isArray(ids)) {
+        return `Move ${ids.length} ${ids.length === 1 ? 'email' : 'emails'} to Trash`;
+      }
+      return req.toolName;
+    }
     case 'files.propose_write': {
       const p = req.params as { path?: unknown; message?: unknown };
       if (typeof p.path === 'string' && typeof p.message === 'string') {
@@ -460,8 +479,35 @@ function summarizeApproval(req: ApprovalRequest): string {
 async function executeApprovedAction(
   approval: ApprovalRequest,
   gh: ReturnType<typeof githubClient> | null,
+  invoker: Invoker,
 ): Promise<void> {
   switch (approval.toolName) {
+    case 'mail.send': {
+      // D-062: an agent's send runs as the user's own commit, through the
+      // logging invoker, with exactly the params the Approvals card showed.
+      const params = approval.params as Partial<MailSendInput> | null;
+      if (
+        params === null ||
+        typeof params !== 'object' ||
+        !Array.isArray(params.to) ||
+        typeof params.subject !== 'string' ||
+        typeof params.identityId !== 'string' ||
+        typeof params.sentMailboxId !== 'string'
+      ) {
+        throw new Error('mail.send approval is missing recipients, subject or identity.');
+      }
+      await invoker.invoke('mail.send', params as MailSendInput);
+      return;
+    }
+    case 'mail.delete': {
+      const params = approval.params as { emailIds?: unknown } | null;
+      const ids = params?.emailIds;
+      if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
+        throw new Error('mail.delete approval is missing emailIds.');
+      }
+      await invoker.invoke('mail.delete', { emailIds: ids as string[] });
+      return;
+    }
     case 'files.propose_write': {
       if (gh === null) {
         throw new Error(
@@ -1622,7 +1668,7 @@ function SignedInShell({
               onApprove={async (id) => {
                 const approval = approvals.find((a) => a.id === id);
                 if (approval === undefined) return;
-                await executeApprovedAction(approval, gh);
+                await executeApprovedAction(approval, gh, invoker);
                 await approvalStore.approve(id);
                 setCrudRefresh((n) => n + 1);
               }}

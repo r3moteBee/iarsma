@@ -82,7 +82,15 @@ function relativeTime(iso: string): string {
  * the tool's shape. Returns null for unknown tools so the caller
  * falls back to the raw-JSON disclosure.
  */
-function formatPreviewBody(toolName: string, preview: unknown): ReactNode | null {
+function formatPreviewBody(toolName: string, preview: unknown, params: unknown): ReactNode | null {
+  // mail.send renders from `params`, which is exactly what runs on Approve
+  // (D-062). The agent-built preview truncates the body.
+  if (toolName === 'mail.send' && isMailSendParams(params)) {
+    return <MailSendApprovalBody params={params} />;
+  }
+  if (toolName === 'mail.delete' && isMailDeleteParams(params)) {
+    return <MailDeleteApprovalBody count={params.emailIds.length} preview={preview} />;
+  }
   if (toolName === 'files.propose_write' && isFilesProposeWritePreview(preview)) {
     const isCreate = preview.diff.isCreate === true;
     return (
@@ -112,6 +120,136 @@ function formatPreviewBody(toolName: string, preview: unknown): ReactNode | null
     );
   }
   return null;
+}
+
+type ApprovalAddress = { readonly name?: string; readonly email: string };
+
+type MailSendParams = {
+  readonly to: readonly ApprovalAddress[];
+  readonly cc?: readonly ApprovalAddress[];
+  readonly bcc?: readonly ApprovalAddress[];
+  readonly subject: string;
+  readonly bodyText?: string;
+  readonly bodyHtml?: string;
+  readonly attachments?: readonly unknown[];
+};
+
+function isAddressList(v: unknown): v is readonly ApprovalAddress[] {
+  return (
+    Array.isArray(v) &&
+    v.every(
+      (a) =>
+        a !== null && typeof a === 'object' && typeof (a as { email?: unknown }).email === 'string',
+    )
+  );
+}
+
+function isMailSendParams(v: unknown): v is MailSendParams {
+  if (v === null || typeof v !== 'object') return false;
+  const o = v as Record<string, unknown>;
+  return (
+    isAddressList(o['to']) &&
+    (o['cc'] === undefined || isAddressList(o['cc'])) &&
+    (o['bcc'] === undefined || isAddressList(o['bcc'])) &&
+    typeof o['subject'] === 'string'
+  );
+}
+
+function isMailDeleteParams(v: unknown): v is { readonly emailIds: readonly string[] } {
+  if (v === null || typeof v !== 'object') return false;
+  const ids = (v as { emailIds?: unknown }).emailIds;
+  return Array.isArray(ids) && ids.every((id) => typeof id === 'string');
+}
+
+function formatAddresses(list: readonly ApprovalAddress[]): string {
+  return list.map((a) =>
+    a.name !== undefined && a.name.length > 0 ? `${a.name} <${a.email}>` : a.email,
+  ).join(', ');
+}
+
+const approvalBodyBlockStyle = {
+  margin: 0,
+  padding: 'var(--space-sm) var(--space-md)',
+  background: 'var(--surface-2)',
+  border: '1px solid var(--border)',
+  borderRadius: 'var(--radius-md)',
+  fontSize: '13px',
+  overflow: 'auto',
+  maxHeight: '18em',
+  whiteSpace: 'pre-wrap',
+} as const;
+
+function MailSendApprovalBody({ params }: { readonly params: MailSendParams }) {
+  const attachmentCount = params.attachments?.length ?? 0;
+  return (
+    <>
+      <dl data-testid="approval-mail-send" style={{ margin: '0 0 var(--space-sm)' }}>
+        <dt>To</dt>
+        <dd>{formatAddresses(params.to)}</dd>
+        {params.cc !== undefined && params.cc.length > 0 && (
+          <>
+            <dt>Cc</dt>
+            <dd>{formatAddresses(params.cc)}</dd>
+          </>
+        )}
+        {params.bcc !== undefined && params.bcc.length > 0 && (
+          <>
+            <dt>Bcc</dt>
+            <dd>{formatAddresses(params.bcc)}</dd>
+          </>
+        )}
+        <dt>Subject</dt>
+        <dd>{params.subject}</dd>
+        {attachmentCount > 0 && (
+          <>
+            <dt>Attachments</dt>
+            <dd>{attachmentCount}</dd>
+          </>
+        )}
+      </dl>
+      {/* Plain text only: an agent-supplied HTML body is never rendered here. */}
+      <pre data-testid="approval-mail-body" style={approvalBodyBlockStyle}>
+        {params.bodyText ?? params.bodyHtml ?? ''}
+      </pre>
+    </>
+  );
+}
+
+function MailDeleteApprovalBody({
+  count,
+  preview,
+}: {
+  readonly count: number;
+  readonly preview: unknown;
+}) {
+  const emails =
+    preview !== null &&
+    typeof preview === 'object' &&
+    Array.isArray((preview as { emails?: unknown }).emails)
+      ? ((preview as { emails: unknown[] }).emails.filter(
+          (e) =>
+            e !== null &&
+            typeof e === 'object' &&
+            typeof (e as { subject?: unknown }).subject === 'string',
+        ) as ReadonlyArray<{ readonly subject: string; readonly from?: string }>)
+      : [];
+  return (
+    <>
+      <p data-testid="approval-mail-delete" style={{ margin: '0 0 var(--space-sm)' }}>
+        Move {count} {count === 1 ? 'email' : 'emails'} to Trash
+      </p>
+      {emails.length > 0 && (
+        <ul style={{ margin: 0 }}>
+          {emails.map((e, i) => (
+            <li key={i}>
+              {e.subject}
+              {typeof e.from === 'string' && e.from.length > 0 ? ` (${e.from})` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 }
 
 type FilesProposeWritePreview = {
@@ -263,7 +401,7 @@ function ApprovalCard({
     }
   };
 
-  const structuredBody = formatPreviewBody(approval.toolName, approval.preview);
+  const structuredBody = formatPreviewBody(approval.toolName, approval.preview, approval.params);
   const showRawDisclosure = structuredBody === null;
 
   return (
