@@ -13,7 +13,6 @@ type AvatarProps = {
 function nameToHue(name: string): number {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
-    // eslint-disable-next-line no-bitwise
     hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
   }
   return Math.abs(hash) % 360;

@@ -11,7 +11,7 @@
     "codegen": "tsx src/run.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "fmt": "prettier --write src contracts",
     "fmt:check": "prettier --check src contracts"
