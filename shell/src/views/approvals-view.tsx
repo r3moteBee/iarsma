@@ -148,9 +148,7 @@ type MailSendParams = {
 
 function isAddress(a: unknown): a is ApprovalAddress {
   return (
-    a !== null &&
-    typeof a === 'object' &&
-    typeof (a as { email?: unknown }).email === 'string'
+    a !== null && typeof a === 'object' && typeof (a as { email?: unknown }).email === 'string'
   );
 }
 
@@ -295,9 +293,7 @@ type DeletePreviewEmail = { readonly subject: string; readonly from?: string };
 
 function isDeletePreviewEmail(e: unknown): e is DeletePreviewEmail {
   return (
-    e !== null &&
-    typeof e === 'object' &&
-    typeof (e as { subject?: unknown }).subject === 'string'
+    e !== null && typeof e === 'object' && typeof (e as { subject?: unknown }).subject === 'string'
   );
 }
 
