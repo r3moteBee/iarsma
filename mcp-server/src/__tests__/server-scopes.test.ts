@@ -14,13 +14,15 @@ import { makeScopeSet, type ScopeSet } from '../scope-filter.js';
 import { createIarsmaMcpServer } from '../server.js';
 import type { ToolRegistration } from '../tool-loader.js';
 
-const mailSend: ToolRegistration = {
-  name: 'mail.send',
-  description: 'Send mail.',
-  requiredScopes: ['mail:send'],
+// A read-only tool keeps these tests about scope resolution alone, not
+// about dry-run defaults or approvals.
+const threadGet: ToolRegistration = {
+  name: 'thread.get',
+  description: 'Get a thread.',
+  requiredScopes: ['mail:read'],
   inputSchema: { type: 'object' },
   outputSchema: { type: 'object' },
-  isDestructive: true,
+  isDestructive: false,
   examples: [],
 };
 
@@ -28,8 +30,8 @@ const echo: ToolHandler = async (input) => ({ echo: input });
 
 async function connect(localScopes?: ScopeSet): Promise<Client> {
   const server = createIarsmaMcpServer({
-    tools: new Map([[mailSend.name, mailSend]]),
-    handlers: new Map([['mail.send', echo]]),
+    tools: new Map([[threadGet.name, threadGet]]),
+    handlers: new Map([['thread.get', echo]]),
     ...(localScopes !== undefined ? { localScopes } : {}),
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -48,8 +50,8 @@ describe('scope resolution without per-agent identity', () => {
   it('ignores _iarsmaScopes in the tool arguments', async () => {
     const client = await connect();
     const res = await client.callTool({
-      name: 'mail.send',
-      arguments: { to: 'a@example.com', _iarsmaScopes: ['mail:send'] },
+      name: 'thread.get',
+      arguments: { threadId: 't1', _iarsmaScopes: ['mail:read'] },
     });
     expect(res.isError).toBe(true);
     expect(text(res)).toContain('scope_denied');
@@ -58,11 +60,11 @@ describe('scope resolution without per-agent identity', () => {
   it('ignores _iarsmaScopes inside a {mode, params} envelope', async () => {
     const client = await connect();
     const res = await client.callTool({
-      name: 'mail.send',
+      name: 'thread.get',
       arguments: {
         mode: 'commit',
-        params: { to: 'a@example.com' },
-        _iarsmaScopes: ['mail:send'],
+        params: { threadId: 't1' },
+        _iarsmaScopes: ['mail:read'],
       },
     });
     expect(res.isError).toBe(true);
@@ -71,24 +73,24 @@ describe('scope resolution without per-agent identity', () => {
 
   it('denies every tool when no local scopes are configured', async () => {
     const client = await connect();
-    const res = await client.callTool({ name: 'mail.send', arguments: { to: 'a@example.com' } });
+    const res = await client.callTool({ name: 'thread.get', arguments: { threadId: 't1' } });
     expect(res.isError).toBe(true);
     expect(text(res)).toContain('scope_denied');
   });
 
   it('applies the operator-configured local scopes', async () => {
-    const client = await connect(makeScopeSet(['mail:send']));
-    const res = await client.callTool({ name: 'mail.send', arguments: { to: 'a@example.com' } });
+    const client = await connect(makeScopeSet(['mail:read']));
+    const res = await client.callTool({ name: 'thread.get', arguments: { threadId: 't1' } });
     expect(res.isError).toBeFalsy();
-    expect(JSON.parse(text(res))).toEqual({ echo: { to: 'a@example.com' } });
+    expect(JSON.parse(text(res))).toEqual({ echo: { threadId: 't1' } });
   });
 
   it('does not pass _iarsmaScopes through to the handler', async () => {
-    const client = await connect(makeScopeSet(['mail:send']));
+    const client = await connect(makeScopeSet(['mail:read']));
     const res = await client.callTool({
-      name: 'mail.send',
-      arguments: { to: 'a@example.com', _iarsmaScopes: ['admin:*'] },
+      name: 'thread.get',
+      arguments: { threadId: 't1', _iarsmaScopes: ['admin:*'] },
     });
-    expect(JSON.parse(text(res))).toEqual({ echo: { to: 'a@example.com' } });
+    expect(JSON.parse(text(res))).toEqual({ echo: { threadId: 't1' } });
   });
 });
