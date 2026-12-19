@@ -7,11 +7,7 @@ type BadgeProps = {
   readonly children: ReactNode;
 };
 
-export function Badge({
-  variant = 'count',
-  color = 'accent',
-  children,
-}: BadgeProps) {
+export function Badge({ variant = 'count', color = 'accent', children }: BadgeProps) {
   const classes = [styles['badge'], styles[variant], styles[color]].join(' ');
 
   if (variant === 'status') {

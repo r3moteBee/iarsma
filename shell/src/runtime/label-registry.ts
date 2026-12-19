@@ -89,8 +89,8 @@ export function parseRegistry(json: string): LabelRegistry {
 
   const labels: LabelDef[] = rawLabels
     .slice(0, MAX_LABELS)
-    .filter((entry): entry is Record<string, unknown> =>
-      typeof entry === 'object' && entry !== null,
+    .filter(
+      (entry): entry is Record<string, unknown> => typeof entry === 'object' && entry !== null,
     )
     .filter((entry) => {
       const key = entry.key;
@@ -99,12 +99,8 @@ export function parseRegistry(json: string): LabelRegistry {
     .map((entry) => ({
       key: entry.key as string,
       name: typeof entry.name === 'string' ? entry.name : '',
-      color:
-        typeof entry.color === 'string' ? entry.color : DEFAULT_LABEL_COLOR,
-      order:
-        typeof entry.order === 'number'
-          ? entry.order
-          : Number(entry.order) || 0,
+      color: typeof entry.color === 'string' ? entry.color : DEFAULT_LABEL_COLOR,
+      order: typeof entry.order === 'number' ? entry.order : Number(entry.order) || 0,
     }));
 
   return { version: 1, labels };

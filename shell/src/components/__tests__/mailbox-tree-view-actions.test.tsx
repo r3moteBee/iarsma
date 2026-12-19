@@ -86,9 +86,7 @@ describe('MailboxTreeView actions — system folders', () => {
 
   it('System folder without myRights shows no Actions button', () => {
     renderTree({
-      mailboxes: [
-        { id: 'sent-1', name: 'Sent', role: 'sent', unreadCount: 0 },
-      ],
+      mailboxes: [{ id: 'sent-1', name: 'Sent', role: 'sent', unreadCount: 0 }],
     });
     expect(screen.queryByRole('button', { name: /actions for/i })).toBeNull();
   });

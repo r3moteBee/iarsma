@@ -94,7 +94,9 @@
   transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
-  transition: transform var(--transition-normal), opacity var(--transition-normal);
+  transition:
+    transform var(--transition-normal),
+    opacity var(--transition-normal);
 }
 
 .moreSheetOpen {

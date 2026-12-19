@@ -169,9 +169,7 @@ describe('Sidebar', () => {
   });
 
   it('does not render mailbox tree when activeView is not mail', () => {
-    const mailboxes = [
-      { id: 'inbox', name: 'Inbox', role: 'inbox', unreadCount: 3 },
-    ];
+    const mailboxes = [{ id: 'inbox', name: 'Inbox', role: 'inbox', unreadCount: 3 }];
     render(
       <JotaiProvider>
         <Sidebar
@@ -313,9 +311,7 @@ describe('TopBar', () => {
   it('prefers back button over hamburger', () => {
     const onBack = vi.fn();
     const onMenu = vi.fn();
-    render(
-      <TopBar title="Thread" showBackButton onBack={onBack} onMenuToggle={onMenu} />,
-    );
+    render(<TopBar title="Thread" showBackButton onBack={onBack} onMenuToggle={onMenu} />);
 
     // Back button should render, not hamburger
     expect(screen.getByTestId('top-bar-back')).toBeDefined();

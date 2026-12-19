@@ -10,7 +10,7 @@
  * override per-occurrence with an `// @migration-cost: <reason>` annotation
  * on the same line, in which case the rule does not fire.
  *
- * Loaded from the project's `eslint.config.js` (flat config). Not published
+ * Loaded from the project's `eslint.config.mjs` (flat config). Not published
  * to npm — these rules encode an architectural decision specific to Iarsma,
  * not general Zod best practices.
  */

@@ -23,9 +23,7 @@ export type RecentRecipient = {
  * entries, most-recent first. Deduped by lowercased email; a name is
  * kept if any send carried one.
  */
-export function extractRecentRecipients(
-  entries: readonly StoredEntry[],
-): RecentRecipient[] {
+export function extractRecentRecipients(entries: readonly StoredEntry[]): RecentRecipient[] {
   const byEmail = new Map<string, RecentRecipient>();
   for (const e of entries) {
     if (e.data.action !== 'mail.send') continue;
@@ -46,14 +44,16 @@ export function extractRecentRecipients(
         if (typeof addr.email !== 'string' || addr.email === '') continue;
         const key = addr.email.toLowerCase();
         const name =
-          typeof addr.name === 'string' && addr.name.trim() !== ''
-            ? addr.name
-            : undefined;
+          typeof addr.name === 'string' && addr.name.trim() !== '' ? addr.name : undefined;
         const existing = byEmail.get(key);
         if (existing === undefined || ts > existing.lastUsedMs) {
           byEmail.set(key, {
             email: addr.email,
-            ...(name !== undefined ? { name } : existing?.name !== undefined ? { name: existing.name } : {}),
+            ...(name !== undefined
+              ? { name }
+              : existing?.name !== undefined
+                ? { name: existing.name }
+                : {}),
             lastUsedMs: Math.max(ts, existing?.lastUsedMs ?? ts),
           });
         } else if (existing.name === undefined && name !== undefined) {

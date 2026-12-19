@@ -64,8 +64,7 @@ export type Exchanger = {
 
 export async function createExchanger(cfg: ExchangerConfig): Promise<Exchanger> {
   const doFetch = cfg.fetch ?? globalThis.fetch;
-  const tokenEndpoint =
-    cfg.tokenEndpoint ?? (await discoverTokenEndpoint(cfg.oidcIssuer, doFetch));
+  const tokenEndpoint = cfg.tokenEndpoint ?? (await discoverTokenEndpoint(cfg.oidcIssuer, doFetch));
 
   const allowed = new Set(cfg.allowedRedirectUris);
 
@@ -156,10 +155,7 @@ export async function discoverTokenEndpoint(
     config === null ||
     typeof (config as { token_endpoint?: unknown }).token_endpoint !== 'string'
   ) {
-    throw new ExchangeError(
-      'OIDC discovery response missing token_endpoint',
-      'discovery_failed',
-    );
+    throw new ExchangeError('OIDC discovery response missing token_endpoint', 'discovery_failed');
   }
   return (config as { token_endpoint: string }).token_endpoint;
 }
@@ -170,17 +166,12 @@ export function parseTokenResponse(payload: unknown): ExchangeResponse {
   }
   const p = payload as Record<string, unknown>;
   if (typeof p['access_token'] !== 'string') {
-    throw new ExchangeError(
-      'Token response missing access_token.',
-      'malformed_response',
-    );
+    throw new ExchangeError('Token response missing access_token.', 'malformed_response');
   }
   const tokenType = typeof p['token_type'] === 'string' ? p['token_type'] : 'Bearer';
   return {
     accessToken: p['access_token'] as string,
-    ...(typeof p['refresh_token'] === 'string'
-      ? { refreshToken: p['refresh_token'] }
-      : {}),
+    ...(typeof p['refresh_token'] === 'string' ? { refreshToken: p['refresh_token'] } : {}),
     ...(typeof p['id_token'] === 'string' ? { idToken: p['id_token'] } : {}),
     tokenType,
     ...(typeof p['expires_in'] === 'number' ? { expiresIn: p['expires_in'] } : {}),

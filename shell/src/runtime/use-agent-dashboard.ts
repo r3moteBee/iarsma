@@ -74,9 +74,7 @@ const DEFAULT_WINDOW_HOURS = 24;
 
 // ── Hook ──────────────────────────────────────────────────────────
 
-export function useAgentDashboard(
-  opts: UseAgentDashboardOptions,
-): UseAgentDashboardResult {
+export function useAgentDashboard(opts: UseAgentDashboardOptions): UseAgentDashboardResult {
   const { tokens, entries } = opts;
   const windowHours = opts.windowHours ?? DEFAULT_WINDOW_HOURS;
   const nowFn = opts.now;
@@ -130,9 +128,7 @@ export function useAgentDashboard(
     const agents: AgentDashboardEntry[] = tokens.map((t) => {
       const bucket = byToken.get(t.tokenId);
       const lastUsedAt =
-        bucket?.lastUsedMs !== undefined
-          ? new Date(bucket.lastUsedMs).toISOString()
-          : undefined;
+        bucket?.lastUsedMs !== undefined ? new Date(bucket.lastUsedMs).toISOString() : undefined;
       return {
         tokenId: t.tokenId,
         name: t.name,

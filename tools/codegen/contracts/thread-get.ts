@@ -35,7 +35,10 @@ const Attachment = z.object({
     .describe(
       'JMAP blob id. The future `mail.attachment.download` capability fetches the bytes by this id.',
     ),
-  name: z.string().optional().describe('Filename advertised by the sender. Often absent for inline images.'),
+  name: z
+    .string()
+    .optional()
+    .describe('Filename advertised by the sender. Often absent for inline images.'),
   type: z.string().describe('MIME type, e.g. `application/pdf`, `image/png`.'),
   size: z.number().int().describe('Decoded size in bytes.'),
   cid: z
@@ -72,13 +75,13 @@ const EmailFull = z.object({
     .string()
     .optional()
     .describe(
-      "Concatenated plain-text body (each `text/plain` part joined by `\\n\\n`). Absent when the message has no `text/plain` part.",
+      'Concatenated plain-text body (each `text/plain` part joined by `\\n\\n`). Absent when the message has no `text/plain` part.',
     ),
   bodyHtml: z
     .string()
     .optional()
     .describe(
-      "Concatenated HTML body (each `text/html` part joined by `\\n`). Absent when the message has no `text/html` part. Hosts MUST run this through `iarsma:html-sanitizer` before rendering.",
+      'Concatenated HTML body (each `text/html` part joined by `\\n`). Absent when the message has no `text/html` part. Hosts MUST run this through `iarsma:html-sanitizer` before rendering.',
     ),
   attachments: z.array(Attachment),
   messageId: z
@@ -114,9 +117,9 @@ export const threadGet = capability({
   }),
   output: z.object({
     thread: Thread,
-    emails: z.array(EmailFull).describe(
-      'Full email payloads, ordered to match `thread.emailIds` (chronological).',
-    ),
+    emails: z
+      .array(EmailFull)
+      .describe('Full email payloads, ordered to match `thread.emailIds` (chronological).'),
   }),
   examples: [
     {
@@ -137,8 +140,7 @@ export const threadGet = capability({
             keywords: [{ name: '$seen', value: true }],
             size: 4321,
             bodyText: 'Hi Alice,\n\nPlease find the schedule attached.\n\nBob',
-            bodyHtml:
-              '<p>Hi Alice,</p><p>Please find the schedule attached.</p><p>Bob</p>',
+            bodyHtml: '<p>Hi Alice,</p><p>Please find the schedule attached.</p><p>Bob</p>',
             attachments: [],
           },
         ],

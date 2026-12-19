@@ -21,19 +21,8 @@
  * set means the user explicitly collapsed that parent.
  */
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
-import {
-  flattenVisible,
-  foldMailboxTree,
-  type MailboxTreeNode,
-} from '../views/mailbox-tree.js';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { flattenVisible, foldMailboxTree, type MailboxTreeNode } from '../views/mailbox-tree.js';
 import { MenuButton, type MenuItem } from './menu-button.js';
 import styles from './sidebar.module.css';
 
@@ -117,18 +106,13 @@ export function MailboxTreeView({
   // Collapsed-set model (not expanded-set): default is expand-all,
   // explicit collapses are persisted. Sidebar trees are shallow and a
   // user who collapses a node expects it to stay collapsed.
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() =>
-    loadCollapsed(storageKey),
-  );
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => loadCollapsed(storageKey));
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const treeRef = useRef<HTMLUListElement | null>(null);
 
   const tree = useMemo(() => foldMailboxTree(mailboxes), [mailboxes]);
   const isExpanded = useCallback((id: string) => !collapsed.has(id), [collapsed]);
-  const visibleRows = useMemo(
-    () => flattenVisible(tree, isExpanded),
-    [tree, isExpanded],
-  );
+  const visibleRows = useMemo(() => flattenVisible(tree, isExpanded), [tree, isExpanded]);
 
   // Persist on every mutation. Cheap; the set is tiny.
   useEffect(() => {
@@ -162,17 +146,14 @@ export function MailboxTreeView({
     [onSelect, focusRow],
   );
 
-  const toggleExpand = useCallback(
-    (id: string) => {
-      setCollapsed((s) => {
-        const n = new Set(s);
-        if (n.has(id)) n.delete(id);
-        else n.add(id);
-        return n;
-      });
-    },
-    [],
-  );
+  const toggleExpand = useCallback((id: string) => {
+    setCollapsed((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }, []);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLUListElement>) => {
@@ -217,10 +198,7 @@ export function MailboxTreeView({
               n.add(row.mailbox.id);
               return n;
             });
-          } else if (
-            row.mailbox.parentId !== undefined &&
-            row.mailbox.parentId !== null
-          ) {
+          } else if (row.mailbox.parentId !== undefined && row.mailbox.parentId !== null) {
             focusRow(row.mailbox.parentId);
           }
           break;
@@ -385,7 +363,9 @@ function TreeRow<T extends MailboxRow>(props: {
         {hasChildren ? (
           <button
             type="button"
-            aria-label={expanded === true ? `Collapse ${labelFor(mailbox)}` : `Expand ${labelFor(mailbox)}`}
+            aria-label={
+              expanded === true ? `Collapse ${labelFor(mailbox)}` : `Expand ${labelFor(mailbox)}`
+            }
             onClick={(e) => {
               e.stopPropagation();
               onToggleExpand(mailbox.id);
@@ -414,10 +394,7 @@ function TreeRow<T extends MailboxRow>(props: {
         {/* U-8 — Drafts are work-in-progress, not "unread mail"; an unread
             badge there is misleading (Gmail shows none). Suppress it. */}
         {mailbox.unreadCount > 0 && mailbox.role !== 'drafts' ? (
-          <span
-            aria-hidden="true"
-            className={styles['mailboxUnread']}
-          >
+          <span aria-hidden="true" className={styles['mailboxUnread']}>
             {mailbox.unreadCount}
           </span>
         ) : null}
@@ -430,11 +407,7 @@ function TreeRow<T extends MailboxRow>(props: {
             onClick={(e) => e.stopPropagation()}
             style={{ marginLeft: 'auto', flexShrink: 0 }}
           >
-            <MenuButton
-              label={`Actions for ${labelFor(mailbox)}`}
-              items={menuItems}
-              align="end"
-            />
+            <MenuButton label={`Actions for ${labelFor(mailbox)}`} items={menuItems} align="end" />
           </div>
         ) : null}
       </span>

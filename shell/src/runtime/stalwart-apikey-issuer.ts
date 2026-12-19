@@ -107,9 +107,7 @@ const SCOPE_PERMISSIONS: Readonly<Record<string, Record<string, boolean>>> = {
   },
 };
 
-function scopesToPermissions(
-  scopes: readonly string[],
-): Record<string, boolean> {
+function scopesToPermissions(scopes: readonly string[]): Record<string, boolean> {
   const perms = { ...BASE_PERMISSIONS };
   for (const scope of scopes) {
     const map = SCOPE_PERMISSIONS[scope];
@@ -127,14 +125,10 @@ function scopesToPermissions(
  * in the key's permission map. Loose match (extras don't disqualify)
  * because the API key creation flow may grow new permissions over time.
  */
-function permissionsToScopes(
-  permissions: Readonly<Record<string, boolean>>,
-): string[] {
+function permissionsToScopes(permissions: Readonly<Record<string, boolean>>): string[] {
   const scopes: string[] = [];
   for (const [scope, required] of Object.entries(SCOPE_PERMISSIONS)) {
-    const allPresent = Object.entries(required).every(
-      ([perm, want]) => permissions[perm] === want,
-    );
+    const allPresent = Object.entries(required).every(([perm, want]) => permissions[perm] === want);
     if (allPresent) scopes.push(scope);
   }
   return scopes;
@@ -162,16 +156,8 @@ type JmapResponse = {
 
 // ── Factory ───────────────────────────────────────────────────────
 
-export function stalwartApiKeyIssuer(
-  opts: StalwartApiKeyIssuerOptions,
-): AgentTokenIssuer {
-  const {
-    jmapUrl,
-    userToken,
-    accountId,
-    fetch: fetchFn = globalThis.fetch,
-    now = Date.now,
-  } = opts;
+export function stalwartApiKeyIssuer(opts: StalwartApiKeyIssuerOptions): AgentTokenIssuer {
+  const { jmapUrl, userToken, accountId, fetch: fetchFn = globalThis.fetch, now = Date.now } = opts;
 
   async function jmapCall(methodCalls: unknown[]): Promise<JmapResponse> {
     const res = await fetchFn(jmapUrl, {
@@ -219,10 +205,11 @@ export function stalwartApiKeyIssuer(
       ]);
 
       const resp = json.methodResponses[0]?.[1];
-      const created =
-        (resp?.created as Record<string, ApiKeyRecord> | undefined)?.c0;
+      const created = (resp?.created as Record<string, ApiKeyRecord> | undefined)?.c0;
       if (created === undefined) {
-        const notCreated = (resp?.notCreated as Record<string, { description?: string; type?: string }> | undefined)?.c0;
+        const notCreated = (
+          resp?.notCreated as Record<string, { description?: string; type?: string }> | undefined
+        )?.c0;
         throw new Error(
           `Stalwart x:ApiKey/set create failed: ${notCreated?.description ?? notCreated?.type ?? 'unknown'}`,
         );
@@ -240,9 +227,7 @@ export function stalwartApiKeyIssuer(
     },
 
     async revokeToken(tokenId: string): Promise<void> {
-      const json = await jmapCall([
-        ['x:ApiKey/set', { accountId, destroy: [tokenId] }, '0'],
-      ]);
+      const json = await jmapCall([['x:ApiKey/set', { accountId, destroy: [tokenId] }, '0']]);
       const resp = json.methodResponses[0]?.[1];
       const destroyed = resp?.destroyed as string[] | undefined;
       const notDestroyed = resp?.notDestroyed as
@@ -272,18 +257,14 @@ export function stalwartApiKeyIssuer(
         ],
       ]);
 
-      const getResp = json.methodResponses.find(
-        (mr) => mr[0] === 'x:ApiKey/get',
-      )?.[1];
+      const getResp = json.methodResponses.find((mr) => mr[0] === 'x:ApiKey/get')?.[1];
       const list = (getResp?.list as readonly ApiKeyRecord[] | undefined) ?? [];
 
       const nowMs = now();
       return list.map((rec): AgentTokenInfo => {
         const permsField = rec.permissions;
         const scopes =
-          permsField['@type'] === 'Replace'
-            ? permissionsToScopes(permsField.permissions)
-            : [];
+          permsField['@type'] === 'Replace' ? permissionsToScopes(permsField.permissions) : [];
         const expiresAt =
           rec.expiresAt ??
           // Stalwart returns null when the key never expires. Surface

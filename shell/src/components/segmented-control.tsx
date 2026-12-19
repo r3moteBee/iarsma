@@ -52,9 +52,7 @@ export function SegmentedControl<T extends string>({
   size = 'md',
   className,
 }: SegmentedControlProps<T>) {
-  const groupClass = [styles['group'], styles[size], className]
-    .filter(Boolean)
-    .join(' ');
+  const groupClass = [styles['group'], styles[size], className].filter(Boolean).join(' ');
   return (
     <div role="group" aria-label={label} className={groupClass}>
       {options.map((opt) => {

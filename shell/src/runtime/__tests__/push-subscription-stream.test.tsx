@@ -27,11 +27,7 @@ void ({} as MailboxRights); // exercise type import
 
 afterEach(cleanup);
 
-function Harness({
-  onStateChange,
-}: {
-  onStateChange: (c: StateChange) => void;
-}) {
+function Harness({ onStateChange }: { onStateChange: (c: StateChange) => void }) {
   usePushSubscription({
     session: TEST_SESSION,
     getAuthToken: () => 'tok-abc',
@@ -64,9 +60,7 @@ describe('usePushSubscription — fetch-based SSE (PR 29)', () => {
   });
 
   it('opens fetch with Authorization: Bearer + accept: text/event-stream', async () => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(makeStreamResponse([]));
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(makeStreamResponse([]));
     vi.stubGlobal('fetch', fetchMock);
 
     const onChange = vi.fn();
@@ -156,11 +150,7 @@ describe('usePushSubscription — fetch-based SSE (PR 29)', () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValue(
-        makeStreamResponse([
-          'event: stat',
-          'e\ndata: {"chan',
-          'ged":{"c":{"Email":"s-3"}}}\n\n',
-        ]),
+        makeStreamResponse(['event: stat', 'e\ndata: {"chan', 'ged":{"c":{"Email":"s-3"}}}\n\n']),
       );
     vi.stubGlobal('fetch', fetchMock);
 

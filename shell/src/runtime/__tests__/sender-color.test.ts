@@ -3,13 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  classifySender,
-  colorFor,
-  hashHue,
-  initialsFor,
-  kindLabel,
-} from '../sender-color.js';
+import { classifySender, colorFor, hashHue, initialsFor, kindLabel } from '../sender-color.js';
 
 describe('colorFor', () => {
   it('returns var(--accent) for agents (tracks the live theme)', () => {
@@ -21,24 +15,18 @@ describe('colorFor', () => {
   });
 
   it('returns a deterministic hsl() for humans', () => {
-    expect(colorFor('alice@example.net', 'human')).toMatch(
-      /^hsl\(\d{1,3} 46% 50%\)$/,
-    );
+    expect(colorFor('alice@example.net', 'human')).toMatch(/^hsl\(\d{1,3} 46% 50%\)$/);
   });
 
   it('gives the same human the same color every time', () => {
-    expect(colorFor('alice@example.net', 'human')).toBe(
-      colorFor('alice@example.net', 'human'),
-    );
+    expect(colorFor('alice@example.net', 'human')).toBe(colorFor('alice@example.net', 'human'));
   });
 
   it('gives different humans different colors', () => {
     // Not strictly guaranteed by hash, but extremely likely for these
     // two pre-checked addresses — if this flakes someday, the test
     // setup needs new sentinel addresses.
-    expect(colorFor('alice@example.net', 'human')).not.toBe(
-      colorFor('bob@example.net', 'human'),
-    );
+    expect(colorFor('alice@example.net', 'human')).not.toBe(colorFor('bob@example.net', 'human'));
   });
 });
 
@@ -76,7 +64,7 @@ describe('classifySender', () => {
 });
 
 describe('initialsFor', () => {
-  it("returns two letters when the name has two parts", () => {
+  it('returns two letters when the name has two parts', () => {
     expect(initialsFor('Alice Robotnik', 'a@b.c')).toBe('AR');
     expect(initialsFor('Brent Ellis', 'b@e.c')).toBe('BE');
   });

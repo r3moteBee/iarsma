@@ -8,14 +8,7 @@
  * source files that any markdown-aware site can include.
  */
 
-import type {
-  CapabilityAST,
-  Example,
-  Field,
-  Stability,
-  TypeNode,
-  VariantCase,
-} from '../types.js';
+import type { CapabilityAST, Example, Field, Stability, TypeNode, VariantCase } from '../types.js';
 
 function stabilityBadge(s: Stability): string {
   switch (s) {
@@ -77,7 +70,7 @@ export function markdownForCapability(cap: CapabilityAST): string {
     lines.push('');
     lines.push(
       'This is a destructive capability. Every invocation carries a top-level ' +
-        '`mode: \'preview\' | \'commit\'` flag alongside the params:',
+        "`mode: 'preview' | 'commit'` flag alongside the params:",
     );
     lines.push('');
     lines.push('```json');
@@ -86,9 +79,9 @@ export function markdownForCapability(cap: CapabilityAST): string {
     lines.push('');
     lines.push(
       "`'preview'` returns what the action would do (see **Preview output** below) " +
-        "without mutating state — agents and policy engines evaluate the preview before " +
+        'without mutating state — agents and policy engines evaluate the preview before ' +
         "deciding whether to commit. `'commit'` performs the action and returns the " +
-        "result plus an action-log reference (`logEntryRef`).",
+        'result plus an action-log reference (`logEntryRef`).',
     );
     lines.push('');
 
@@ -148,7 +141,12 @@ export function markdownForCapability(cap: CapabilityAST): string {
     }
   }
 
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  return (
+    lines
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trimEnd() + '\n'
+  );
 }
 
 function renderTypeAsSection(node: TypeNode): string[] {
@@ -289,7 +287,12 @@ export function markdownIndexForCapabilities(caps: readonly CapabilityAST[]): st
     lines.push('');
   }
 
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  return (
+    lines
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trimEnd() + '\n'
+  );
 }
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -344,5 +347,10 @@ export function llmsTxtForCapabilities(
       'Machine-readable description of the full MCP tool surface.',
   );
   lines.push('');
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  return (
+    lines
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trimEnd() + '\n'
+  );
 }

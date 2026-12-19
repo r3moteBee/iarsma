@@ -14,9 +14,7 @@
  * without replacing the entire map (RFC 8621 §5.3).
  */
 
-import {
-  session as jmapClientSession,
-} from '@iarsma/wasm-bindings/jmap-client';
+import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
 import { resolveBearer } from './_resolve-bearer.js';
 import {
@@ -25,10 +23,7 @@ import {
   SessionGetConfigError as JmapConfigError,
 } from './session-get.js';
 
-export {
-  JmapConfigError as MailModifyConfigError,
-  loadSessionGetDeps as loadMailModifyDeps,
-};
+export { JmapConfigError as MailModifyConfigError, loadSessionGetDeps as loadMailModifyDeps };
 export type MailModifyDeps = JmapDeps;
 
 export type MailModifyPatch = {
@@ -45,10 +40,7 @@ export type MailModifyResult = {
   readonly modifiedCount: number;
 };
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 export function createMailModifyHandler(deps: MailModifyDeps): ToolHandler {
   return async (input, ctx) => {
@@ -83,9 +75,7 @@ export function createMailModifyHandler(deps: MailModifyDeps): ToolHandler {
     try {
       session = jmapClientSession.parseSession(sessionBody);
     } catch (e) {
-      throw new Error(
-        `JMAP session response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP session response could not be parsed: ${describe(e)}`);
     }
     const body = buildRequestBody({
       accountId: session.primaryAccountIdMail,
@@ -105,10 +95,7 @@ export function createMailModifyHandler(deps: MailModifyDeps): ToolHandler {
   };
 }
 
-function buildRequestBody(opts: {
-  accountId: string;
-  params: MailModifyInput;
-}): string {
+function buildRequestBody(opts: { accountId: string; params: MailModifyInput }): string {
   const { accountId, params } = opts;
   const patchObj: Record<string, boolean> = {};
   if (params.patch.mailboxIds !== undefined) {
@@ -145,9 +132,7 @@ function parseEmailSetUpdateResponse(body: string): MailModifyResult {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw new Error(
-      `Email/set update response could not be parsed: ${describe(e)}`,
-    );
+    throw new Error(`Email/set update response could not be parsed: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw new Error('Email/set update response is not an object.');
@@ -197,9 +182,7 @@ function parseInput(input: unknown): MailModifyInput {
   }
   const patch = i.patch as Record<string, unknown>;
   if (patch.mailboxIds === undefined && patch.keywords === undefined) {
-    throw badInput(
-      'mail.modify input.patch must contain at least one of mailboxIds or keywords',
-    );
+    throw badInput('mail.modify input.patch must contain at least one of mailboxIds or keywords');
   }
   return {
     emailIds: i.emailIds as string[],
@@ -221,21 +204,15 @@ async function tryFetch(
   try {
     return await fetchImpl(url, init);
   } catch (e) {
-    throw new Error(
-      `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
 function requireOk(response: Response, label: string): void {
   if (response.ok) return;
   const code =
-    response.status === 401 || response.status === 403
-      ? 'unauthorized'
-      : 'jmap_http_error';
-  const err = new Error(
-    `${label} returned ${response.status} ${response.statusText}`,
-  );
+    response.status === 401 || response.status === 403 ? 'unauthorized' : 'jmap_http_error';
+  const err = new Error(`${label} returned ${response.status} ${response.statusText}`);
   (err as Error & { code?: string }).code = code;
   throw err;
 }

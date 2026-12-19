@@ -43,25 +43,19 @@ export function DeleteCalendarDialog({
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={confirmDisabled}
-          >
+          <button type="button" onClick={onConfirm} disabled={confirmDisabled}>
             Delete
           </button>
         </>
       }
     >
       {mode === 'light' ? (
-        <p style={{ margin: '0 0 var(--space-sm)' }}>
-          {`Delete "${calendarName}"?`}
-        </p>
+        <p style={{ margin: '0 0 var(--space-sm)' }}>{`Delete "${calendarName}"?`}</p>
       ) : (
         <>
           <p style={{ margin: '0 0 var(--space-sm)' }}>
-            All events in <strong>{calendarName}</strong> will be permanently
-            removed. Type <strong>DELETE</strong> to confirm.
+            All events in <strong>{calendarName}</strong> will be permanently removed. Type{' '}
+            <strong>DELETE</strong> to confirm.
           </p>
           <Input
             label="Type DELETE to confirm"
@@ -137,22 +131,13 @@ export function CalendarDialog({
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={name.trim().length === 0}
-          >
+          <button type="button" onClick={handleSubmit} disabled={name.trim().length === 0}>
             {submitLabel}
           </button>
         </>
       }
     >
-      <Input
-        label="Calendar name"
-        value={name}
-        onChange={setName}
-        placeholder="e.g. Personal"
-      />
+      <Input label="Calendar name" value={name} onChange={setName} placeholder="e.g. Personal" />
       <ColorPalette color={color} onColorChange={setColor} />
       {error !== undefined && (
         <p

@@ -46,11 +46,7 @@ const SEND_OK_BODY = JSON.stringify({
   ],
 });
 
-function makeTwoStageFetch(
-  sessionBody: string,
-  setBody: string,
-  setStatus = 200,
-): typeof fetch {
+function makeTwoStageFetch(sessionBody: string, setBody: string, setStatus = 200): typeof fetch {
   let call = 0;
   return vi.fn(async () => {
     call += 1;
@@ -181,11 +177,7 @@ describe('createMailSendHandler — commit', () => {
           },
           '0',
         ],
-        [
-          'EmailSubmission/set',
-          { created: {} },
-          '1',
-        ],
+        ['EmailSubmission/set', { created: {} }, '1'],
       ],
     });
     const handler = createMailSendHandler({
@@ -248,9 +240,7 @@ describe('createMailSendHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     const { to: _ignored, ...rest } = SAMPLE_INPUT;
-    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
-      /input\.to/,
-    );
+    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(/input\.to/);
   });
 
   it('rejects missing subject', async () => {
@@ -260,9 +250,7 @@ describe('createMailSendHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     const { subject: _ignored, ...rest } = SAMPLE_INPUT;
-    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
-      /input\.subject/,
-    );
+    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(/input\.subject/);
   });
 
   it('rejects missing sentMailboxId', async () => {
@@ -272,9 +260,7 @@ describe('createMailSendHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     const { sentMailboxId: _ignored, ...rest } = SAMPLE_INPUT;
-    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
-      /sentMailboxId/,
-    );
+    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(/sentMailboxId/);
   });
 
   it('rejects missing identityId', async () => {
@@ -284,8 +270,18 @@ describe('createMailSendHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     const { identityId: _ignored, ...rest } = SAMPLE_INPUT;
-    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
-      /identityId/,
+    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(/identityId/);
+  });
+
+  it('rejects an empty body on preview too, so no approval is queued for it', async () => {
+    const handler = createMailSendHandler({
+      jmapBaseUrl: 'https://x',
+      bearerToken: 'tok',
+      fetch: vi.fn() as unknown as typeof fetch,
+    });
+    const { bodyText: _ignored, ...noBody } = SAMPLE_INPUT;
+    await expect(handler(noBody, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
+      /bodyText.*bodyHtml/,
     );
   });
 
@@ -296,8 +292,8 @@ describe('createMailSendHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     const { bodyText: _ignored, ...noBody } = SAMPLE_INPUT;
-    await expect(
-      handler(noBody, { dryRun: false, scopes: SCOPES }),
-    ).rejects.toThrow(/bodyText.*bodyHtml/);
+    await expect(handler(noBody, { dryRun: false, scopes: SCOPES })).rejects.toThrow(
+      /bodyText.*bodyHtml/,
+    );
   });
 });

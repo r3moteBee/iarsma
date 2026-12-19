@@ -58,13 +58,9 @@ export function parseRecipients(input: string): RecipientParseResult {
 }
 
 /** Render a recipient list back into a string for the text-input value. */
-export function formatRecipients(
-  list: ReadonlyArray<ParsedRecipient> | undefined,
-): string {
+export function formatRecipients(list: ReadonlyArray<ParsedRecipient> | undefined): string {
   if (list === undefined || list.length === 0) return '';
-  return list
-    .map((r) => (r.name !== undefined ? `${r.name} <${r.email}>` : r.email))
-    .join(', ');
+  return list.map((r) => (r.name !== undefined ? `${r.name} <${r.email}>` : r.email)).join(', ');
 }
 
 function isValidEmail(s: string): boolean {

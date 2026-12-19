@@ -29,10 +29,7 @@ export type ApprovalBridgeDeps = {
   readonly fetch?: typeof fetch;
 };
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 const APPROVAL_MAILBOX_NAME = 'Approvals';
 const KEYWORD_PENDING = '$approval_pending';
@@ -59,12 +56,7 @@ export async function createApproval(
   const session = jmapClientSession.parseSession(await sessionResp.text());
   const accountId = session.primaryAccountIdMail;
 
-  const mailboxId = await ensureMailbox(
-    fetchImpl,
-    session.apiUrl,
-    deps.stalwartApiKey,
-    accountId,
-  );
+  const mailboxId = await ensureMailbox(fetchImpl, session.apiUrl, deps.stalwartApiKey, accountId);
 
   const requestedAt = new Date().toISOString();
   const body = {
@@ -117,10 +109,7 @@ export async function createApproval(
     body: emailBody,
   });
   if (!resp.ok) {
-    throw makeError(
-      resp.status,
-      `Approval Email/set returned ${resp.status} ${resp.statusText}`,
-    );
+    throw makeError(resp.status, `Approval Email/set returned ${resp.status} ${resp.statusText}`);
   }
   const parsed = (await resp.json()) as {
     methodResponses?: Array<
@@ -160,13 +149,7 @@ async function ensureMailbox(
 ): Promise<string> {
   const queryBody = JSON.stringify({
     using: JMAP_USING_MAIL,
-    methodCalls: [
-      [
-        'Mailbox/query',
-        { accountId, filter: { name: APPROVAL_MAILBOX_NAME } },
-        '0',
-      ],
-    ],
+    methodCalls: [['Mailbox/query', { accountId, filter: { name: APPROVAL_MAILBOX_NAME } }, '0']],
   });
   const queryResp = await fetchImpl(apiUrl, {
     method: 'POST',
@@ -194,11 +177,7 @@ async function ensureMailbox(
   const createBody = JSON.stringify({
     using: JMAP_USING_MAIL,
     methodCalls: [
-      [
-        'Mailbox/set',
-        { accountId, create: { m0: { name: APPROVAL_MAILBOX_NAME } } },
-        '0',
-      ],
+      ['Mailbox/set', { accountId, create: { m0: { name: APPROVAL_MAILBOX_NAME } } }, '0'],
     ],
   });
   const createResp = await fetchImpl(apiUrl, {

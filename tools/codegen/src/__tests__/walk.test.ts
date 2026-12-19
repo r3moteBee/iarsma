@@ -131,15 +131,11 @@ describe('walkZod — composites', () => {
 
 describe('walkZod — WIT-clean enforcement (D-036)', () => {
   it('rejects z.refine', () => {
-    expect(() => walkZod(z.string().refine((s) => s.length > 0))).toThrow(
-      UnhandledZodKind,
-    );
+    expect(() => walkZod(z.string().refine((s) => s.length > 0))).toThrow(UnhandledZodKind);
   });
 
   it('rejects z.transform', () => {
-    expect(() => walkZod(z.string().transform((s) => s.toUpperCase()))).toThrow(
-      UnhandledZodKind,
-    );
+    expect(() => walkZod(z.string().transform((s) => s.toUpperCase()))).toThrow(UnhandledZodKind);
   });
 
   it('rejects z.intersection', () => {
@@ -156,7 +152,7 @@ describe('walkZod — WIT-clean enforcement (D-036)', () => {
     expect(() => walkZod(z.union([z.string(), z.number()]))).toThrow(UnhandledZodKind);
   });
 
-  it("error message names the violation and points at the fix", () => {
+  it('error message names the violation and points at the fix', () => {
     try {
       walkZod(z.string().refine(() => true));
       throw new Error('should have thrown');

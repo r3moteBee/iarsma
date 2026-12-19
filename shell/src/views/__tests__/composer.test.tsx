@@ -20,9 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // observe the routed output. The real ammonia component is exhaustively
 // tested in Rust (26 tests, PR-13); the test here only proves the
 // composer's wiring.
-const sanitizeMock = vi.fn(
-  (html: string, _allowExternalImages: boolean) => `[sanitized]${html}`,
-);
+const sanitizeMock = vi.fn((html: string, _allowExternalImages: boolean) => `[sanitized]${html}`);
 vi.mock('@iarsma/wasm-bindings/html-sanitizer', () => ({
   sanitize: {
     sanitize: (html: string, allow: boolean) => sanitizeMock(html, allow),
@@ -80,8 +78,7 @@ describe('Composer — onChange', () => {
   // Squire fires 'input' from its internal MutationObserver after
   // DOM mutations land. We mutate the editor root directly and wait
   // for the observer queue to drain.
-  const flushMutationObserver = () =>
-    new Promise<void>((r) => setTimeout(r, 0));
+  const flushMutationObserver = () => new Promise<void>((r) => setTimeout(r, 0));
 
   it('fires onChange on content mutation with the current HTML', async () => {
     const onChange = vi.fn();
@@ -145,10 +142,7 @@ describe('Composer — paste sanitization', () => {
   it('does NOT allow external images on paste (defense against tracking pixels)', () => {
     sanitizeMock.mockClear();
     sanitizeToDOMFragment('<img src="https://tracker.example/p.gif">');
-    expect(sanitizeMock).toHaveBeenCalledWith(
-      '<img src="https://tracker.example/p.gif">',
-      false,
-    );
+    expect(sanitizeMock).toHaveBeenCalledWith('<img src="https://tracker.example/p.gif">', false);
   });
 });
 
@@ -164,9 +158,7 @@ describe('Composer — lifecycle', () => {
     // Mark the root and confirm it survives prop changes.
     editor.setAttribute('data-marker', 'original');
     rerender(<Composer label="A" />);
-    expect(
-      screen.getByRole('textbox', { name: 'A' }),
-    ).toHaveAttribute('data-marker', 'original');
+    expect(screen.getByRole('textbox', { name: 'A' })).toHaveAttribute('data-marker', 'original');
   });
 });
 

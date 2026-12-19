@@ -74,9 +74,7 @@ function readUrl(env: NodeJS.ProcessEnv, name: string): string | undefined {
   try {
     new URL(trimmed);
   } catch {
-    throw new DiscoveryConfigError(
-      `${name} is not a valid URL: ${JSON.stringify(trimmed)}`,
-    );
+    throw new DiscoveryConfigError(`${name} is not a valid URL: ${JSON.stringify(trimmed)}`);
   }
   return trimmed;
 }
