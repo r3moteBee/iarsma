@@ -93,8 +93,10 @@ export function useReadHook<I, O>(opts: UseReadHookOptions<I>): UseReadHookResul
         setState({ status: 'error', error: toToolError(e) });
       }
     },
+    // `inputKey` stands in for `opts.input`, which is a new object each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [invoker, opts.name, inputKey],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   useEffect(() => {
     if (!enabled) return;

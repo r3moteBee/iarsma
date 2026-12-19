@@ -32,7 +32,9 @@ describe('fileTokenStore', () => {
   afterEach(() => {
     try {
       unlinkSync(filePath);
-    } catch {}
+    } catch {
+      // Already gone.
+    }
   });
 
   it('resolves a token from the file', async () => {
