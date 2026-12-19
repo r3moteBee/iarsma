@@ -16,7 +16,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { Provider as JotaiProvider, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { composeStateAtom } from '../compose-state.js';
 import { keyboardHelpOpenAtom } from '../keyboard-state.js';
 import { inMemoryUndoRegistry, type UndoRegistry } from '../runtime/undo-registry.js';
@@ -25,7 +25,8 @@ afterEach(() => {
   cleanup();
 });
 
-type FakeInvoker = { invoke: ReturnType<typeof vi.fn> };
+type InvokeFn = (name: string, params: unknown) => Promise<unknown>;
+type FakeInvoker = { invoke: Mock<InvokeFn> };
 
 // Mirror of the hook from App.tsx — kept in sync by hand. The schema-
 // lock test below pins this behaviorally so a drift in App.tsx that
@@ -85,7 +86,7 @@ function isEditableElement(target: EventTarget | null): boolean {
   return false;
 }
 
-const NOOP_INVOKER: FakeInvoker = { invoke: vi.fn() };
+const NOOP_INVOKER: FakeInvoker = { invoke: vi.fn<InvokeFn>() };
 
 function Harness({
   inputId,
