@@ -20,11 +20,16 @@
  *  Tool calls (CallToolRequest)
  * ─────────────────────────────────────────────────────────────────────────
  *
- * The SDK's `CallToolRequest` doesn't carry headers in its request shape, so
- * Phase 0 dispatches with an empty scope set unless an `agentScopes` field
- * is provided in the tool arguments. That's a workaround for the stdio
- * transport; the HTTP/SSE transport (Phase 1+) will pull scopes from the
- * Authorization header before reaching this handler.
+ * Scopes come only from the transport, never from the tool arguments:
+ *   - HTTP with a per-agent token: the token store's scopes, attached to
+ *     the request as `authInfo` before this handler runs.
+ *   - stdio, or HTTP with the legacy shared secret: there is no per-agent
+ *     identity, so the operator-configured `localScopes` apply
+ *     (`IARSMA_LOCAL_SCOPES`, empty by default, which denies every tool).
+ *
+ * An earlier version read an `_iarsmaScopes` argument when no `authInfo`
+ * was present. That let any caller, or any prompt-injected argument,
+ * claim whatever scopes it liked. It is now stripped and ignored.
  */
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
@@ -38,6 +43,8 @@ import { createDispatcher, type DispatcherDeps } from './invocation.js';
 import { hasAllScopes, makeScopeSet, type ScopeSet } from './scope-filter.js';
 import { requiredScope } from './tool-scopes.js';
 import type { ToolRegistration } from './tool-loader.js';
+
+const NO_SCOPES: ScopeSet = makeScopeSet([]);
 
 export type IarsmaServerOptions = {
   /** Loaded tool registrations, keyed by name. */
@@ -63,6 +70,15 @@ export type IarsmaServerOptions = {
    * stdio transport leaves it undefined for backward compatibility.
    */
   readonly getAgentScopes?: () => ScopeSet | undefined;
+  /**
+   * Scopes for callers with no per-agent identity: the stdio transport and
+   * HTTP requests authenticated by the legacy shared secret. Set by the
+   * operator (`IARSMA_LOCAL_SCOPES`). Absent means an empty set, so every
+   * tool is denied until the operator grants scopes explicitly.
+   */
+  readonly localScopes?: ScopeSet;
+  /** Pending-approval writer for `APPROVAL_REQUIRED_TOOLS` (D-062). */
+  readonly approvalSink?: DispatcherDeps['approvalSink'];
 };
 
 export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
@@ -72,6 +88,7 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
   const dispatcher = createDispatcher({
     tools: opts.tools,
     ...(opts.handlers !== undefined ? { handlers: opts.handlers } : {}),
+    ...(opts.approvalSink !== undefined ? { approvalSink: opts.approvalSink } : {}),
   });
 
   const capabilities: Record<string, unknown> = { tools: {} };
@@ -119,26 +136,25 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
     const { args, envelopeDryRun } = normalizeEnvelope(rawArgs);
     const dryRunArg = args['_iarsmaDryRun'];
 
-    // Scope resolution: prefer authInfo from HTTP transport (real per-agent
-    // tokens), fall back to _iarsmaScopes in arguments (dev/stdio mode).
+    // Scope resolution: per-agent tokens on the HTTP transport carry their
+    // scopes in authInfo. Callers without one (stdio, legacy shared secret)
+    // get the operator's localScopes. Scopes are never read from the tool
+    // arguments; any `_iarsma*` key there is stripped below.
     const authInfo = extra.authInfo as
       | { scopes?: ScopeSet; stalwartApiKey?: string; id?: string; name?: string }
       | undefined;
-    const scopes =
-      authInfo?.scopes !== undefined
-        ? authInfo.scopes
-        : makeScopeSet(
-            Array.isArray(args['_iarsmaScopes'])
-              ? (args['_iarsmaScopes'] as unknown[]).map(String)
-              : [],
-          );
+    const scopes = authInfo?.scopes ?? opts.localScopes ?? NO_SCOPES;
     const cleanInput = stripIarsmaArgs(args);
+    // D-046: a destructive tool called without an explicit mode previews.
+    // Committing takes `{mode: 'commit', params}` (or the flat
+    // `_iarsmaDryRun: false`). Read-only tools have nothing to preview.
+    const isDestructive = opts.tools.get(req.params.name)?.isDestructive === true;
     const dryRun =
       envelopeDryRun !== undefined
         ? envelopeDryRun
         : typeof dryRunArg === 'boolean'
           ? dryRunArg
-          : false;
+          : isDestructive;
 
     const result = await dispatcher.invoke(req.params.name, cleanInput, scopes, {
       dryRun,
@@ -175,7 +191,6 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
                 status: 'pending_approval',
                 approvalId: result.approvalId,
                 message: result.reason,
-                pollUrl: `/agents/approvals/${encodeURIComponent(result.approvalId)}`,
               }),
             },
           ],

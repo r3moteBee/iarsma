@@ -29,9 +29,13 @@ export function makeScopeSet(scopes: readonly string[]): ScopeSet {
 /**
  * True if `held` includes every scope in `required`. The wildcard
  * `admin:*` in `held` matches any `admin:<x>` in `required`.
+ *
+ * Default-deny (docs/capability-scopes.md): a tool that declares no
+ * required scopes is never callable. Every contract names at least one
+ * scope, so an empty list means a registration bug, not a public tool.
  */
 export function hasAllScopes(held: ScopeSet, required: readonly string[]): boolean {
-  if (required.length === 0) return true;
+  if (required.length === 0) return false;
   for (const req of required) {
     if (held.has(req)) continue;
     if (req.startsWith('admin:') && held.has('admin:*')) continue;

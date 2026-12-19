@@ -21,9 +21,9 @@ describe('makeScopeSet', () => {
 });
 
 describe('hasAllScopes', () => {
-  it('accepts when no scopes are required', () => {
-    expect(hasAllScopes(makeScopeSet([]), [])).toBe(true);
-    expect(hasAllScopes(makeScopeSet(['mail:read']), [])).toBe(true);
+  it('denies a tool that declares no required scopes (default-deny)', () => {
+    expect(hasAllScopes(makeScopeSet([]), [])).toBe(false);
+    expect(hasAllScopes(makeScopeSet(['mail:read']), [])).toBe(false);
   });
 
   it('accepts when held is a strict superset', () => {
@@ -71,12 +71,12 @@ describe('visibleTools', () => {
 
   it('returns tools whose scopes are all satisfied', () => {
     const result = visibleTools(tools, makeScopeSet(['mail:read', 'calendar:read']));
-    expect(result.map((t) => t.name)).toEqual(['mail.read', 'cal.list', 'public']);
+    expect(result.map((t) => t.name)).toEqual(['mail.read', 'cal.list']);
   });
 
-  it('always includes tools with no required scopes', () => {
+  it('never includes tools with no required scopes', () => {
     const result = visibleTools(tools, makeScopeSet([]));
-    expect(result.map((t) => t.name)).toEqual(['public']);
+    expect(result.map((t) => t.name)).toEqual([]);
   });
 
   it('returns empty array when nothing matches and there are no public tools', () => {

@@ -256,6 +256,106 @@ describe('ApprovalsView', () => {
     });
   });
 
+  describe('mail approvals (D-062)', () => {
+    const longBody = 'Hi Alice,\n\n' + 'x'.repeat(400) + '\n\nEND-OF-BODY';
+    const MAIL_APPROVALS: readonly ApprovalCardData[] = [
+      {
+        id: 'send-1',
+        toolName: 'mail.send',
+        agentName: 'Helper',
+        summary: 'Send "Quarterly notes" to alice@example.com',
+        requestedAt: new Date().toISOString(),
+        status: 'pending',
+        preview: { subject: 'Quarterly notes', bodyPreview: 'Hi Alice…' },
+        params: {
+          sentMailboxId: 'Mb-sent',
+          identityId: 'id-1',
+          from: { email: 'me@example.com' },
+          to: [{ name: 'Alice', email: 'alice@example.com' }],
+          cc: [{ email: 'bob@example.com' }],
+          subject: 'Quarterly notes',
+          bodyText: longBody,
+        },
+      },
+      {
+        id: 'del-1',
+        toolName: 'mail.delete',
+        agentName: 'Helper',
+        summary: 'Move 2 emails to Trash',
+        requestedAt: new Date().toISOString(),
+        status: 'pending',
+        preview: {
+          affectedCount: 2,
+          emails: [
+            { id: 'e1', subject: 'Old newsletter', from: 'news@example.com' },
+            { id: 'e2', subject: 'Receipt', from: 'shop@example.com' },
+          ],
+        },
+        params: { emailIds: ['e1', 'e2'] },
+      },
+    ];
+
+    it('shows the full mail.send message from params, not the truncated preview', () => {
+      render(<ApprovalsView approvals={MAIL_APPROVALS} onApprove={noop} onDeny={noop} />);
+      const fields = screen.getByTestId('approval-mail-send');
+      expect(within(fields).getByText('Alice <alice@example.com>')).toBeInTheDocument();
+      expect(within(fields).getByText('bob@example.com')).toBeInTheDocument();
+      expect(within(fields).getByText('Quarterly notes')).toBeInTheDocument();
+      expect(screen.getByTestId('approval-mail-body').textContent).toContain('END-OF-BODY');
+    });
+
+    it('lists what mail.delete will move to Trash', () => {
+      render(<ApprovalsView approvals={MAIL_APPROVALS} onApprove={noop} onDeny={noop} />);
+      expect(screen.getByTestId('approval-mail-delete').textContent).toBe('Move 2 emails to Trash');
+      expect(screen.getByText('Old newsletter (news@example.com)')).toBeInTheDocument();
+    });
+
+    it('shows the HTML part as source next to the text part', () => {
+      const withHtml: ApprovalCardData = {
+        ...MAIL_APPROVALS[0]!,
+        id: 'send-2',
+        params: {
+          ...(MAIL_APPROVALS[0]!.params as object),
+          bodyHtml: '<p>Different <b>HTML</b> text</p>',
+        },
+      };
+      render(<ApprovalsView approvals={[withHtml]} onApprove={noop} onDeny={noop} />);
+      expect(screen.getByTestId('approval-mail-html').textContent).toBe(
+        '<p>Different <b>HTML</b> text</p>',
+      );
+      expect(screen.getByTestId('approval-mail-body').textContent).toContain('END-OF-BODY');
+    });
+
+    it('describes a mail.modify folder change', () => {
+      const move: ApprovalCardData = {
+        id: 'mod-1',
+        toolName: 'mail.modify',
+        agentName: 'Helper',
+        summary: 'Change folders for 1 email',
+        requestedAt: new Date().toISOString(),
+        status: 'pending',
+        preview: {},
+        params: {
+          emailIds: ['e1'],
+          patch: { mailboxIds: { 'Mb-trash': true, 'Mb-inbox': false } },
+        },
+      };
+      render(<ApprovalsView approvals={[move]} onApprove={noop} onDeny={noop} />);
+      expect(screen.getByTestId('approval-mail-modify').textContent).toBe(
+        'Change the folders of 1 email',
+      );
+      expect(screen.getByText('Add to mailbox Mb-trash')).toBeInTheDocument();
+      expect(screen.getByText('Remove from mailbox Mb-inbox')).toBeInTheDocument();
+    });
+
+    it('has no axe violations with mail approvals', async () => {
+      const { container } = render(
+        <ApprovalsView approvals={MAIL_APPROVALS} onApprove={noop} onDeny={noop} />,
+      );
+      expect(await runAxe(container)).toEqual([]);
+    });
+  });
+
   describe('loading state', () => {
     it('shows loading indicator when isLoading is true', () => {
       render(<ApprovalsView approvals={[]} onApprove={noop} onDeny={noop} isLoading={true} />);

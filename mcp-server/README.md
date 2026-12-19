@@ -12,7 +12,6 @@ mcp-server/
 │   ├── index.ts            # Entrypoint — loads tools, starts the stdio transport
 │   ├── server.ts           # MCP SDK glue: ListTools + CallTool handlers
 │   ├── tool-loader.ts      # Reads tools/codegen/dist/tools/*.json registrations
-│   ├── auth.ts             # Bearer-token + scope extraction (Phase 0 stub)
 │   ├── scope-filter.ts     # hasAllScopes + visibleTools per docs/capability-scopes.md
 │   ├── invocation.ts       # Dispatcher: scope check + handler dispatch + dry-run
 │   └── __tests__/          # vitest tests
@@ -48,7 +47,6 @@ pnpm --filter '@iarsma/mcp-server' run test
 Tests cover:
 - Tool registration JSON parsing (valid, malformed, missing, duplicate)
 - Scope-set semantics (additive, no implication, `admin:*` wildcard, refinements independent)
-- Bearer-token + scope-header extraction
 - Dispatcher: not_found, forbidden, not_implemented, ok, preview, handler-thrown errors
 - Integration: loads the real `tools/codegen/dist/tools/` if present
 
@@ -59,7 +57,6 @@ The MCP server is *thin*. Domain logic (loading, auth, scopes, dispatch) lives i
 This shape leaves room for:
 
 - **HTTP/SSE transport** (Phase 1+) — for remote agents. The same dispatcher, different transport. Auth headers get pulled in real this time.
-- **Real OIDC introspection** — replaces the Phase 0 `extractIdentity` stub. The interface stays the same: in → `AgentIdentity`, out.
 - **Tool handler registry** — wired separately as each underlying component lands. Today, `createIarsmaMcpServer({ tools })` produces a server where every tool returns `not_implemented`. Tomorrow, `createIarsmaMcpServer({ tools, handlers })` plugs in real implementations.
 
 ## Why JSON over compile-time imports
