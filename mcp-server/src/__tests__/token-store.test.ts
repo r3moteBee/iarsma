@@ -51,9 +51,7 @@ describe('fileTokenStore', () => {
   });
 
   it('returns null for unknown token', async () => {
-    setup([
-      { secret: 'abc123', name: 'agent-a', scopes: ['mail:read'], tokenId: 't1' },
-    ]);
+    setup([{ secret: 'abc123', name: 'agent-a', scopes: ['mail:read'], tokenId: 't1' }]);
     const store = fileTokenStore(filePath);
     expect(await store.resolve('unknown')).toBeNull();
   });
@@ -79,9 +77,10 @@ describe('fileTokenStore', () => {
     expect(await store.resolve('v1')).not.toBeNull();
     expect(await store.resolve('v2')).toBeNull();
 
-    writeFileSync(filePath, JSON.stringify([
-      { secret: 'v2', name: 'a2', scopes: ['mail:read'], tokenId: 't2' },
-    ]));
+    writeFileSync(
+      filePath,
+      JSON.stringify([{ secret: 'v2', name: 'a2', scopes: ['mail:read'], tokenId: 't2' }]),
+    );
     store.reload();
     expect(await store.resolve('v1')).toBeNull();
     expect((await store.resolve('v2'))!.name).toBe('a2');
