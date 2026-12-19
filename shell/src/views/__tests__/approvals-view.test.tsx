@@ -306,9 +306,7 @@ describe('ApprovalsView', () => {
 
     it('lists what mail.delete will move to Trash', () => {
       render(<ApprovalsView approvals={MAIL_APPROVALS} onApprove={noop} onDeny={noop} />);
-      expect(screen.getByTestId('approval-mail-delete').textContent).toBe(
-        'Move 2 emails to Trash',
-      );
+      expect(screen.getByTestId('approval-mail-delete').textContent).toBe('Move 2 emails to Trash');
       expect(screen.getByText('Old newsletter (news@example.com)')).toBeInTheDocument();
     });
 

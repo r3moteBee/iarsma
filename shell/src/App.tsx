@@ -434,12 +434,10 @@ function summarizeApproval(req: ApprovalRequest): string {
   switch (req.toolName) {
     case 'mail.send': {
       const p = req.params as { subject?: unknown; to?: unknown };
-      const first =
-        Array.isArray(p.to) && p.to.length > 0
-          ? (p.to[0] as { email?: unknown }).email
-          : undefined;
+      const to = Array.isArray(p.to) ? (p.to as Array<{ email?: unknown }>) : [];
+      const first = to[0]?.email;
       if (typeof p.subject === 'string' && typeof first === 'string') {
-        const more = Array.isArray(p.to) && p.to.length > 1 ? ` +${p.to.length - 1}` : '';
+        const more = to.length > 1 ? ` +${to.length - 1}` : '';
         return `Send "${p.subject}" to ${first}${more}`;
       }
       return req.toolName;

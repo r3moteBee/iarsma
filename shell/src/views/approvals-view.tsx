@@ -134,14 +134,16 @@ type MailSendParams = {
   readonly attachments?: readonly unknown[];
 };
 
-function isAddressList(v: unknown): v is readonly ApprovalAddress[] {
+function isAddress(a: unknown): a is ApprovalAddress {
   return (
-    Array.isArray(v) &&
-    v.every(
-      (a) =>
-        a !== null && typeof a === 'object' && typeof (a as { email?: unknown }).email === 'string',
-    )
+    a !== null &&
+    typeof a === 'object' &&
+    typeof (a as { email?: unknown }).email === 'string'
   );
+}
+
+function isAddressList(v: unknown): v is readonly ApprovalAddress[] {
+  return Array.isArray(v) && v.every(isAddress);
 }
 
 function isMailSendParams(v: unknown): v is MailSendParams {
@@ -161,10 +163,12 @@ function isMailDeleteParams(v: unknown): v is { readonly emailIds: readonly stri
   return Array.isArray(ids) && ids.every((id) => typeof id === 'string');
 }
 
+function formatAddress(a: ApprovalAddress): string {
+  return a.name !== undefined && a.name.length > 0 ? `${a.name} <${a.email}>` : a.email;
+}
+
 function formatAddresses(list: readonly ApprovalAddress[]): string {
-  return list.map((a) =>
-    a.name !== undefined && a.name.length > 0 ? `${a.name} <${a.email}>` : a.email,
-  ).join(', ');
+  return list.map(formatAddress).join(', ');
 }
 
 const approvalBodyBlockStyle = {
@@ -215,24 +219,26 @@ function MailSendApprovalBody({ params }: { readonly params: MailSendParams }) {
   );
 }
 
-function MailDeleteApprovalBody({
-  count,
-  preview,
-}: {
-  readonly count: number;
-  readonly preview: unknown;
-}) {
-  const emails =
-    preview !== null &&
-    typeof preview === 'object' &&
-    Array.isArray((preview as { emails?: unknown }).emails)
-      ? ((preview as { emails: unknown[] }).emails.filter(
-          (e) =>
-            e !== null &&
-            typeof e === 'object' &&
-            typeof (e as { subject?: unknown }).subject === 'string',
-        ) as ReadonlyArray<{ readonly subject: string; readonly from?: string }>)
-      : [];
+type DeletePreviewEmail = { readonly subject: string; readonly from?: string };
+
+function isDeletePreviewEmail(e: unknown): e is DeletePreviewEmail {
+  return (
+    e !== null &&
+    typeof e === 'object' &&
+    typeof (e as { subject?: unknown }).subject === 'string'
+  );
+}
+
+function deletePreviewEmails(preview: unknown): readonly DeletePreviewEmail[] {
+  if (preview === null || typeof preview !== 'object') return [];
+  const emails = (preview as { emails?: unknown }).emails;
+  return Array.isArray(emails) ? emails.filter(isDeletePreviewEmail) : [];
+}
+
+type MailDeleteApprovalProps = { readonly count: number; readonly preview: unknown };
+
+function MailDeleteApprovalBody({ count, preview }: MailDeleteApprovalProps) {
+  const emails = deletePreviewEmails(preview);
   return (
     <>
       <p data-testid="approval-mail-delete" style={{ margin: '0 0 var(--space-sm)' }}>
