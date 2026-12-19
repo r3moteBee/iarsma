@@ -205,9 +205,23 @@ async function main(): Promise<void> {
       });
       tokenStoreLabel = `stalwart-introspection @ ${introspectionIssuer}`;
     } else if (sessionGetDeps !== null) {
+      // files.* acts on the operator's GitHub repo, which Stalwart can't
+      // narrow per user, so only the named principals get files:* scopes.
+      const filesAllowedUsers = makeScopeSet(
+        (process.env['IARSMA_FILES_ALLOWED_USERS'] ?? '').split(','),
+      );
       tokenStore = stalwartSessionTokenStore({
         jmapBaseUrl: sessionGetDeps.jmapBaseUrl,
+        filesAllowedUsers,
       });
+      // eslint-disable-next-line no-console
+      console.error(
+        `[iarsma-mcp] files.* allowed for: ${
+          filesAllowedUsers.size === 0
+            ? '<nobody — set IARSMA_FILES_ALLOWED_USERS>'
+            : [...filesAllowedUsers].join(', ')
+        }`,
+      );
       tokenStoreLabel = `stalwart-session @ ${sessionGetDeps.jmapBaseUrl}`;
     } else {
       const tokensFile = process.env['IARSMA_TOKENS_FILE'];
