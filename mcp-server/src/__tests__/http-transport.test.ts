@@ -12,7 +12,7 @@
  *     requests).
  */
 
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { loadTools } from '../tool-loader.js';
 import { createIarsmaMcpServer } from '../server.js';
 import { loadHttpTransportConfig, startHttpTransport, readApproval } from '../http-transport.js';
@@ -170,9 +170,9 @@ function identity(id: string): ResolvedIdentity {
 
 /** Token store that knows two agent bearers; spies on the mutators. */
 function stubTokenStore(): TokenStore & {
-  register: ReturnType<typeof vi.fn>;
-  remove: ReturnType<typeof vi.fn>;
-  list: ReturnType<typeof vi.fn>;
+  register: Mock<TokenStore['register']>;
+  remove: Mock<TokenStore['remove']>;
+  list: Mock<TokenStore['list']>;
 } {
   const known: Record<string, ResolvedIdentity> = {
     'agent-a-token': identity('agent-a'),
@@ -188,9 +188,9 @@ function stubTokenStore(): TokenStore & {
   return {
     resolve: async (bearer: string) => known[bearer] ?? null,
     reload: () => {},
-    register: vi.fn(),
-    remove: vi.fn(() => entry),
-    list: vi.fn(() => [entry]),
+    register: vi.fn<TokenStore['register']>(),
+    remove: vi.fn<TokenStore['remove']>(() => entry),
+    list: vi.fn<TokenStore['list']>(() => [entry]),
   };
 }
 

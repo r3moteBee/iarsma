@@ -13,7 +13,7 @@
  */
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 // Stub the wasm-bindings barrels — the runtime invoker.ts (now
 // pulled in transitively by VacationSection's useInvoker) loads
@@ -33,6 +33,11 @@ vi.mock('@iarsma/wasm-bindings/action-log', () => ({
 import { runAxe } from '../../__tests__/util/axe.js';
 import { IarsmaProvider } from '../../runtime/invoker.js';
 import { AgentSettingsView } from '../agent-settings-view.js';
+
+// Stands in for the generic `Invoker.invoke<I, O>`, so it keeps the
+// loose any-in/any-out shape `vi.fn()` had before vitest 4.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Procedure = (...args: any[]) => any;
 
 afterEach(cleanup);
 
@@ -78,7 +83,7 @@ describe('AgentSettingsView', () => {
       fireEvent.click(screen.getByTestId('settings-tab-signatures'));
     }
 
-    function renderWithInvoker(invoker: { invoke: ReturnType<typeof vi.fn> }) {
+    function renderWithInvoker(invoker: { invoke: Mock<Procedure> }) {
       return render(
         <IarsmaProvider value={invoker}>
           <AgentSettingsView />
@@ -213,7 +218,7 @@ describe('AgentSettingsView', () => {
       fireEvent.click(screen.getByTestId('settings-tab-vacation'));
     }
 
-    function renderWithInvoker(invoker: { invoke: ReturnType<typeof vi.fn> }) {
+    function renderWithInvoker(invoker: { invoke: Mock<Procedure> }) {
       // VacationSection calls useInvoker() on mount; we wrap the
       // settings view in an IarsmaProvider so the hook resolves.
       return render(

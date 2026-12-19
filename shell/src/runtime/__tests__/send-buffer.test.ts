@@ -6,7 +6,7 @@
  * timer; no JMAP call is made, and no action-log entry is appended.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { createSendBuffer, type SendBuffer } from '../send-buffer.js';
 import type { MailSendInput, MailSendResult } from '../jmap-client.js';
 
@@ -21,7 +21,7 @@ const PARAMS: MailSendInput = {
 
 describe('SendBuffer', () => {
   let buffer: SendBuffer;
-  let fire: ReturnType<typeof vi.fn>;
+  let fire: Mock<(p: MailSendInput) => Promise<MailSendResult>>;
 
   beforeEach(() => {
     vi.useFakeTimers();
