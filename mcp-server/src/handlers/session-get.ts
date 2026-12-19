@@ -86,9 +86,7 @@ export function loadSessionGetDeps(env: NodeJS.ProcessEnv): SessionGetDeps | nul
   const bearerToken = env['IARSMA_AGENT_TOKEN']?.trim();
   return {
     jmapBaseUrl,
-    ...(bearerToken !== undefined && bearerToken.length > 0
-      ? { bearerToken }
-      : {}),
+    ...(bearerToken !== undefined && bearerToken.length > 0 ? { bearerToken } : {}),
   };
 }
 
@@ -112,9 +110,7 @@ export function createSessionGetHandler(deps: SessionGetDeps): ToolHandler {
         },
       });
     } catch (e) {
-      throw new Error(
-        `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-      );
+      throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
     }
     if (!response.ok) {
       const code =
@@ -131,9 +127,7 @@ export function createSessionGetHandler(deps: SessionGetDeps): ToolHandler {
     try {
       return jmapClientSession.parseSession(body) as Session;
     } catch (e) {
-      throw new Error(
-        `JMAP session response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP session response could not be parsed: ${describe(e)}`);
     }
   };
 }

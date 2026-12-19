@@ -148,12 +148,14 @@ function WithSelectedThread({
   return <>{children}</>;
 }
 
-function renderThreadView(opts: {
-  threadId?: string | null;
-  emails?: Array<Email>;
-  invokerError?: Error;
-  customInvoker?: Invoker;
-} = {}) {
+function renderThreadView(
+  opts: {
+    threadId?: string | null;
+    emails?: Array<Email>;
+    invokerError?: Error;
+    customInvoker?: Invoker;
+  } = {},
+) {
   const threadId = opts.threadId === undefined ? 'T1' : opts.threadId;
   const emails = opts.emails ?? [email()];
   const invoker =
@@ -204,9 +206,7 @@ describe('ThreadView — placeholder states', () => {
       }),
     });
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        /failed to load thread.*boom/i,
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent(/failed to load thread.*boom/i);
     });
   });
 });
@@ -224,9 +224,7 @@ describe('ThreadView — body rendering', () => {
       ],
     });
     await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { level: 2, name: 'latest subject' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'latest subject' })).toBeInTheDocument();
     });
   });
 
@@ -244,10 +242,7 @@ describe('ThreadView — body rendering', () => {
     });
     // Sanitizer was called once on initial render with default-off
     // external images, with the body html.
-    expect(sanitizeMock).toHaveBeenCalledWith(
-      '<p>hello <b>world</b></p>',
-      false,
-    );
+    expect(sanitizeMock).toHaveBeenCalledWith('<p>hello <b>world</b></p>', false);
     expect(screen.getByTestId('message-html-body').innerHTML).toBe(
       '[sanitized]<p>hello <b>world</b></p>',
     );
@@ -260,9 +255,7 @@ describe('ThreadView — body rendering', () => {
       emails: [email({ id: 'E1', bodyText: 'plain only' })],
     });
     await waitFor(() => {
-      expect(screen.getByTestId('message-text-body')).toHaveTextContent(
-        'plain only',
-      );
+      expect(screen.getByTestId('message-text-body')).toHaveTextContent('plain only');
     });
     expect(sanitizeMock).not.toHaveBeenCalled();
   });
@@ -315,9 +308,7 @@ describe('ThreadView — body rendering', () => {
     const sanitizedBodies = sanitizeMock.mock.calls.map(([html]) => html);
     expect(sanitizedBodies).toContain('<p>newer html</p>');
     expect(sanitizedBodies).not.toContain('<p>older html</p>');
-    fireEvent.click(
-      document.querySelector('button[aria-controls="message-body-E1"]')!,
-    );
+    fireEvent.click(document.querySelector('button[aria-controls="message-body-E1"]')!);
     await waitFor(() => {
       expect(sanitizeMock).toHaveBeenCalledWith('<p>older html</p>', false);
     });
@@ -345,9 +336,7 @@ describe('ThreadView — body rendering', () => {
     });
     // Find the older message's toggle button via aria-controls — each
     // button controls `message-body-${id}`. The older message is E1.
-    const olderToggle = document.querySelector(
-      'button[aria-controls="message-body-E1"]',
-    );
+    const olderToggle = document.querySelector('button[aria-controls="message-body-E1"]');
     expect(olderToggle).not.toBeNull();
     fireEvent.click(olderToggle!);
     await waitFor(() => {
@@ -371,9 +360,7 @@ describe('ThreadView — external content toggle', () => {
       ],
     });
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /show external images/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /show external images/i })).toBeInTheDocument();
     });
   });
 
@@ -389,9 +376,7 @@ describe('ThreadView — external content toggle', () => {
     await waitFor(() => {
       expect(screen.getByTestId('message-html-body')).toBeInTheDocument();
     });
-    expect(
-      screen.queryByRole('button', { name: /show external/i }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /show external/i })).toBeNull();
   });
 
   it('shows the affordance for a remote CSS url() background', async () => {
@@ -399,15 +384,12 @@ describe('ThreadView — external content toggle', () => {
       emails: [
         email({
           id: 'E1',
-          bodyHtml:
-            '<div style="background: url(\'https://tracker.example/bg.gif\')">hi</div>',
+          bodyHtml: '<div style="background: url(\'https://tracker.example/bg.gif\')">hi</div>',
         }),
       ],
     });
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /show external images/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /show external images/i })).toBeInTheDocument();
     });
   });
 
@@ -425,9 +407,7 @@ describe('ThreadView — external content toggle', () => {
     await waitFor(() => {
       expect(screen.getByTestId('message-html-body')).toBeInTheDocument();
     });
-    expect(
-      screen.queryByRole('button', { name: /show external/i }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /show external/i })).toBeNull();
   });
 
   it('clicking "Show" renders the allowExternalImages=true output', async () => {
@@ -440,28 +420,17 @@ describe('ThreadView — external content toggle', () => {
       ],
     });
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /show external images/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /show external images/i })).toBeInTheDocument();
     });
-    expect(sanitizeMock).toHaveBeenCalledWith(
-      '<img src="https://x.example/p.gif">',
-      true,
-    );
-    expect(screen.getByTestId('message-html-body').innerHTML).not.toContain(
-      'x.example',
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: /show external images/i }),
-    );
+    expect(sanitizeMock).toHaveBeenCalledWith('<img src="https://x.example/p.gif">', true);
+    expect(screen.getByTestId('message-html-body').innerHTML).not.toContain('x.example');
+    fireEvent.click(screen.getByRole('button', { name: /show external images/i }));
     await waitFor(() => {
       expect(screen.getByTestId('message-html-body').innerHTML).toContain(
         'https://x.example/p.gif',
       );
     });
-    expect(
-      screen.queryByRole('button', { name: /show external images/i }),
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /show external images/i })).toBeNull();
   });
 });
 
@@ -589,9 +558,7 @@ describe('ThreadView — attachments', () => {
       ],
     });
     await waitFor(() => {
-      expect(
-        screen.getByRole('region', { name: 'Attachments' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Attachments' })).toBeInTheDocument();
     });
     // PR 5 chip layout: filename + formatted size. The raw MIME type
     // (still on email.attachments[i].type) is no longer rendered as
@@ -620,9 +587,7 @@ describe('ThreadView — attachments', () => {
     await waitFor(() => {
       expect(screen.getByLabelText('Thread')).toBeInTheDocument();
     });
-    expect(
-      screen.queryByRole('region', { name: 'Attachments' }),
-    ).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Attachments' })).toBeNull();
   });
 });
 
@@ -672,16 +637,12 @@ describe('ThreadView — reply actions', () => {
       <div
         data-testid="compose-state"
         data-kind={state.kind}
-        data-subject={state.kind === 'open' ? state.prefill.subject ?? '' : ''}
+        data-subject={state.kind === 'open' ? (state.prefill.subject ?? '') : ''}
         data-to={
-          state.kind === 'open'
-            ? (state.prefill.to ?? []).map((a) => a.email).join(',')
-            : ''
+          state.kind === 'open' ? (state.prefill.to ?? []).map((a) => a.email).join(',') : ''
         }
         data-cc={
-          state.kind === 'open'
-            ? (state.prefill.cc ?? []).map((a) => a.email).join(',')
-            : ''
+          state.kind === 'open' ? (state.prefill.cc ?? []).map((a) => a.email).join(',') : ''
         }
       />
     );
@@ -715,9 +676,7 @@ describe('ThreadView — reply actions', () => {
       }),
     ]);
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: 'Reply' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reply' })).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
     await waitFor(() => {
@@ -738,10 +697,7 @@ describe('ThreadView — reply actions', () => {
       email({
         id: 'E1',
         from: [{ email: 'bob@example.net' }],
-        to: [
-          { email: 'alice@example.net' },
-          { email: 'carol@example.net' },
-        ],
+        to: [{ email: 'alice@example.net' }, { email: 'carol@example.net' }],
         messageId: ['<m-1@example.net>'],
       }),
     ]);
@@ -751,10 +707,7 @@ describe('ThreadView — reply actions', () => {
       const probe = screen.getByTestId('compose-state');
       expect(probe).toHaveAttribute('data-kind', 'open');
       expect(probe).toHaveAttribute('data-to', 'bob@example.net');
-      expect(probe).toHaveAttribute(
-        'data-cc',
-        'alice@example.net,carol@example.net',
-      );
+      expect(probe).toHaveAttribute('data-cc', 'alice@example.net,carol@example.net');
     });
   });
 
@@ -843,9 +796,7 @@ describe('ThreadView — auto-mark-read on open', () => {
     const modifyCalls: unknown[] = [];
     const invoker = mockInvoker({
       'thread.get': async () =>
-        fixtureThreadGet([
-          email({ id: 'E1', keywords: [{ name: '$seen', value: true }] }),
-        ]),
+        fixtureThreadGet([email({ id: 'E1', keywords: [{ name: '$seen', value: true }] })]),
       'mail.modify': async (input) => {
         modifyCalls.push(input);
         return { modifiedCount: 1 };

@@ -19,21 +19,36 @@ export const labelApply = capability({
     'not exist or are not accessible to this agent).',
   isDestructive: true,
   input: z.object({
-    emailIds: z.array(z.string()).min(1).describe('Ids of the messages to update. At least one required.'),
-    add: z.array(z.string()).optional().describe('Label names or keys to add to all specified messages.'),
-    remove: z.array(z.string()).optional().describe('Label names or keys to remove from all specified messages.'),
+    emailIds: z
+      .array(z.string())
+      .min(1)
+      .describe('Ids of the messages to update. At least one required.'),
+    add: z
+      .array(z.string())
+      .optional()
+      .describe('Label names or keys to add to all specified messages.'),
+    remove: z
+      .array(z.string())
+      .optional()
+      .describe('Label names or keys to remove from all specified messages.'),
   }),
   output: z.object({
     modifiedCount: z.number().int().describe('Count of messages successfully modified.'),
   }),
   dryRun: {
     preview: z.object({
-      affectedCount: z.number().int().describe('Messages that would be modified if the operation proceeds.'),
+      affectedCount: z
+        .number()
+        .int()
+        .describe('Messages that would be modified if the operation proceeds.'),
     }),
   },
   errors: [
     { code: 'label_not_found', description: 'One or more label names/keys could not be resolved.' },
-    { code: 'email_not_found', description: 'One or more emailIds do not exist or are inaccessible.' },
+    {
+      code: 'email_not_found',
+      description: 'One or more emailIds do not exist or are inaccessible.',
+    },
   ],
   examples: [
     {

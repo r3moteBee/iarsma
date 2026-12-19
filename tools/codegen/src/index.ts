@@ -27,10 +27,7 @@ export type { Capability, CapabilityDef } from './contract.js';
 export { walkZod, UnhandledZodKind } from './walk.js';
 
 // Generators
-export {
-  jsonSchemaForCapability,
-  typeNodeToJsonSchema,
-} from './generators/json-schema.js';
+export { jsonSchemaForCapability, typeNodeToJsonSchema } from './generators/json-schema.js';
 export type { JSONSchema, CapabilitySchemas } from './generators/json-schema.js';
 
 export { mcpToolForCapability } from './generators/mcp-tool.js';
@@ -59,8 +56,4 @@ export {
   safeName,
   isCapability,
 } from './run.js';
-export type {
-  GeneratedArtifacts,
-  PerCapabilityArtifacts,
-  RunOptions,
-} from './run.js';
+export type { GeneratedArtifacts, PerCapabilityArtifacts, RunOptions } from './run.js';

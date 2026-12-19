@@ -56,9 +56,8 @@ export function extractIdentity(headers: HeadersLike): AgentIdentity {
   }
 
   const scopesHeader = headerOf(headers, 'x-iarsma-scopes');
-  const scopes = scopesHeader === undefined
-    ? makeScopeSet([])
-    : makeScopeSet(scopesHeader.split(','));
+  const scopes =
+    scopesHeader === undefined ? makeScopeSet([]) : makeScopeSet(scopesHeader.split(','));
 
   const agentIdHeader = headerOf(headers, 'x-iarsma-agent-id');
   // The bearer token is the canonical id when no explicit agent id is provided.

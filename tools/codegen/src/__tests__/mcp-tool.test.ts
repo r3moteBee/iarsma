@@ -80,7 +80,8 @@ describe('mcpToolForCapability', () => {
     expect(reg.outputSchema).toMatchObject({
       oneOf: expect.any(Array),
     });
-    const cases = (reg.outputSchema as { oneOf: Array<{ properties: Record<string, unknown> }> }).oneOf;
+    const cases = (reg.outputSchema as { oneOf: Array<{ properties: Record<string, unknown> }> })
+      .oneOf;
     expect(cases).toHaveLength(2);
     expect(cases[0]?.properties).toMatchObject({ mode: { const: 'preview' } });
     expect(cases[1]?.properties).toMatchObject({

@@ -20,7 +20,8 @@ import type { ToolError } from '../types.js';
 const SAMPLE_SESSION: Session = {
   username: 'user@example.net',
   apiUrl: 'https://sw-mail.example.net/jmap/',
-  downloadUrl: 'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
+  downloadUrl:
+    'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
   uploadUrl: 'https://sw-mail.example.net/jmap/upload/{accountId}/',
   eventSourceUrl:
     'https://sw-mail.example.net/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}',
@@ -28,10 +29,7 @@ const SAMPLE_SESSION: Session = {
   primaryAccountIdMail: 'c',
 };
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
@@ -216,9 +214,7 @@ describe('parseMailModifyResponse', () => {
 
   it('returns modifiedCount 0 when updated map is empty', () => {
     const body = JSON.stringify({
-      methodResponses: [
-        ['Email/set', { accountId: 'c', updated: {} }, '0'],
-      ],
+      methodResponses: [['Email/set', { accountId: 'c', updated: {} }, '0']],
     });
     const result = parseMailModifyResponse(body);
     expect(result).toEqual({ modifiedCount: 0 });
@@ -393,7 +389,7 @@ describe('fetchMailModifyCommit', () => {
 });
 
 describe('buildMailRestoreMailboxesRequest (per-email undo)', () => {
-  it('emits one Email/set update with each group\'s own path patch', () => {
+  it("emits one Email/set update with each group's own path patch", () => {
     const body = JSON.parse(
       buildMailRestoreMailboxesRequest({
         accountId: 'c',

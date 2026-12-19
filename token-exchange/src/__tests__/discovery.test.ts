@@ -67,9 +67,9 @@ describe('loadDiscoveryPayload', () => {
   });
 
   it('throws DiscoveryConfigError on a malformed URL', () => {
-    expect(() =>
-      loadDiscoveryPayload({ IARSMA_WEBMAIL_MCP_URL: 'not a url' }),
-    ).toThrow(DiscoveryConfigError);
+    expect(() => loadDiscoveryPayload({ IARSMA_WEBMAIL_MCP_URL: 'not a url' })).toThrow(
+      DiscoveryConfigError,
+    );
   });
 
   it('always conforms to the published Zod schema', () => {

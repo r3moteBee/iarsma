@@ -83,6 +83,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check formatting (Prettier)
+        run: pnpm -r run fmt:check
+
       # Advisory: surfaces known vulnerabilities in the dependency tree
       # without failing the build — transitive advisories are handled
       # reactively via the pnpm.overrides block in package.json, and

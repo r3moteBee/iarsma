@@ -59,7 +59,11 @@ export async function labelCreate(
   ctx: LabelOpsCtx,
   params: LabelCreateParams,
 ): Promise<LabelCreateResult> {
-  const storeCtx = { ...ctx, accountId: ctx.session.primaryAccountIdMail, apiUrl: ctx.session.apiUrl };
+  const storeCtx = {
+    ...ctx,
+    accountId: ctx.session.primaryAccountIdMail,
+    apiUrl: ctx.session.apiUrl,
+  };
   const { registry } = await readRegistry(storeCtx);
 
   if (registry.labels.length >= MAX_LABELS) {
@@ -85,9 +89,8 @@ export async function labelCreate(
     );
   }
 
-  const nextOrder = registry.labels.length > 0
-    ? Math.max(...registry.labels.map((l) => l.order)) + 1
-    : 0;
+  const nextOrder =
+    registry.labels.length > 0 ? Math.max(...registry.labels.map((l) => l.order)) + 1 : 0;
 
   await writeRegistry(storeCtx, (r) => ({
     ...r,
@@ -120,16 +123,17 @@ export async function labelUpdate(
   ctx: LabelOpsCtx,
   params: LabelUpdateParams,
 ): Promise<LabelUpdateResult> {
-  const storeCtx = { ...ctx, accountId: ctx.session.primaryAccountIdMail, apiUrl: ctx.session.apiUrl };
+  const storeCtx = {
+    ...ctx,
+    accountId: ctx.session.primaryAccountIdMail,
+    apiUrl: ctx.session.apiUrl,
+  };
   const { registry } = await readRegistry(storeCtx);
 
   const existing = registry.labels.find((l) => l.key === params.key);
   if (existing === undefined) {
     const names = registry.labels.map((l) => l.name).join(', ');
-    throw makeError(
-      'label_not_found',
-      `That label doesn't exist. Available labels: ${names}.`,
-    );
+    throw makeError('label_not_found', `That label doesn't exist. Available labels: ${names}.`);
   }
 
   // If renaming, validate the new name slugifies to something non-empty.
@@ -169,16 +173,17 @@ export async function labelDeletePreview(
   ctx: LabelOpsCtx,
   params: { readonly key: string },
 ): Promise<LabelDeletePreview> {
-  const storeCtx = { ...ctx, accountId: ctx.session.primaryAccountIdMail, apiUrl: ctx.session.apiUrl };
+  const storeCtx = {
+    ...ctx,
+    accountId: ctx.session.primaryAccountIdMail,
+    apiUrl: ctx.session.apiUrl,
+  };
   const { registry } = await readRegistry(storeCtx);
 
   const existing = registry.labels.find((l) => l.key === params.key);
   if (existing === undefined) {
     const names = registry.labels.map((l) => l.name).join(', ');
-    throw makeError(
-      'label_not_found',
-      `That label doesn't exist. Available labels: ${names}.`,
-    );
+    throw makeError('label_not_found', `That label doesn't exist. Available labels: ${names}.`);
   }
 
   const count = await countEmailsWithKeyword(ctx, params.key);
@@ -193,16 +198,17 @@ export async function labelDeleteCommit(
   ctx: LabelOpsCtx,
   params: { readonly key: string },
 ): Promise<LabelDeleteResult> {
-  const storeCtx = { ...ctx, accountId: ctx.session.primaryAccountIdMail, apiUrl: ctx.session.apiUrl };
+  const storeCtx = {
+    ...ctx,
+    accountId: ctx.session.primaryAccountIdMail,
+    apiUrl: ctx.session.apiUrl,
+  };
   const { registry } = await readRegistry(storeCtx);
 
   const existing = registry.labels.find((l) => l.key === params.key);
   if (existing === undefined) {
     const names = registry.labels.map((l) => l.name).join(', ');
-    throw makeError(
-      'label_not_found',
-      `That label doesn't exist. Available labels: ${names}.`,
-    );
+    throw makeError('label_not_found', `That label doesn't exist. Available labels: ${names}.`);
   }
 
   // Untag all messages with the keyword — NO cap (paging until exhausted).
@@ -235,7 +241,11 @@ export async function labelApplyPreview(
   ctx: LabelOpsCtx,
   params: LabelApplyParams,
 ): Promise<LabelApplyPreview> {
-  const storeCtx = { ...ctx, accountId: ctx.session.primaryAccountIdMail, apiUrl: ctx.session.apiUrl };
+  const storeCtx = {
+    ...ctx,
+    accountId: ctx.session.primaryAccountIdMail,
+    apiUrl: ctx.session.apiUrl,
+  };
   const { registry } = await readRegistry(storeCtx);
 
   resolveLabels(registry.labels, params.add ?? [], params.remove ?? []);
@@ -250,7 +260,11 @@ export async function labelApplyCommit(
   ctx: LabelOpsCtx,
   params: LabelApplyParams,
 ): Promise<LabelApplyResult> {
-  const storeCtx = { ...ctx, accountId: ctx.session.primaryAccountIdMail, apiUrl: ctx.session.apiUrl };
+  const storeCtx = {
+    ...ctx,
+    accountId: ctx.session.primaryAccountIdMail,
+    apiUrl: ctx.session.apiUrl,
+  };
   const { registry } = await readRegistry(storeCtx);
 
   const { addKeys, removeKeys } = resolveLabels(
@@ -325,10 +339,7 @@ function resolveLabels(
     const byName = labels.find((l) => l.name === entry);
     if (byName !== undefined) return byName.key;
     const names = labels.map((l) => l.name).join(', ');
-    throw makeError(
-      'label_not_found',
-      `That label doesn't exist. Available labels: ${names}.`,
-    );
+    throw makeError('label_not_found', `That label doesn't exist. Available labels: ${names}.`);
   };
 
   return {
@@ -388,7 +399,10 @@ async function countEmailsWithKeyword(ctx: LabelOpsCtx, keyword: string): Promis
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    throw makeError('jmap_parse_error', `Failed to parse Email/query count response: ${describeError(e)}`);
+    throw makeError(
+      'jmap_parse_error',
+      `Failed to parse Email/query count response: ${describeError(e)}`,
+    );
   }
   const responses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(responses) || responses.length === 0) {
@@ -586,7 +600,10 @@ function parseLabelApplyResponse(body: string): LabelApplyResult {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw makeError('jmap_parse_error', `Failed to parse Email/set (label apply) response: ${describeError(e)}`);
+    throw makeError(
+      'jmap_parse_error',
+      `Failed to parse Email/set (label apply) response: ${describeError(e)}`,
+    );
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw makeError('jmap_parse_error', 'Email/set (label apply) response is not an object.');

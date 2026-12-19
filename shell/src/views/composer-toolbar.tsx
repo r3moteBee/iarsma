@@ -172,11 +172,7 @@ export function ComposerToolbar(props: ComposerToolbarProps) {
   const disabled = editor === null;
 
   return (
-    <div
-      role="toolbar"
-      aria-label={label ?? 'Message formatting'}
-      className={styles['toolbar']}
-    >
+    <div role="toolbar" aria-label={label ?? 'Message formatting'} className={styles['toolbar']}>
       <ToolbarButton
         label="Bold"
         shortcut="Ctrl+B"
@@ -247,20 +243,11 @@ export function ComposerToolbar(props: ComposerToolbarProps) {
       >
         <CodeBlockIcon />
       </ToolbarButton>
-      <ToolbarButton
-        label="Quote"
-        active={active.quote}
-        disabled={disabled}
-        onClick={onQuote}
-      >
+      <ToolbarButton label="Quote" active={active.quote} disabled={disabled} onClick={onQuote}>
         <QuoteIcon />
       </ToolbarButton>
       <Separator />
-      <ToolbarButton
-        label="Clear formatting"
-        disabled={disabled}
-        onClick={onClear}
-      >
+      <ToolbarButton label="Clear formatting" disabled={disabled} onClick={onClear}>
         <ClearIcon />
       </ToolbarButton>
     </div>
@@ -282,11 +269,7 @@ function ToolbarButton(props: ToolbarButtonProps) {
   return (
     <button
       type="button"
-      className={
-        active === true
-          ? `${styles['btn']} ${styles['btnActive']}`
-          : styles['btn']
-      }
+      className={active === true ? `${styles['btn']} ${styles['btnActive']}` : styles['btn']}
       aria-label={label}
       aria-pressed={active === true}
       title={title}

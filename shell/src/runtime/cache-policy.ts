@@ -74,9 +74,7 @@ export function cacheInvalidationsFor(
     case 'mail.restore-mailboxes':
       return ['threads', 'searchResults', 'mailboxes'];
     case 'mail.modify':
-      return patchTouchesMailbox(input)
-        ? ['threads', 'searchResults', 'mailboxes']
-        : [];
+      return patchTouchesMailbox(input) ? ['threads', 'searchResults', 'mailboxes'] : [];
     case 'label.apply':
     case 'label.delete':
       return ['threads', 'searchResults'];
@@ -93,8 +91,6 @@ function patchTouchesMailbox(input: unknown): boolean {
   if (typeof patch !== 'object' || patch === null) return false;
   const mailboxIds = (patch as { mailboxIds?: unknown }).mailboxIds;
   return (
-    typeof mailboxIds === 'object' &&
-    mailboxIds !== null &&
-    Object.keys(mailboxIds).length > 0
+    typeof mailboxIds === 'object' && mailboxIds !== null && Object.keys(mailboxIds).length > 0
   );
 }

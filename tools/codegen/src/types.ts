@@ -148,8 +148,8 @@ export function errorEnvelopeJsonSchema(): Record<string, unknown> {
   return {
     title: 'IarsmaError',
     description:
-      "Workspace-wide application-level error envelope. Every consumer " +
-      "(React hooks, MCP agents, native-app embedders) sees errors in this " +
+      'Workspace-wide application-level error envelope. Every consumer ' +
+      '(React hooks, MCP agents, native-app embedders) sees errors in this ' +
       "shape. Per-tool error codes are declared on the capability contract's " +
       'error variants; this envelope is the transport.',
     type: 'object',
@@ -157,7 +157,7 @@ export function errorEnvelopeJsonSchema(): Record<string, unknown> {
       code: {
         type: 'string',
         description:
-          "Stable, machine-readable error code. Dotted-path scoped to the " +
+          'Stable, machine-readable error code. Dotted-path scoped to the ' +
           "originating capability where applicable (e.g. 'mail.send.recipient_invalid').",
       },
       message: {
@@ -166,7 +166,7 @@ export function errorEnvelopeJsonSchema(): Record<string, unknown> {
       },
       details: {
         description:
-          "Optional structured details. Per-tool shape declared in the " +
+          'Optional structured details. Per-tool shape declared in the ' +
           "capability contract's error variant payload.",
       },
     },

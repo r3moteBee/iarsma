@@ -148,11 +148,7 @@ export interface Invoker {
    * Call a capability by name. Returns the parsed output (or a dry-run
    * preview if `options.dryRun` is true). Throws ToolError on failure.
    */
-  invoke<I, O>(
-    name: string,
-    input: I,
-    options?: InvocationOptions,
-  ): Promise<O | DryRunPreview<O>>;
+  invoke<I, O>(name: string, input: I, options?: InvocationOptions): Promise<O | DryRunPreview<O>>;
   /**
    * Upload a binary blob (attachment, inline image) to the JMAP
    * server's blob endpoint. Separate from `invoke` because the JSON
@@ -187,9 +183,7 @@ const InvokerContext = createContext<Invoker | null>(null);
 export function useInvoker(): Invoker {
   const invoker = useContext(InvokerContext);
   if (invoker === null) {
-    throw new Error(
-      'No invoker found. Did you wrap your app in <IarsmaProvider invoker={...}>?',
-    );
+    throw new Error('No invoker found. Did you wrap your app in <IarsmaProvider invoker={...}>?');
   }
   return invoker;
 }
@@ -333,9 +327,7 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
             ...opts,
             session,
             query: params.query,
-            ...(params.inMailboxId !== undefined
-              ? { inMailboxId: params.inMailboxId }
-              : {}),
+            ...(params.inMailboxId !== undefined ? { inMailboxId: params.inMailboxId } : {}),
             ...(params.position !== undefined ? { position: params.position } : {}),
             ...(params.limit !== undefined ? { limit: params.limit } : {}),
           });
@@ -633,7 +625,10 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
             params.location !== undefined ||
             params.participants !== undefined;
           if (!hasMutable) {
-            throw makeToolError('nothing_to_update', 'event.update requires at least one field to change.');
+            throw makeToolError(
+              'nothing_to_update',
+              'event.update requires at least one field to change.',
+            );
           }
           if (_options.dryRun === true) {
             return {
@@ -672,10 +667,14 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
           if (_options.dryRun === true) {
             return {
               name: params.name,
-              ...(params.addressBookId !== undefined ? { addressBookId: params.addressBookId } : {}),
+              ...(params.addressBookId !== undefined
+                ? { addressBookId: params.addressBookId }
+                : {}),
               ...(params.emails !== undefined ? { emails: params.emails } : {}),
               ...(params.phones !== undefined ? { phones: params.phones } : {}),
-              ...(params.organizations !== undefined ? { organizations: params.organizations } : {}),
+              ...(params.organizations !== undefined
+                ? { organizations: params.organizations }
+                : {}),
             } as unknown as O | DryRunPreview<O>;
           }
           const session = await getSession();
@@ -731,7 +730,9 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
           const params = _input as unknown as MailboxDeleteInput;
           if (_options.dryRun === true) {
             const session = await getSession();
-            return (await makeMailboxDeletePreview({ ...opts, session, params })) as unknown as O | DryRunPreview<O>;
+            return (await makeMailboxDeletePreview({ ...opts, session, params })) as unknown as
+              | O
+              | DryRunPreview<O>;
           }
           const session = await getSession();
           return (await fetchMailboxDeleteCommit({ ...opts, session, params })) as unknown as O;
@@ -754,7 +755,9 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
           const params = _input as unknown as { key: string };
           const session = await getSession();
           if (_options.dryRun === true) {
-            return (await labelDeletePreview({ ...opts, session }, params)) as unknown as O | DryRunPreview<O>;
+            return (await labelDeletePreview({ ...opts, session }, params)) as unknown as
+              | O
+              | DryRunPreview<O>;
           }
           return (await labelDeleteCommit({ ...opts, session }, params)) as unknown as O;
         }
@@ -762,14 +765,21 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
           const params = _input as unknown as LabelApplyParams;
           const session = await getSession();
           if (_options.dryRun === true) {
-            return (await labelApplyPreview({ ...opts, session }, params)) as unknown as O | DryRunPreview<O>;
+            return (await labelApplyPreview({ ...opts, session }, params)) as unknown as
+              | O
+              | DryRunPreview<O>;
           }
           return (await labelApplyCommit({ ...opts, session }, params)) as unknown as O;
         }
         case 'calendar.create': {
           const p = _input as unknown as { name: string; color?: string };
           const session = await getSession();
-          return (await fetchCalendarCreateCommit({ ...opts, session, name: p.name, ...(p.color !== undefined ? { color: p.color } : {}) })) as unknown as O;
+          return (await fetchCalendarCreateCommit({
+            ...opts,
+            session,
+            name: p.name,
+            ...(p.color !== undefined ? { color: p.color } : {}),
+          })) as unknown as O;
         }
         case 'calendar.update': {
           const p = _input as unknown as { calendarId: string; name?: string; color?: string };
@@ -781,7 +791,13 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
           if (updateTarget === undefined) {
             throw makeToolError('calendar_not_found', 'Calendar not found.');
           }
-          return (await fetchCalendarUpdateCommit({ ...opts, session, calendarId: p.calendarId, ...(p.name !== undefined ? { name: p.name } : {}), ...(p.color !== undefined ? { color: p.color } : {}) })) as unknown as O;
+          return (await fetchCalendarUpdateCommit({
+            ...opts,
+            session,
+            calendarId: p.calendarId,
+            ...(p.name !== undefined ? { name: p.name } : {}),
+            ...(p.color !== undefined ? { color: p.color } : {}),
+          })) as unknown as O;
         }
         case 'calendar.delete': {
           const p = _input as unknown as { calendarId: string; removeEvents?: boolean };
@@ -802,13 +818,15 @@ export function jmapInvoker(opts: JmapInvokerOptions): Invoker {
           if (target === undefined) {
             return { deleted: true } as unknown as O;
           }
-          return (await fetchCalendarDeleteCommit({ ...opts, session, calendarId: p.calendarId, removeEvents: p.removeEvents === true })) as unknown as O;
+          return (await fetchCalendarDeleteCommit({
+            ...opts,
+            session,
+            calendarId: p.calendarId,
+            removeEvents: p.removeEvents === true,
+          })) as unknown as O;
         }
         default:
-          throw makeToolError(
-            'tool_not_found',
-            `jmapInvoker has no handler for '${name}'.`,
-          );
+          throw makeToolError('tool_not_found', `jmapInvoker has no handler for '${name}'.`);
       }
     },
     async uploadAttachment(blob, uploadOpts = {}) {
@@ -1062,7 +1080,10 @@ function previewSnippet(text: string | undefined, html: string | undefined): str
     // Strip tags + collapse whitespace. This is a confirmation snippet,
     // not a rendering surface — the html that ships down the wire is
     // already sanitized by the composer pipeline.
-    const stripped = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    const stripped = html
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     return stripped.slice(0, 200);
   }
   return '';

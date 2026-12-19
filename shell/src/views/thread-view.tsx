@@ -35,14 +35,7 @@
  */
 
 import { useAtomValue, useSetAtom } from 'jotai';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { tokensAtom } from '../auth-state.js';
 import { Button } from '../components/button.js';
 import { EmptyState } from '../components/empty-state.js';
@@ -61,12 +54,7 @@ import { pushGenerationAtom } from '../runtime/push-subscription.js';
 import { useInvoker } from '../runtime/invoker.js';
 import { sanitizeHtml } from '../runtime/sanitizer.js';
 import type { EmailFull } from '../runtime/jmap-client.js';
-import {
-  classifySender,
-  colorFor,
-  initialsFor,
-  type SenderKind,
-} from '../runtime/sender-color.js';
+import { classifySender, colorFor, initialsFor, type SenderKind } from '../runtime/sender-color.js';
 import { buildReplyPrefill, type ReplyMode } from './reply-prefill.js';
 import styles from './thread-view.module.css';
 
@@ -96,7 +84,13 @@ export function ThreadView({ labels = [] }: { readonly labels?: readonly LabelDe
   return <ThreadViewWithThread threadId={threadId} labels={labels} />;
 }
 
-function ThreadViewWithThread({ threadId, labels }: { readonly threadId: string; readonly labels: readonly LabelDef[] }) {
+function ThreadViewWithThread({
+  threadId,
+  labels,
+}: {
+  readonly threadId: string;
+  readonly labels: readonly LabelDef[];
+}) {
   const { data, error, isLoading, refetch } = useThreadGet({ threadId });
 
   if (isLoading) {
@@ -233,9 +227,7 @@ function ThreadViewLoaded({
   // Latest message is auto-expanded; older messages start collapsed.
   // Selection is keyed by index — emails are immutable per render so
   // index is stable across the lifetime of this view.
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(
-    () => new Set([emails.length - 1]),
-  );
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set([emails.length - 1]));
   const [focusedIndex, setFocusedIndex] = useState(emails.length - 1);
   const messageRefs = useRef<Array<HTMLElement | null>>([]);
 
@@ -418,9 +410,7 @@ function ThreadViewLoaded({
               label={`Move ${subject} to…`}
               items={moveTargetsForView.map((m) => ({
                 key: m.id,
-                label: m.role !== undefined
-                  ? (ROLE_LABEL[m.role] ?? m.name)
-                  : m.name,
+                label: m.role !== undefined ? (ROLE_LABEL[m.role] ?? m.name) : m.name,
                 onSelect: () => handleMoveThread(m.id),
               }))}
               align="end"
@@ -433,12 +423,15 @@ function ThreadViewLoaded({
             <MenuButton
               label={`Label ${subject}`}
               items={labels.map((lbl) => {
-                const isChecked = latestEmail?.keywords.find((k) => k.name === lbl.key)?.value === true;
+                const isChecked =
+                  latestEmail?.keywords.find((k) => k.name === lbl.key)?.value === true;
                 return {
                   key: lbl.key,
                   label: lbl.name,
                   checked: isChecked,
-                  onSelect: () => { handleLabelToggle(lbl.key, !isChecked); },
+                  onSelect: () => {
+                    handleLabelToggle(lbl.key, !isChecked);
+                  },
                 };
               })}
               align="end"
@@ -481,7 +474,15 @@ function ThreadViewLoaded({
 
 function MarkReadIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
     </svg>
   );
@@ -489,7 +490,15 @@ function MarkReadIcon() {
 
 function MarkUnreadIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <rect x="2" y="4" width="20" height="16" rx="2" />
       <path d="M22 7l-10 7L2 7" />
     </svg>
@@ -522,13 +531,14 @@ function MessageView(props: {
       allowed: sanitizeHtml(email.bodyHtml, true),
     };
   }, [email.bodyHtml, isExpanded]);
-  const sanitized = sanitizedVariants === null
-    ? null
-    : externalContentAllowed
-      ? sanitizedVariants.allowed
-      : sanitizedVariants.blocked;
-  const hasExternalContent = sanitizedVariants !== null
-    && sanitizedVariants.blocked !== sanitizedVariants.allowed;
+  const sanitized =
+    sanitizedVariants === null
+      ? null
+      : externalContentAllowed
+        ? sanitizedVariants.allowed
+        : sanitizedVariants.blocked;
+  const hasExternalContent =
+    sanitizedVariants !== null && sanitizedVariants.blocked !== sanitizedVariants.allowed;
 
   const fromAddress = email.from?.[0];
   const senderName = fromAddress?.name ?? fromAddress?.email ?? '(no sender)';
@@ -540,9 +550,8 @@ function MessageView(props: {
   // detection isn't wired here yet (Phase 4 reserved for the
   // provenance layer); humans + system are classified by the
   // address/display-name heuristic.
-  const kind: SenderKind = senderEmail !== ''
-    ? classifySender(senderEmail, fromAddress?.name)
-    : 'human';
+  const kind: SenderKind =
+    senderEmail !== '' ? classifySender(senderEmail, fromAddress?.name) : 'human';
   const initials = initialsFor(fromAddress?.name, senderEmail);
   const avatarColor = colorFor(senderEmail || senderName, kind);
 
@@ -636,9 +645,7 @@ function Attachments({ email }: { readonly email: EmailFull }) {
   // Inline (cid:-referenced) attachments are typically rendered inside
   // the body itself; we only chrome-list "real" downloadable
   // attachments. When disposition is unknown, default to listing.
-  const visible = email.attachments.filter(
-    (a) => a.disposition !== 'inline',
-  );
+  const visible = email.attachments.filter((a) => a.disposition !== 'inline');
   if (visible.length === 0) return null;
   return (
     <section aria-label="Attachments" className={styles['attach']}>
@@ -682,7 +689,10 @@ function formatBytes(n: number): string {
  */
 function ThreadLoadingSkeleton() {
   return (
-    <div aria-hidden="true" style={{ padding: '1em', display: 'flex', flexDirection: 'column', gap: '1em' }}>
+    <div
+      aria-hidden="true"
+      style={{ padding: '1em', display: 'flex', flexDirection: 'column', gap: '1em' }}
+    >
       <Skeleton width="70%" height="22px" />
       {Array.from({ length: 2 }).map((_, i) => (
         <div
@@ -705,4 +715,3 @@ function ThreadLoadingSkeleton() {
     </div>
   );
 }
-

@@ -43,7 +43,14 @@ import { BulkActionBar } from '../components/bulk-action-bar.js';
 import { Button } from '../components/button.js';
 import { Dialog } from '../components/dialog.js';
 import { EmptyState } from '../components/empty-state.js';
-import { FlagIcon, LabelTagIcon, MarkReadIcon, MarkUnreadIcon, MoveToFolderIcon, TrashIcon } from '../components/icons.js';
+import {
+  FlagIcon,
+  LabelTagIcon,
+  MarkReadIcon,
+  MarkUnreadIcon,
+  MoveToFolderIcon,
+  TrashIcon,
+} from '../components/icons.js';
 import { LabelChip } from '../components/label-chip.js';
 import { MenuButton } from '../components/menu-button.js';
 import { Notice } from '../components/notice.js';
@@ -100,10 +107,7 @@ type MailboxLike = {
   readonly unreadEmails?: number;
 };
 
-function getMailboxLabel(
-  mailbox: MailboxLike | undefined,
-  fallback: string,
-): string {
+function getMailboxLabel(mailbox: MailboxLike | undefined, fallback: string): string {
   if (mailbox === undefined) return fallback;
   if (mailbox.role !== undefined && ROLE_LABEL[mailbox.role] !== undefined) {
     return ROLE_LABEL[mailbox.role]!;
@@ -141,7 +145,15 @@ const ROW_HEIGHT_PX = 72;
  *  identity on every render (PR 53 / CoWork #15). */
 const EMPTY_TOKENS: readonly string[] = [];
 
-export function ThreadList({ labels = [], labelFilterKey = null, selectedLabelName }: { readonly labels?: readonly LabelDef[]; readonly labelFilterKey?: string | null; readonly selectedLabelName?: string }) {
+export function ThreadList({
+  labels = [],
+  labelFilterKey = null,
+  selectedLabelName,
+}: {
+  readonly labels?: readonly LabelDef[];
+  readonly labelFilterKey?: string | null;
+  readonly selectedLabelName?: string;
+}) {
   const mailboxId = useAtomValue(selectedMailboxIdAtom);
   const searchQuery = useAtomValue(searchQueryAtom);
   // Search mode wins over mailbox selection — when the user types in
@@ -152,7 +164,13 @@ export function ThreadList({ labels = [], labelFilterKey = null, selectedLabelNa
   }
   // Label filter mode — show threads matching the selected label keyword.
   if (labelFilterKey !== null) {
-    return <ThreadListWithLabel hasKeyword={labelFilterKey} {...(selectedLabelName !== undefined ? { labelName: selectedLabelName } : {})} labels={labels} />;
+    return (
+      <ThreadListWithLabel
+        hasKeyword={labelFilterKey}
+        {...(selectedLabelName !== undefined ? { labelName: selectedLabelName } : {})}
+        labels={labels}
+      />
+    );
   }
   if (mailboxId === null) {
     // After the auto-select effect in App.tsx, this state should be rare
@@ -170,7 +188,15 @@ export function ThreadList({ labels = [], labelFilterKey = null, selectedLabelNa
   return <ThreadListWithMailbox mailboxId={mailboxId} labels={labels} />;
 }
 
-function ThreadListWithLabel({ hasKeyword, labelName, labels }: { readonly hasKeyword: string; readonly labelName?: string; readonly labels: readonly LabelDef[] }) {
+function ThreadListWithLabel({
+  hasKeyword,
+  labelName,
+  labels,
+}: {
+  readonly hasKeyword: string;
+  readonly labelName?: string;
+  readonly labels: readonly LabelDef[];
+}) {
   const { data, error, isLoading, refetch } = useThreadList({ hasKeyword });
   const setSelectedThreadId = useSetAtom(selectedThreadIdAtom);
   const setSelectedThreadIds = useSetAtom(selectedThreadIdsAtom);
@@ -203,20 +229,18 @@ function ThreadListWithLabel({ hasKeyword, labelName, labels }: { readonly hasKe
   );
 }
 
-function ThreadListSearchMode({ query, labels }: { readonly query: string; readonly labels: readonly LabelDef[] }) {
+function ThreadListSearchMode({
+  query,
+  labels,
+}: {
+  readonly query: string;
+  readonly labels: readonly LabelDef[];
+}) {
   // PR 53 / CoWork #15 — accumulate pages, drive infinite scroll from
   // the body's scroll handler, and pass the tokenized query down so
   // rows can highlight matches in the subject + preview snippet.
-  const {
-    threads,
-    total,
-    isLoading,
-    isLoadingMore,
-    error,
-    hasMore,
-    loadMore,
-    refetch,
-  } = useThreadSearchPaginated({ query });
+  const { threads, total, isLoading, isLoadingMore, error, hasMore, loadMore, refetch } =
+    useThreadSearchPaginated({ query });
 
   // Clear multi-select state when the search query changes so stale
   // selections don't carry over between different search contexts.
@@ -234,8 +258,7 @@ function ThreadListSearchMode({ query, labels }: { readonly query: string; reado
     ...(total !== undefined ? { total } : {}),
   };
   const tokens = useMemo(() => tokenize(query), [query]);
-  const countText =
-    total !== undefined ? `${threads.length} of ${total} for "${query}"` : null;
+  const countText = total !== undefined ? `${threads.length} of ${total} for "${query}"` : null;
   return (
     <ThreadListBody
       data={data}
@@ -257,7 +280,13 @@ function ThreadListSearchMode({ query, labels }: { readonly query: string; reado
   );
 }
 
-function ThreadListWithMailbox({ mailboxId, labels }: { readonly mailboxId: string; readonly labels: readonly LabelDef[] }) {
+function ThreadListWithMailbox({
+  mailboxId,
+  labels,
+}: {
+  readonly mailboxId: string;
+  readonly labels: readonly LabelDef[];
+}) {
   const { data, error, isLoading, refetch } = useThreadList({ mailboxId });
   const setSelectedThreadId = useSetAtom(selectedThreadIdAtom);
   const setSelectedThreadIds = useSetAtom(selectedThreadIdsAtom);
@@ -310,9 +339,7 @@ function ThreadListWithMailbox({ mailboxId, labels }: { readonly mailboxId: stri
       isLoading={isLoading}
       isDrafts={isDrafts}
       isTrash={isTrash}
-      emptyMessage={
-        isTrash ? 'Trash is empty.' : 'No threads in this mailbox.'
-      }
+      emptyMessage={isTrash ? 'Trash is empty.' : 'No threads in this mailbox.'}
       mailboxId={mailboxId}
       title={title}
       countText={countText}
@@ -352,8 +379,18 @@ function ThreadListBody(props: {
   /** Task 8 — label registry for resolving label chips on rows. */
   readonly labels?: readonly LabelDef[];
 }) {
-  const { data, error, isLoading, isDrafts, isTrash, emptyMessage, mailboxId, title, countText, onRefresh } =
-    props;
+  const {
+    data,
+    error,
+    isLoading,
+    isDrafts,
+    isTrash,
+    emptyMessage,
+    mailboxId,
+    title,
+    countText,
+    onRefresh,
+  } = props;
   const tokens = props.tokens;
   const isLoadingMore = props.isLoadingMore === true;
   const hasMore = props.hasMore === true;
@@ -462,9 +499,7 @@ function ThreadListBody(props: {
         // PR 4.5: focus target moved from the row <li> to the primary
         // <button> inside it. The li wrapper carries the data-attr;
         // its first <button> child is the row's clickable surface.
-        const li = scrollRef.current?.querySelector<HTMLLIElement>(
-          `[data-thread-index="${next}"]`,
-        );
+        const li = scrollRef.current?.querySelector<HTMLLIElement>(`[data-thread-index="${next}"]`);
         const btn = li?.querySelector<HTMLButtonElement>('button');
         btn?.focus();
       });
@@ -486,16 +521,13 @@ function ThreadListBody(props: {
       // composer modal is the user's view of this draft.
       void (async () => {
         try {
-          const result = (await invoker.invoke<{ threadId: string }, ThreadGet>(
-            'thread.get',
-            { threadId: thread.id },
-          )) as ThreadGet;
+          const result = (await invoker.invoke<{ threadId: string }, ThreadGet>('thread.get', {
+            threadId: thread.id,
+          })) as ThreadGet;
           // A draft thread typically has a single email — take the
           // latest one (chronological order is preserved by the
           // parser).
-          const draftEmail = result.emails[result.emails.length - 1] as
-            | EmailFull
-            | undefined;
+          const draftEmail = result.emails[result.emails.length - 1] as EmailFull | undefined;
           if (draftEmail === undefined) return;
           setComposeState({
             kind: 'open',
@@ -529,7 +561,10 @@ function ThreadListBody(props: {
   );
 
   const handleRowActivate = useCallback(
-    (index: number, ev: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; preventDefault: () => void }) => {
+    (
+      index: number,
+      ev: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; preventDefault: () => void },
+    ) => {
       const thread = threads[index];
       if (thread === undefined) return;
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey) {
@@ -708,25 +743,43 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [resolveSelectedEmailIds, refetch, bumpPushGeneration, setSelectedThreadIds, setSelectionAnchor],
+    [
+      resolveSelectedEmailIds,
+      refetch,
+      bumpPushGeneration,
+      setSelectedThreadIds,
+      setSelectionAnchor,
+    ],
   );
 
   const handleBulkMarkRead = useCallback(
-    () => runBulk((emailIds) => invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $seen: true } } })),
+    () =>
+      runBulk((emailIds) =>
+        invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $seen: true } } }),
+      ),
     [runBulk, invoker],
   );
   // { $seen: null } intentionally mirrors toggleKeyword's `set ? true : null`
   // convention — null means "remove the keyword" in the JMAP patch dialect.
   const handleBulkMarkUnread = useCallback(
-    () => runBulk((emailIds) => invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $seen: null } } })),
+    () =>
+      runBulk((emailIds) =>
+        invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $seen: null } } }),
+      ),
     [runBulk, invoker],
   );
   const handleBulkFlag = useCallback(
-    () => runBulk((emailIds) => invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $flagged: true } } })),
+    () =>
+      runBulk((emailIds) =>
+        invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $flagged: true } } }),
+      ),
     [runBulk, invoker],
   );
   const handleBulkUnflag = useCallback(
-    () => runBulk((emailIds) => invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $flagged: null } } })),
+    () =>
+      runBulk((emailIds) =>
+        invoker.invoke('mail.modify', { emailIds, patch: { keywords: { $flagged: null } } }),
+      ),
     [runBulk, invoker],
   );
   const handleBulkMove = useCallback(
@@ -743,7 +796,8 @@ function ThreadListBody(props: {
     [runBulk, invoker, mailboxId],
   );
   const handleBulkLabel = useCallback(
-    (labelKey: string) => runBulk((emailIds) => invoker.invoke('label.apply', { emailIds, add: [labelKey] })),
+    (labelKey: string) =>
+      runBulk((emailIds) => invoker.invoke('label.apply', { emailIds, add: [labelKey] })),
     [runBulk, invoker],
   );
   const handleBulkDelete = useCallback(
@@ -765,12 +819,9 @@ function ThreadListBody(props: {
   const [purgeConfirmEmailId, setPurgeConfirmEmailId] = useState<string | null>(null);
   const [purgingRow, setPurgingRow] = useState(false);
 
-  const handlePurgeRow = useCallback(
-    (emailId: string): void => {
-      setPurgeConfirmEmailId(emailId);
-    },
-    [],
-  );
+  const handlePurgeRow = useCallback((emailId: string): void => {
+    setPurgeConfirmEmailId(emailId);
+  }, []);
 
   const confirmPurgeRow = useCallback(async (): Promise<void> => {
     if (purgeConfirmEmailId === null) return;
@@ -846,7 +897,7 @@ function ThreadListBody(props: {
           }
           break;
         case 'Escape': // clear an active selection (only when non-empty,
-                       // so the global overlay-close handler still works)
+          // so the global overlay-close handler still works)
           if (selectedThreadIds.size === 0) break;
           event.preventDefault();
           setSelectedThreadIds(clearSelection());
@@ -881,10 +932,9 @@ function ThreadListBody(props: {
     setEmptyError(null);
     setEmptying(true);
     try {
-      const listResult = await invoker.invoke<unknown, { emailIds: string[] }>(
-        'mail.list-ids',
-        { mailboxId },
-      );
+      const listResult = await invoker.invoke<unknown, { emailIds: string[] }>('mail.list-ids', {
+        mailboxId,
+      });
       const ids = (listResult as { emailIds: string[] }).emailIds ?? [];
       if (ids.length === 0) {
         setEmptyConfirmOpen(false);
@@ -925,7 +975,7 @@ function ThreadListBody(props: {
         {selectionActive ? (
           <BulkActionBar
             count={selectedThreadIds.size}
-            moveTargets={(moveTargets).map((m) => ({ id: m.id, label: getMailboxLabel(m, m.id) }))}
+            moveTargets={moveTargets.map((m) => ({ id: m.id, label: getMailboxLabel(m, m.id) }))}
             labels={labels.map((l) => ({ key: l.key, name: l.name }))}
             onMarkRead={handleBulkMarkRead}
             onMarkUnread={handleBulkMarkUnread}
@@ -999,8 +1049,7 @@ function ThreadListBody(props: {
           // the end of the list. The hook ignores calls while
           // already loading or when no more pages exist.
           if (onLoadMore !== undefined && hasMore && !isLoadingMore) {
-            const distanceFromBottom =
-              el.scrollHeight - (el.scrollTop + el.clientHeight);
+            const distanceFromBottom = el.scrollHeight - (el.scrollTop + el.clientHeight);
             if (distanceFromBottom < 600) onLoadMore();
           }
           // PR 51 — throttle via the browser's natural scroll event
@@ -1057,11 +1106,7 @@ function ThreadListBody(props: {
           })}
         </ul>
         {isLoadingMore ? (
-          <div
-            className={styles['loadingMore']}
-            role="status"
-            aria-live="polite"
-          >
+          <div className={styles['loadingMore']} role="status" aria-live="polite">
             Loading more results…
           </div>
         ) : null}
@@ -1112,19 +1157,14 @@ function ThreadListBody(props: {
           </>
         }
       >
-        <p>
-          Every message in the Trash will be permanently deleted.
-          This can't be undone.
-        </p>
+        <p>Every message in the Trash will be permanently deleted. This can't be undone.</p>
         {(data?.total ?? 0) > 500 ? (
           <p>
-            Trash holds {data?.total} messages; this clears the first
-            500. Click Empty trash again to continue.
+            Trash holds {data?.total} messages; this clears the first 500. Click Empty trash again
+            to continue.
           </p>
         ) : null}
-        {emptyError !== null ? (
-          <Notice variant="error">{emptyError}</Notice>
-        ) : null}
+        {emptyError !== null ? <Notice variant="error">{emptyError}</Notice> : null}
       </Dialog>
       {/* PR 31 — per-row Delete forever confirm. Only triggered
        *  from rows inside the Trash mailbox; outside Trash the
@@ -1158,10 +1198,7 @@ function ThreadListBody(props: {
           </>
         }
       >
-        <p>
-          This message will be permanently deleted. This can't be
-          undone.
-        </p>
+        <p>This message will be permanently deleted. This can't be undone.</p>
       </Dialog>
     </section>
   );
@@ -1182,7 +1219,11 @@ type ThreadRowProps = {
   /** Task 4 — whether ANY row is selected (drives checkbox visibility). */
   readonly selectionActive: boolean;
   /** Task 4 — toggle this row in/out of the multi-select set. */
-  readonly onToggleSelect: (threadId: string, index: number, mods: { shift: boolean; meta: boolean }) => void;
+  readonly onToggleSelect: (
+    threadId: string,
+    index: number,
+    mods: { shift: boolean; meta: boolean },
+  ) => void;
   /** Per-row Flag toggle. `current` is the row's pre-click value so
    *  the caller can compute the patch direction without re-reading
    *  state. */
@@ -1248,19 +1289,14 @@ const ThreadRow = forwardRef<HTMLLIElement, ThreadRowProps>(function ThreadRow(p
   // Phase 4 ships human/system classification only; agent senders need
   // an explicit signal from the provenance layer (deferred — see
   // runtime/sender-color.ts).
-  const kind: SenderKind = senderEmail !== ''
-    ? classifySender(senderEmail, from?.name)
-    : 'human';
+  const kind: SenderKind = senderEmail !== '' ? classifySender(senderEmail, from?.name) : 'human';
   const initials = initialsFor(from?.name, senderEmail);
   const avatarColor = colorFor(senderEmail || senderName, kind);
   const subject = e.subject ?? '(no subject)';
   const date = formatDate(e.receivedAt);
   // Task 8 — resolve label chips for this row.
   // useMemo is acceptable here; hooks must not be called conditionally.
-  const rowLabels = useMemo(
-    () => resolveLabels(e.keywords, labels ?? []),
-    [e.keywords, labels],
-  );
+  const rowLabels = useMemo(() => resolveLabels(e.keywords, labels ?? []), [e.keywords, labels]);
 
   const liClassName = [
     styles['rowLi'],
@@ -1342,11 +1378,7 @@ const ThreadRow = forwardRef<HTMLLIElement, ThreadRowProps>(function ThreadRow(p
         <span className={styles['main']}>
           <span className={styles['sender']}>{senderName}</span>
           <span className={styles['subject']}>
-            {isSearchMode ? (
-              <Highlight text={subject} tokens={highlightTokens} />
-            ) : (
-              subject
-            )}
+            {isSearchMode ? <Highlight text={subject} tokens={highlightTokens} /> : subject}
           </span>
           {e.preview !== undefined && e.preview.length > 0 ? (
             <span
@@ -1432,7 +1464,9 @@ const ThreadRow = forwardRef<HTMLLIElement, ThreadRowProps>(function ThreadRow(p
                 key: lbl.key,
                 label: lbl.name,
                 checked: isChecked,
-                onSelect: () => { onLabelToggle(e.id, lbl.key, !isChecked); },
+                onSelect: () => {
+                  onLabelToggle(e.id, lbl.key, !isChecked);
+                },
               };
             })}
           >
@@ -1472,11 +1506,7 @@ const ThreadRow = forwardRef<HTMLLIElement, ThreadRowProps>(function ThreadRow(p
             ev.stopPropagation();
             onDelete(e.id);
           }}
-          aria-label={
-            deleteMode === 'purge'
-              ? `Delete forever: ${subject}`
-              : `Delete: ${subject}`
-          }
+          aria-label={deleteMode === 'purge' ? `Delete forever: ${subject}` : `Delete: ${subject}`}
           title={deleteMode === 'purge' ? 'Delete forever' : 'Delete'}
         >
           <TrashIcon />
@@ -1490,7 +1520,15 @@ const ThreadRow = forwardRef<HTMLLIElement, ThreadRowProps>(function ThreadRow(p
 
 function RefreshIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <polyline points="23 4 23 10 17 10" />
       <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
     </svg>
@@ -1499,16 +1537,22 @@ function RefreshIcon() {
 
 function InboxIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M22 12h-6l-2 3h-4l-2-3H2" />
       <path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z" />
     </svg>
   );
 }
 
-function formatSender(
-  from: ReadonlyArray<{ name?: string; email: string }> | undefined,
-): string {
+function formatSender(from: ReadonlyArray<{ name?: string; email: string }> | undefined): string {
   if (from === undefined || from.length === 0) return '(no sender)';
   const first = from[0]!;
   return first.name ?? first.email;

@@ -38,13 +38,7 @@ describe('Sidebar — Outbox nav (PR 27)', () => {
     // Pre-condition: user navigated to outbox while there was a hold,
     // then cancelled it. The nav row must stay so they can navigate
     // back out without it disappearing under their cursor.
-    render(
-      <Sidebar
-        {...BASE_PROPS}
-        activeView="outbox"
-        outboxCount={0}
-      />,
-    );
+    render(<Sidebar {...BASE_PROPS} activeView="outbox" outboxCount={0} />);
     expect(screen.getByTestId('nav-outbox')).toBeInTheDocument();
   });
 });

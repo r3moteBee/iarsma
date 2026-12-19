@@ -51,11 +51,7 @@ export type EnqueueExtras = {
 
 export interface SendBuffer {
   /** Schedule `params` to fire in `delayMs`. Returns a holdId. */
-  enqueue(
-    params: MailSendInput,
-    delayMs: number,
-    extras?: EnqueueExtras,
-  ): string;
+  enqueue(params: MailSendInput, delayMs: number, extras?: EnqueueExtras): string;
   /** Cancel a hold by id. Idempotent / no-op on unknown ids. */
   cancel(holdId: string): void;
   /** Snapshot of active holds with remainingMs computed at call time. */

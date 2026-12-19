@@ -24,10 +24,7 @@ import {
 
 type FetchSpy = ReturnType<typeof makeFetchSpy>;
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
@@ -50,11 +47,7 @@ const BLOB_UPLOAD_RESPONSE = JSON.stringify({
 // §2 — FileNode/set create response
 const FILENODE_SET_CREATE_RESPONSE = JSON.stringify({
   methodResponses: [
-    [
-      'FileNode/set',
-      { accountId: 'b', newState: 'sam', created: { n1: { id: 'b' } } },
-      'c1',
-    ],
+    ['FileNode/set', { accountId: 'b', newState: 'sam', created: { n1: { id: 'b' } } }, 'c1'],
   ],
 });
 
@@ -86,23 +79,13 @@ const FILENODE_GET_RESPONSE = JSON.stringify({
 // §5 — FileNode/set update response
 const FILENODE_SET_UPDATE_RESPONSE = JSON.stringify({
   methodResponses: [
-    [
-      'FileNode/set',
-      { accountId: 'b', newState: 'saq', updated: { b: null } },
-      'c1',
-    ],
+    ['FileNode/set', { accountId: 'b', newState: 'saq', updated: { b: null } }, 'c1'],
   ],
 });
 
 // §6 — FileNode/set destroy response
 const FILENODE_SET_DESTROY_RESPONSE = JSON.stringify({
-  methodResponses: [
-    [
-      'FileNode/set',
-      { accountId: 'b', newState: 'say', destroyed: ['b'] },
-      'c1',
-    ],
-  ],
+  methodResponses: [['FileNode/set', { accountId: 'b', newState: 'say', destroyed: ['b'] }, 'c1']],
 });
 
 // §⚠️ — stateMismatch error shape (JMAP standard; defensive fixture)
@@ -149,14 +132,7 @@ describe('buildFileNodeGetRequest', () => {
     const args = parsed.methodCalls[0]![1]!;
     expect(args.accountId).toBe('b');
     expect(args.ids).toBeNull();
-    expect(args.properties).toEqual([
-      'id',
-      'name',
-      'parentId',
-      'blobId',
-      'size',
-      'type',
-    ]);
+    expect(args.properties).toEqual(['id', 'name', 'parentId', 'blobId', 'size', 'type']);
   });
 
   it('uses the provided accountId', () => {
@@ -177,20 +153,14 @@ describe('parseFileNodeList', () => {
     expect(node.id).toBe('b');
     expect(node.name).toBe('.iarsma-labels.json');
     expect(node.parentId).toBeNull();
-    expect(node.blobId).toBe(
-      'ccrqakfj0w3nu1orhjhnduve02iir7zoi3pw2zzhyae1ndet32sw7aimae',
-    );
+    expect(node.blobId).toBe('ccrqakfj0w3nu1orhjhnduve02iir7zoi3pw2zzhyae1ndet32sw7aimae');
     expect(node.size).toBe(25);
   });
 
   it('returns an empty nodes array when list is empty', () => {
     const body = JSON.stringify({
       methodResponses: [
-        [
-          'FileNode/get',
-          { accountId: 'b', state: 'saa', list: [], notFound: [] },
-          'c1',
-        ],
+        ['FileNode/get', { accountId: 'b', state: 'saa', list: [], notFound: [] }, 'c1'],
       ],
     });
     const result = parseFileNodeList(body);
@@ -326,9 +296,7 @@ describe('parseFileNodeSet — stateMismatch', () => {
   it('surfaces stateMismatch in notUpdated so Task 4 can detect it', () => {
     const result = parseFileNodeSet(FILENODE_SET_STATE_MISMATCH_RESPONSE);
     expect(result.notUpdated).toBeDefined();
-    expect(result.notUpdated!['b']).toEqual(
-      expect.objectContaining({ type: 'stateMismatch' }),
-    );
+    expect(result.notUpdated!['b']).toEqual(expect.objectContaining({ type: 'stateMismatch' }));
     // The type must be 'stateMismatch' exactly — not obscured
     expect(result.notUpdated!['b']!.type).toBe('stateMismatch');
   });
@@ -363,9 +331,7 @@ describe('parseFileNodeSet — errors', () => {
 describe('parseBlobUpload', () => {
   it('extracts blobId from upload response fixture §1', () => {
     const result = parseBlobUpload(BLOB_UPLOAD_RESPONSE);
-    expect(result.blobId).toBe(
-      'ecrqakfj0w3nu1orhjhnduve02iir7zoi3pw2zzhyae1ndet32sw7aowutv0cbq',
-    );
+    expect(result.blobId).toBe('ecrqakfj0w3nu1orhjhnduve02iir7zoi3pw2zzhyae1ndet32sw7aowutv0cbq');
   });
 
   it('throws jmap_parse_error on malformed JSON', () => {
@@ -395,9 +361,7 @@ describe('fetchBlobUpload', () => {
       bytes,
       contentType: 'application/json',
     });
-    expect(result.blobId).toBe(
-      'ecrqakfj0w3nu1orhjhnduve02iir7zoi3pw2zzhyae1ndet32sw7aowutv0cbq',
-    );
+    expect(result.blobId).toBe('ecrqakfj0w3nu1orhjhnduve02iir7zoi3pw2zzhyae1ndet32sw7aowutv0cbq');
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     const [url, init] = fetchSpy.mock.calls[0]!;
     expect(url).toBe('https://sw-mail.r3motely.net/jmap/upload/b/');

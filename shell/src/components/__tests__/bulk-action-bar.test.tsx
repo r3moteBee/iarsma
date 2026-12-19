@@ -28,12 +28,23 @@ describe('BulkActionBar — flag', () => {
   it('renders Flag and Unflag and dispatches them', () => {
     const onFlag = vi.fn();
     const onUnflag = vi.fn();
-    render(<BulkActionBar {...{
-      count: 2, moveTargets: [], labels: [],
-      onMarkRead: () => {}, onMarkUnread: () => {}, onMove: () => {},
-      onLabelToggle: () => {}, onDelete: () => {}, onClear: () => {},
-      onFlag, onUnflag,
-    }} />);
+    render(
+      <BulkActionBar
+        {...{
+          count: 2,
+          moveTargets: [],
+          labels: [],
+          onMarkRead: () => {},
+          onMarkUnread: () => {},
+          onMove: () => {},
+          onLabelToggle: () => {},
+          onDelete: () => {},
+          onClear: () => {},
+          onFlag,
+          onUnflag,
+        }}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: /^flag$/i }));
     fireEvent.click(screen.getByRole('button', { name: /^unflag$/i }));
     expect(onFlag).toHaveBeenCalledOnce();

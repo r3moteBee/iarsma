@@ -30,9 +30,7 @@ export type GithubConfigStore = {
 
 const DEFAULT_CONFIG_FILE = './run/github-config.json';
 
-export function loadGithubConfigStore(
-  env: NodeJS.ProcessEnv = process.env,
-): GithubConfigStore {
+export function loadGithubConfigStore(env: NodeJS.ProcessEnv = process.env): GithubConfigStore {
   const filePath = env['IARSMA_GITHUB_CONFIG_FILE'] ?? DEFAULT_CONFIG_FILE;
   let cached: GithubConfig | null = resolve(env, filePath);
   return {
@@ -43,10 +41,7 @@ export function loadGithubConfigStore(
   };
 }
 
-function resolve(
-  env: NodeJS.ProcessEnv,
-  filePath: string,
-): GithubConfig | null {
+function resolve(env: NodeJS.ProcessEnv, filePath: string): GithubConfig | null {
   const fromEnv = fromEnvVars(env);
   if (fromEnv !== null) return fromEnv;
   return fromFile(filePath);
@@ -101,8 +96,6 @@ function fromFile(filePath: string): GithubConfig | null {
     token: o['token'],
     owner: o['owner'],
     repo: o['repo'],
-    ...(typeof o['branch'] === 'string' && o['branch'] !== ''
-      ? { branch: o['branch'] }
-      : {}),
+    ...(typeof o['branch'] === 'string' && o['branch'] !== '' ? { branch: o['branch'] } : {}),
   };
 }

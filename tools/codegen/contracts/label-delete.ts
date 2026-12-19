@@ -27,16 +27,33 @@ export const labelDelete = capability({
   }),
   dryRun: {
     preview: z.object({
-      affectedCount: z.number().int().describe('Messages that would have the label removed before the label is destroyed.'),
+      affectedCount: z
+        .number()
+        .int()
+        .describe('Messages that would have the label removed before the label is destroyed.'),
     }),
   },
   errors: [
     { code: 'label_not_found', description: 'No label exists for the provided key.' },
-    { code: 'label_untag_failed', description: 'Could not remove the label from some messages. Please try again.' },
-    { code: 'label_registry_conflict', description: 'Concurrent modification detected; retry once.' },
+    {
+      code: 'label_untag_failed',
+      description: 'Could not remove the label from some messages. Please try again.',
+    },
+    {
+      code: 'label_registry_conflict',
+      description: 'Concurrent modification detected; retry once.',
+    },
   ],
   examples: [
-    { title: 'Delete a label with no messages', input: { key: 'read_later' }, output: { deleted: true, untagged: 0 } },
-    { title: 'Delete a label with messages', input: { key: 'work' }, output: { deleted: true, untagged: 7 } },
+    {
+      title: 'Delete a label with no messages',
+      input: { key: 'read_later' },
+      output: { deleted: true, untagged: 0 },
+    },
+    {
+      title: 'Delete a label with messages',
+      input: { key: 'work' },
+      output: { deleted: true, untagged: 7 },
+    },
   ],
 });

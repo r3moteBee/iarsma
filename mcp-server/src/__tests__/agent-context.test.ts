@@ -61,9 +61,9 @@ describe('loadAgentContext', () => {
   });
 
   it('throws AgentContextError on a malformed URL', () => {
-    expect(() =>
-      loadAgentContext({ IARSMA_WEBMAIL_MCP_URL: 'not a url' }),
-    ).toThrow(AgentContextError);
+    expect(() => loadAgentContext({ IARSMA_WEBMAIL_MCP_URL: 'not a url' })).toThrow(
+      AgentContextError,
+    );
     expect(() =>
       loadAgentContext({
         IARSMA_WEBMAIL_MCP_URL: 'https://sw-mail.example.net/mcp',
@@ -80,9 +80,7 @@ describe('agentContextCapability', () => {
       webmailMcpUrl: 'https://sw-mail.example.net/mcp',
     });
     expect(Object.keys(cap)).toEqual([AGENT_CONTEXT_URN]);
-    expect(cap[AGENT_CONTEXT_URN]?.webmailMcpUrl).toBe(
-      'https://sw-mail.example.net/mcp',
-    );
+    expect(cap[AGENT_CONTEXT_URN]?.webmailMcpUrl).toBe('https://sw-mail.example.net/mcp');
     expect(cap[AGENT_CONTEXT_URN]?.version).toBe(1);
   });
 
@@ -101,8 +99,7 @@ describe('agentContextCapability', () => {
 describe('createIarsmaMcpServer URN advertisement', () => {
   it('does not advertise the URN when agentContext is omitted', () => {
     const server = createIarsmaMcpServer({ tools: new Map() });
-    const caps = (server as unknown as { _capabilities: Record<string, unknown> })
-      ._capabilities;
+    const caps = (server as unknown as { _capabilities: Record<string, unknown> })._capabilities;
     expect(caps['tools']).toBeDefined();
     expect(caps[AGENT_CONTEXT_URN]).toBeUndefined();
   });
@@ -114,8 +111,7 @@ describe('createIarsmaMcpServer URN advertisement', () => {
       actionLogUrl: 'https://sw-mail.example.net/log',
     };
     const server = createIarsmaMcpServer({ tools: new Map(), agentContext: ctx });
-    const caps = (server as unknown as { _capabilities: Record<string, unknown> })
-      ._capabilities;
+    const caps = (server as unknown as { _capabilities: Record<string, unknown> })._capabilities;
     expect(caps[AGENT_CONTEXT_URN]).toEqual(ctx);
     expect(caps['tools']).toBeDefined();
   });
@@ -133,8 +129,7 @@ describe('createIarsmaMcpServer URN advertisement', () => {
       tools: new Map(),
       ...(ctx !== null ? { agentContext: ctx } : {}),
     });
-    const caps = (server as unknown as { _capabilities: Record<string, unknown> })
-      ._capabilities;
+    const caps = (server as unknown as { _capabilities: Record<string, unknown> })._capabilities;
     const advertised = caps[AGENT_CONTEXT_URN] as {
       webmailMcpUrl: string;
       memoryBackendUrl?: string;

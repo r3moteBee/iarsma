@@ -24,10 +24,7 @@ import { createMailDraftHandler } from './handlers/mail-draft.js';
 import { createMailModifyHandler } from './handlers/mail-modify.js';
 import { createMailSendHandler } from './handlers/mail-send.js';
 import { createMailboxListHandler } from './handlers/mailbox-list.js';
-import {
-  createSessionGetHandler,
-  loadSessionGetDeps,
-} from './handlers/session-get.js';
+import { createSessionGetHandler, loadSessionGetDeps } from './handlers/session-get.js';
 import { createThreadGetHandler } from './handlers/thread-get.js';
 import { createThreadListHandler } from './handlers/thread-list.js';
 import { createThreadSearchHandler } from './handlers/thread-search.js';
@@ -43,13 +40,7 @@ import { loadTools } from './tool-loader.js';
 async function main(): Promise<void> {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const repoRoot = path.resolve(here, '..', '..');
-  const defaultToolsDir = path.resolve(
-    repoRoot,
-    'tools',
-    'codegen',
-    'dist',
-    'tools',
-  );
+  const defaultToolsDir = path.resolve(repoRoot, 'tools', 'codegen', 'dist', 'tools');
   const toolsDir = process.env['IARSMA_TOOLS_DIR'] ?? defaultToolsDir;
 
   // eslint-disable-next-line no-console
@@ -173,8 +164,7 @@ async function main(): Promise<void> {
     let tokenStoreLabel = '<none — legacy IARSMA_MCP_HTTP_TOKEN only>';
     const adminToken = process.env['IARSMA_INTROSPECTION_ADMIN_TOKEN']?.trim();
     const introspectionIssuer =
-      process.env['IARSMA_INTROSPECTION_ISSUER_URL']?.trim() ??
-      sessionGetDeps?.jmapBaseUrl;
+      process.env['IARSMA_INTROSPECTION_ISSUER_URL']?.trim() ?? sessionGetDeps?.jmapBaseUrl;
     if (adminToken !== undefined && adminToken !== '' && introspectionIssuer !== undefined) {
       tokenStore = stalwartIntrospectionTokenStore({
         issuerUrl: introspectionIssuer,
@@ -204,11 +194,12 @@ async function main(): Promise<void> {
       }
     }
 
-    const makeServer = () => createIarsmaMcpServer({
-      tools,
-      handlers,
-      ...(agentContext !== null ? { agentContext } : {}),
-    });
+    const makeServer = () =>
+      createIarsmaMcpServer({
+        tools,
+        handlers,
+        ...(agentContext !== null ? { agentContext } : {}),
+      });
     const { port } = await startHttpTransport({
       config: {
         ...httpConfig,
@@ -224,15 +215,12 @@ async function main(): Promise<void> {
     );
   } else {
     // eslint-disable-next-line no-console
-    console.error(
-      '[iarsma-mcp] HTTP transport disabled — set IARSMA_MCP_HTTP_PORT to enable.',
-    );
+    console.error('[iarsma-mcp] HTTP transport disabled — set IARSMA_MCP_HTTP_PORT to enable.');
   }
 }
 
 const isMain =
-  process.argv[1] !== undefined &&
-  fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+  process.argv[1] !== undefined && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 
 if (isMain) {
   main().catch((e: unknown) => {
@@ -243,11 +231,7 @@ if (isMain) {
 }
 
 export { createIarsmaMcpServer, AGENT_CONTEXT_URN } from './server.js';
-export {
-  agentContextCapability,
-  loadAgentContext,
-  AgentContextError,
-} from './agent-context.js';
+export { agentContextCapability, loadAgentContext, AgentContextError } from './agent-context.js';
 export type { AgentContextUrn } from './agent-context.js';
 export {
   createSessionGetHandler,
@@ -291,11 +275,7 @@ export {
   loadMailSendDeps,
   MailSendConfigError,
 } from './handlers/mail-send.js';
-export type {
-  MailSendDeps,
-  MailSendInput,
-  MailSendResult,
-} from './handlers/mail-send.js';
+export type { MailSendDeps, MailSendInput, MailSendResult } from './handlers/mail-send.js';
 export {
   createMailModifyHandler,
   loadMailModifyDeps,

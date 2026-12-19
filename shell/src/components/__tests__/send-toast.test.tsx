@@ -37,9 +37,7 @@ describe('SendToast', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(
-      async () => SEND_OK,
-    );
+    fire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(async () => SEND_OK);
     buffer = createSendBuffer({ onFire: fire });
   });
   afterEach(() => vi.useRealTimers());

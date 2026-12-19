@@ -144,9 +144,7 @@ describe('indexedDbCacheStorage — IDB blocked fallback', () => {
     });
     const result = await cache.get('mailboxes', '{}');
     expect(result).toBeNull();
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('blocked'),
-    );
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('blocked'));
     warnSpy.mockRestore();
   });
 

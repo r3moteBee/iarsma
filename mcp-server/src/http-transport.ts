@@ -142,18 +142,14 @@ export type HttpTransportConfig = {
  * requests will authenticate. `IARSMA_MCP_HTTP_CORS_ORIGINS` is an
  * optional comma-separated origin allowlist.
  */
-export function loadHttpTransportConfig(
-  env: NodeJS.ProcessEnv,
-): HttpTransportConfig | null {
+export function loadHttpTransportConfig(env: NodeJS.ProcessEnv): HttpTransportConfig | null {
   const portRaw = env['IARSMA_MCP_HTTP_PORT'];
   if (portRaw === undefined || portRaw === '') {
     return null;
   }
   const port = Number.parseInt(portRaw, 10);
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
-    throw new Error(
-      `IARSMA_MCP_HTTP_PORT must be an integer in [1, 65535] (got ${portRaw}).`,
-    );
+    throw new Error(`IARSMA_MCP_HTTP_PORT must be an integer in [1, 65535] (got ${portRaw}).`);
   }
   const tokenRaw = env['IARSMA_MCP_HTTP_TOKEN'];
   const corsOrigins = (env['IARSMA_MCP_HTTP_CORS_ORIGINS'] ?? '')
@@ -163,8 +159,7 @@ export function loadHttpTransportConfig(
   return {
     port,
     ...(tokenRaw !== undefined && tokenRaw !== '' ? { bearerToken: tokenRaw } : {}),
-    ...(env['IARSMA_MCP_HTTP_HOST'] !== undefined &&
-    env['IARSMA_MCP_HTTP_HOST'] !== ''
+    ...(env['IARSMA_MCP_HTTP_HOST'] !== undefined && env['IARSMA_MCP_HTTP_HOST'] !== ''
       ? { host: env['IARSMA_MCP_HTTP_HOST'] }
       : {}),
     ...(corsOrigins.length > 0 ? { corsOrigins } : {}),
@@ -259,9 +254,7 @@ export async function startHttpTransport(opts: {
   }
 
   async function createSession(ownerId: string): Promise<Session> {
-    const server = opts.createServer !== undefined
-      ? opts.createServer()
-      : opts.mcpServer;
+    const server = opts.createServer !== undefined ? opts.createServer() : opts.mcpServer;
     const transport: StreamableHTTPServerTransport = new StreamableHTTPServerTransport({
       sessionIdGenerator: () => crypto.randomUUID(),
       onsessioninitialized: (id: string) => {
@@ -417,8 +410,7 @@ export async function startHttpTransport(opts: {
     });
   });
   const address = httpServer.address();
-  const boundPort =
-    typeof address === 'object' && address !== null ? address.port : config.port;
+  const boundPort = typeof address === 'object' && address !== null ? address.port : config.port;
 
   return {
     port: boundPort,
@@ -428,7 +420,9 @@ export async function startHttpTransport(opts: {
       for (const session of [...sessions.values()]) closeSession(session);
       sessions.clear();
       return new Promise<void>((resolve, reject) => {
-        httpServer.close((err: unknown) => (err !== undefined && err !== null ? reject(err) : resolve()));
+        httpServer.close((err: unknown) =>
+          err !== undefined && err !== null ? reject(err) : resolve(),
+        );
         // Open SSE streams would otherwise hold `close` open forever.
         httpServer.closeAllConnections();
       });
@@ -452,7 +446,10 @@ async function authenticate(
     const resolved = await config.tokenStore.resolve(bearer);
     if (resolved !== null) return resolved;
   }
-  if (config.bearerToken !== undefined && verifyBearer(req.headers.authorization, config.bearerToken)) {
+  if (
+    config.bearerToken !== undefined &&
+    verifyBearer(req.headers.authorization, config.bearerToken)
+  ) {
     return 'legacy';
   }
   return null;
@@ -513,9 +510,8 @@ async function handleAgentEndpoint(args: {
   // the configured server, never a URL the request supplies.
   const bearer = extractBearer(req.headers.authorization);
   const fetchFn = management.fetch ?? globalThis.fetch;
-  const apiUrl = bearer === null
-    ? null
-    : await resolveStalwartApiUrl(management.jmapBaseUrl, bearer, fetchFn);
+  const apiUrl =
+    bearer === null ? null : await resolveStalwartApiUrl(management.jmapBaseUrl, bearer, fetchFn);
   if (bearer === null || apiUrl === null) {
     writeUnauthorized(res);
     return;
@@ -534,7 +530,10 @@ async function handleAgentEndpoint(args: {
       !Array.isArray(scopes) ||
       !scopes.every((s): s is string => typeof s === 'string')
     ) {
-      writeJson(res, 400, { error: 'invalid_request', message: 'Required: name (string), scopes (string[]).' });
+      writeJson(res, 400, {
+        error: 'invalid_request',
+        message: 'Required: name (string), scopes (string[]).',
+      });
       return;
     }
 
@@ -566,7 +565,9 @@ async function handleAgentEndpoint(args: {
       tokenStore.register(entry);
 
       // eslint-disable-next-line no-console
-      console.error(`[iarsma-mcp] registered agent '${name}' (${tokenId}) with scopes: ${scopes.join(', ')}`);
+      console.error(
+        `[iarsma-mcp] registered agent '${name}' (${tokenId}) with scopes: ${scopes.join(', ')}`,
+      );
 
       writeJson(res, 201, { tokenId, secret: agentSecret, name, scopes });
     } catch (e) {
@@ -650,7 +651,10 @@ async function resolveStalwartApiUrl(
     return new URL(body.apiUrl, sessionUrl).toString();
   } catch (e) {
     // eslint-disable-next-line no-console
-    console.error('[iarsma-mcp] agent-management session check failed:', e instanceof Error ? e.message : e);
+    console.error(
+      '[iarsma-mcp] agent-management session check failed:',
+      e instanceof Error ? e.message : e,
+    );
     return null;
   }
 }
@@ -686,14 +690,18 @@ function writeUnauthorized(res: ServerResponse): void {
   res.end(
     JSON.stringify({
       error: 'unauthorized',
-      message:
-        'Missing or invalid Authorization header. Use `Authorization: Bearer <token>`.',
+      message: 'Missing or invalid Authorization header. Use `Authorization: Bearer <token>`.',
     }),
   );
 }
 
 /** JSON-RPC error envelope, shaped like the SDK transport's own errors. */
-function writeJsonRpcError(res: ServerResponse, status: number, code: number, message: string): void {
+function writeJsonRpcError(
+  res: ServerResponse,
+  status: number,
+  code: number,
+  message: string,
+): void {
   writeJson(res, status, { jsonrpc: '2.0', error: { code, message }, id: null });
 }
 
@@ -704,10 +712,7 @@ function extractBearer(header: string | undefined): string | null {
   return match[1]!.trim();
 }
 
-function verifyBearer(
-  header: string | undefined,
-  expected: string,
-): boolean {
+function verifyBearer(header: string | undefined, expected: string): boolean {
   if (header === undefined) return false;
   const match = /^Bearer (.+)$/.exec(header.trim());
   if (match === null) return false;

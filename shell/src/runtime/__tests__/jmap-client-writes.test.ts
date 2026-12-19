@@ -36,7 +36,8 @@ import type { ToolError } from '../types.js';
 const SAMPLE_SESSION: Session = {
   username: 'user@example.net',
   apiUrl: 'https://sw-mail.example.net/jmap/',
-  downloadUrl: 'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
+  downloadUrl:
+    'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
   uploadUrl: 'https://sw-mail.example.net/jmap/upload/{accountId}/',
   eventSourceUrl:
     'https://sw-mail.example.net/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}',
@@ -46,10 +47,7 @@ const SAMPLE_SESSION: Session = {
 
 type FetchSpy = ReturnType<typeof makeFetchSpy>;
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
@@ -81,10 +79,7 @@ describe('buildEventCreateRequest', () => {
       using: string[];
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0]![0]).toBe('CalendarEvent/set');
     const args = parsed.methodCalls[0]![1]!;
@@ -337,10 +332,7 @@ describe('buildEventUpdateRequest', () => {
       using: string[];
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0]![0]).toBe('CalendarEvent/set');
     const args = parsed.methodCalls[0]![1]!;
@@ -519,10 +511,7 @@ describe('buildEventDeleteRequest', () => {
       using: string[];
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0]![0]).toBe('CalendarEvent/set');
     const args = parsed.methodCalls[0]![1]!;
@@ -631,10 +620,7 @@ describe('buildContactCreateRequest', () => {
       using: string[];
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:contacts',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:contacts']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0]![0]).toBe('ContactCard/set');
     const args = parsed.methodCalls[0]![1]!;
@@ -836,10 +822,7 @@ describe('buildContactUpdateRequest', () => {
       using: string[];
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:contacts',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:contacts']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0]![0]).toBe('ContactCard/set');
     const args = parsed.methodCalls[0]![1]!;
@@ -965,10 +948,7 @@ describe('buildContactDeleteRequest', () => {
       using: string[];
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:contacts',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:contacts']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0]![0]).toBe('ContactCard/set');
     const args = parsed.methodCalls[0]![1]!;

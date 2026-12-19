@@ -35,10 +35,7 @@ type FakeInvoker = { invoke: ReturnType<typeof vi.fn> };
 // browser-vs-SSR singleton). Here we inject the registry directly to
 // avoid pulling the action-log WASM module into vitest, where it
 // has no file:// URL to compile from.
-function useGlobalKeyboardShortcuts(
-  invoker: FakeInvoker,
-  registry: UndoRegistry,
-): void {
+function useGlobalKeyboardShortcuts(invoker: FakeInvoker, registry: UndoRegistry): void {
   const setOpen = useSetAtom(keyboardHelpOpenAtom);
   const setComposeState = useSetAtom(composeStateAtom);
   useEffect(() => {
@@ -49,9 +46,7 @@ function useGlobalKeyboardShortcuts(
         void (async () => {
           const active = await registry.list({ activeOnly: true });
           if (active.length === 0) return;
-          const latest = [...active].sort(
-            (a, b) => b.forEntrySeq - a.forEntrySeq,
-          )[0]!;
+          const latest = [...active].sort((a, b) => b.forEntrySeq - a.forEntrySeq)[0]!;
           try {
             await invoker.invoke(latest.inverseAction, latest.inverseParams);
             await registry.consume(latest.forEntrySeq);
@@ -202,9 +197,7 @@ describe('Global keyboard shortcuts', () => {
     // atom post-unmount, but a missing-listener leak would manifest
     // as a React warning / handler call on the dead component. The
     // assertion here is the absence of a thrown error.
-    expect(() =>
-      fireEvent.keyDown(document.body, { key: '?' }),
-    ).not.toThrow();
+    expect(() => fireEvent.keyDown(document.body, { key: '?' })).not.toThrow();
     expect(getByTestId).toBeDefined();
   });
 

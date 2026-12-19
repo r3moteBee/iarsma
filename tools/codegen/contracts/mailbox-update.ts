@@ -17,5 +17,11 @@ export const mailboxUpdate = capability({
     name: z.string().min(1).describe('New display name. Non-empty, unique among siblings.'),
   }),
   output: z.object({ updated: z.boolean().describe('True when the rename was applied.') }),
-  examples: [{ title: 'Rename', input: { mailboxId: 'Mb-99', name: 'Archive 2025' }, output: { updated: true } }],
+  examples: [
+    {
+      title: 'Rename',
+      input: { mailboxId: 'Mb-99', name: 'Archive 2025' },
+      output: { updated: true },
+    },
+  ],
 });

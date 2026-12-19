@@ -56,7 +56,7 @@ export const threadSearch = capability({
   version: '0.0.1',
   scopes: ['mail:read'],
   description:
-    'Server-side full-text search across the user\'s mailboxes. ' +
+    "Server-side full-text search across the user's mailboxes. " +
     'JMAP: `Email/query` with a `text` filter, chained with ' +
     '`Email/get` (one round-trip via back-reference). Response is ' +
     'the same `{threads, position, total}` shape as `thread.list` so ' +
@@ -78,12 +78,7 @@ export const threadSearch = capability({
         'Scope the search to a single mailbox. Omit to search every ' +
           'mailbox the account can read.',
       ),
-    position: z
-      .number()
-      .int()
-      .min(0)
-      .optional()
-      .describe('Zero-indexed offset. Defaults to 0.'),
+    position: z.number().int().min(0).optional().describe('Zero-indexed offset. Defaults to 0.'),
     limit: z
       .number()
       .int()
@@ -93,13 +88,17 @@ export const threadSearch = capability({
       .describe('Page size. Defaults to 50; capped server-side at 200.'),
   }),
   output: z.object({
-    threads: z.array(ThreadSummary).describe('Threads matching the search, ordered by server-side relevance.'),
+    threads: z
+      .array(ThreadSummary)
+      .describe('Threads matching the search, ordered by server-side relevance.'),
     position: z.number().int(),
     total: z
       .number()
       .int()
       .optional()
-      .describe('Total matches when the server reports it. Stalwart sometimes omits this on expensive queries.'),
+      .describe(
+        'Total matches when the server reports it. Stalwart sometimes omits this on expensive queries.',
+      ),
   }),
   examples: [
     {

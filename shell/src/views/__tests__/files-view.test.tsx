@@ -52,13 +52,7 @@ vi.mock('../monaco/workers.js', () => ({
 // Monaco bundle in tests and lets us assert on the editor's value.
 vi.mock('@monaco-editor/react', () => ({
   loader: { config: monacoMocks.loaderConfig },
-  Editor: ({
-    value,
-    onChange,
-  }: {
-    value?: string;
-    onChange?: (v: string | undefined) => void;
-  }) => (
+  Editor: ({ value, onChange }: { value?: string; onChange?: (v: string | undefined) => void }) => (
     <textarea
       data-testid="monaco-editor"
       value={value ?? ''}
@@ -157,9 +151,11 @@ describe('FilesView — tree', () => {
   });
 
   it('clicking a directory calls onExpandDir', async () => {
-    const onExpandDir = vi.fn().mockResolvedValue([
-      { path: 'src/index.ts', name: 'index.ts', type: 'file' as const, sha: 'sha-index' },
-    ]);
+    const onExpandDir = vi
+      .fn()
+      .mockResolvedValue([
+        { path: 'src/index.ts', name: 'index.ts', type: 'file' as const, sha: 'sha-index' },
+      ]);
     renderView({ onExpandDir });
     fireEvent.click(screen.getByText('src'));
     await waitFor(() => {
@@ -175,9 +171,11 @@ describe('FilesView — tree', () => {
   });
 
   it('expanded directory shows children after expansion', async () => {
-    const onExpandDir = vi.fn().mockResolvedValue([
-      { path: 'src/index.ts', name: 'index.ts', type: 'file' as const, sha: 'sha-index' },
-    ]);
+    const onExpandDir = vi
+      .fn()
+      .mockResolvedValue([
+        { path: 'src/index.ts', name: 'index.ts', type: 'file' as const, sha: 'sha-index' },
+      ]);
     renderView({ onExpandDir });
     fireEvent.click(screen.getByText('src'));
     await waitFor(() => {

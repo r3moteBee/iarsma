@@ -45,9 +45,7 @@ const isBrowser = typeof window !== 'undefined' && typeof indexedDB !== 'undefin
  * sync `loadTokens()` cache from IndexedDB before the first capability
  * call goes through.
  */
-export const authStorage: AuthStorage = isBrowser
-  ? indexedDbAuthStorage()
-  : inMemoryAuthStorage();
+export const authStorage: AuthStorage = isBrowser ? indexedDbAuthStorage() : inMemoryAuthStorage();
 
 /**
  * Persistent capability-result cache (D-051). Backed by IndexedDB in

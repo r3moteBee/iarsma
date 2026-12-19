@@ -20,7 +20,11 @@ const WS_TO_HTTP: Readonly<Record<string, string>> = { 'ws:': 'http:', 'wss:': '
  * scheme sources, origins with an optional `*.` host wildcard); unknown
  * forms count as non-matching, which can only over-warn.
  */
-export function connectSrcAllows(sources: readonly string[], target: string, selfOrigin: string): boolean {
+export function connectSrcAllows(
+  sources: readonly string[],
+  target: string,
+  selfOrigin: string,
+): boolean {
   let url: URL;
   try {
     url = new URL(target);
@@ -34,14 +38,20 @@ export function connectSrcAllows(sources: readonly string[], target: string, sel
     if (source === "'self'") return httpOrigin === selfOrigin;
     if (source === '*') return ['http:', 'https:'].includes(httpProtocol);
     if (/^[a-z][a-z0-9+.-]*:$/i.test(source)) {
-      return source === url.protocol || source === httpProtocol || (source === 'http:' && httpProtocol === 'https:');
+      return (
+        source === url.protocol ||
+        source === httpProtocol ||
+        (source === 'http:' && httpProtocol === 'https:')
+      );
     }
     const m = /^([a-z][a-z0-9+.-]*:)\/\/(\*\.)?([^/:]+)(:\d+)?/i.exec(source);
     if (m === null) return false;
     const [, scheme, wildcard, host, port] = m;
     if (scheme !== url.protocol && scheme !== httpProtocol) return false;
     const hostOk =
-      wildcard !== undefined ? url.hostname.endsWith(`.${host}`) : url.hostname === host?.toLowerCase();
+      wildcard !== undefined
+        ? url.hostname.endsWith(`.${host}`)
+        : url.hostname === host?.toLowerCase();
     const portOk = port !== undefined ? port.slice(1) === url.port : url.port === '';
     return hostOk && portOk;
   });

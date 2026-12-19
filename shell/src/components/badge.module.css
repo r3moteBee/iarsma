@@ -63,21 +63,51 @@
 }
 
 /* Colors — status dots */
-.status.accent .dot { background-color: var(--accent); }
-.status.success .dot { background-color: var(--success); }
-.status.warning .dot { background-color: var(--warning); }
-.status.destructive .dot { background-color: var(--destructive); }
-.status.neutral .dot { background-color: var(--text-3); }
+.status.accent .dot {
+  background-color: var(--accent);
+}
+.status.success .dot {
+  background-color: var(--success);
+}
+.status.warning .dot {
+  background-color: var(--warning);
+}
+.status.destructive .dot {
+  background-color: var(--destructive);
+}
+.status.neutral .dot {
+  background-color: var(--text-3);
+}
 
-.status.accent { color: var(--text-1); }
-.status.success { color: var(--text-1); }
-.status.warning { color: var(--text-1); }
-.status.destructive { color: var(--text-1); }
-.status.neutral { color: var(--text-2); }
+.status.accent {
+  color: var(--text-1);
+}
+.status.success {
+  color: var(--text-1);
+}
+.status.warning {
+  color: var(--text-1);
+}
+.status.destructive {
+  color: var(--text-1);
+}
+.status.neutral {
+  color: var(--text-2);
+}
 
 /* Colors — scope outlines */
-.scope.accent { color: var(--accent); }
-.scope.success { color: var(--success); }
-.scope.warning { color: var(--warning); }
-.scope.destructive { color: var(--destructive); }
-.scope.neutral { color: var(--text-2); }
+.scope.accent {
+  color: var(--accent);
+}
+.scope.success {
+  color: var(--success);
+}
+.scope.warning {
+  color: var(--warning);
+}
+.scope.destructive {
+  color: var(--destructive);
+}
+.scope.neutral {
+  color: var(--text-2);
+}

@@ -76,7 +76,9 @@ export const pendingDeleteUndoAtom = atom<PendingDeleteUndo | null>(null);
  * `onUndoRegistered` so the lookup is always current without adding volatile
  * deps to the invoker memo.
  */
-export const mailboxListDataAtom = atom<ReadonlyArray<{ readonly id: string; readonly name: string }>>([]);
+export const mailboxListDataAtom = atom<
+  ReadonlyArray<{ readonly id: string; readonly name: string }>
+>([]);
 
 /**
  * Search query atom (Phase 2 item 9). Empty string = inactive (the
@@ -99,10 +101,6 @@ export const searchQueryAtom = atom<string>('');
 export type MailLayout = 'side' | 'stacked';
 
 const storedLayout =
-  typeof window !== 'undefined'
-    ? localStorage.getItem('iarsma-mail-layout')
-    : null;
+  typeof window !== 'undefined' ? localStorage.getItem('iarsma-mail-layout') : null;
 
-export const mailLayoutAtom = atom<MailLayout>(
-  storedLayout === 'stacked' ? 'stacked' : 'side',
-);
+export const mailLayoutAtom = atom<MailLayout>(storedLayout === 'stacked' ? 'stacked' : 'side');

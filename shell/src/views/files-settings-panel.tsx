@@ -18,7 +18,11 @@ import { Button, Input, Notice } from '../components/index.js';
 // ── Props ────────────────────────────────────────────────────────
 
 export type FilesSettingsPanelProps = {
-  readonly currentConfig: { readonly owner: string; readonly repo: string; readonly branch: string } | null;
+  readonly currentConfig: {
+    readonly owner: string;
+    readonly repo: string;
+    readonly branch: string;
+  } | null;
   readonly onConnect: (config: {
     readonly token: string;
     readonly owner: string;
@@ -46,7 +50,9 @@ export function FilesSettingsPanel({
         background: 'var(--surface-1)',
       }}
     >
-      <h3 id="files-settings-heading" style={{ marginTop: 0 }}>GitHub Files</h3>
+      <h3 id="files-settings-heading" style={{ marginTop: 0 }}>
+        GitHub Files
+      </h3>
       <p style={{ color: 'var(--text-2)', marginTop: 0, fontSize: '0.9em' }}>
         Connect a GitHub repository to browse and edit files directly from this app.
       </p>
@@ -61,11 +67,7 @@ export function FilesSettingsPanel({
 
 // ── Connect form ─────────────────────────────────────────────────
 
-function ConnectForm({
-  onConnect,
-}: {
-  readonly onConnect: FilesSettingsPanelProps['onConnect'];
-}) {
+function ConnectForm({ onConnect }: { readonly onConnect: FilesSettingsPanelProps['onConnect'] }) {
   const [token, setToken] = useState('');
   const [owner, setOwner] = useState('');
   const [repo, setRepo] = useState('');
@@ -116,10 +118,9 @@ function ConnectForm({
             Stored in encrypted IDB (D-051) on this device only; not
             transmitted to any server other than github.com. */}
         <p style={{ margin: '-0.25em 0 0', fontSize: '0.85em', color: 'var(--text-2)' }}>
-          Prefer a fine-grained PAT scoped to <strong>this repo only</strong>{' '}
-          with <em>Contents: read &amp; write</em>. The token is stored
-          encrypted in this browser&apos;s IndexedDB (D-051) — it is not
-          sent anywhere except github.com.
+          Prefer a fine-grained PAT scoped to <strong>this repo only</strong> with{' '}
+          <em>Contents: read &amp; write</em>. The token is stored encrypted in this browser&apos;s
+          IndexedDB (D-051) — it is not sent anywhere except github.com.
         </p>
         <Input label="Owner" value={owner} onChange={setOwner} placeholder="octocat" />
         <Input label="Repo" value={repo} onChange={setRepo} placeholder="my-repo" />
@@ -173,12 +174,7 @@ function ConnectedStatus({
           (branch: {config.branch})
         </span>
       </span>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={handleDisconnect}
-        disabled={isDisconnecting}
-      >
+      <Button variant="secondary" size="sm" onClick={handleDisconnect} disabled={isDisconnecting}>
         {isDisconnecting ? 'Disconnecting...' : 'Disconnect'}
       </Button>
     </div>

@@ -112,9 +112,7 @@ describe('exportToOpenInference', () => {
 
   it('output.value contains affectedJson for commits', () => {
     const [span] = exportToOpenInference([commitEntry()]);
-    expect(span!.output!.value).toBe(
-      JSON.stringify([{ kind: 'mail', id: 'M-7', op: 'create' }]),
-    );
+    expect(span!.output!.value).toBe(JSON.stringify([{ kind: 'mail', id: 'M-7', op: 'create' }]));
   });
 
   it('maps multiple entries preserving order', () => {

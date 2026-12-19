@@ -63,13 +63,17 @@ describe('warnIfCspBlocksConnect', () => {
     );
     expect(blocked).toEqual(['https://jmap.other.test', 'https://auth.other.test']);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toMatch(/config\.json .*jmap\.other\.test.*IARSMA_CSP_CONNECT_SRC/);
+    expect(warn.mock.calls[0]?.[0]).toMatch(
+      /config\.json .*jmap\.other\.test.*IARSMA_CSP_CONNECT_SRC/,
+    );
   });
 
   it('falls back to default-src when connect-src is absent', () => {
     withPolicy("default-src 'self'");
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(warnIfCspBlocksConnect(['https://jmap.other.test/'], 'x')).toEqual(['https://jmap.other.test']);
+    expect(warnIfCspBlocksConnect(['https://jmap.other.test/'], 'x')).toEqual([
+      'https://jmap.other.test',
+    ]);
   });
 
   it('is silent with no CSP <meta> (dev server, tests) or when everything is allowed', () => {

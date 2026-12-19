@@ -9,9 +9,7 @@ function resp(list: unknown[]): string {
 
 describe('parseCalendar isDefault', () => {
   it('captures isDefault:true', () => {
-    const out = parseCalendarListResponse(resp([
-      { id: 'b', name: 'Personal', isDefault: true },
-    ]));
+    const out = parseCalendarListResponse(resp([{ id: 'b', name: 'Personal', isDefault: true }]));
     expect(out[0]).toMatchObject({ id: 'b', name: 'Personal', isDefault: true });
   });
   it('defaults isDefault to false when absent', () => {

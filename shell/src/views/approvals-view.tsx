@@ -145,9 +145,7 @@ export function ApprovalsView({
   const [activeTab, setActiveTab] = useState<TabFilter>('pending');
 
   const filtered =
-    activeTab === 'all'
-      ? approvals
-      : approvals.filter((a) => a.status === activeTab);
+    activeTab === 'all' ? approvals : approvals.filter((a) => a.status === activeTab);
 
   const effectivePendingCount =
     pendingCount ?? approvals.filter((a) => a.status === 'pending').length;
@@ -157,9 +155,7 @@ export function ApprovalsView({
       <h2 id="approvals-heading" className={styles['heading']}>
         Approvals
       </h2>
-      {isLoading === true ? (
-        <p className={styles['loading']}>Loading approvals...</p>
-      ) : null}
+      {isLoading === true ? <p className={styles['loading']}>Loading approvals...</p> : null}
 
       <nav aria-label="Approval status filter" className={styles['tabs']}>
         <TabButton
@@ -178,20 +174,16 @@ export function ApprovalsView({
           isActive={activeTab === 'denied'}
           onClick={() => setActiveTab('denied')}
         />
-        <TabButton
-          label="All"
-          isActive={activeTab === 'all'}
-          onClick={() => setActiveTab('all')}
-        />
+        <TabButton label="All" isActive={activeTab === 'all'} onClick={() => setActiveTab('all')} />
       </nav>
 
       {approvals.length === 0 ? (
         <div className={styles['empty']}>
           <p>No approval history yet.</p>
           <p style={{ marginTop: '0.75em', color: 'var(--fg-muted)' }}>
-            Some agent actions require human approval before they run —
-            mostly destructive ones like sending mail or writing files.
-            When that happens you'll see the proposed action here with
+            Some agent actions require human approval before they run — mostly destructive ones like
+            sending mail or writing files. When that happens you'll see the proposed action here
+            with
             <strong> Approve</strong> / <strong>Deny</strong> buttons.
           </p>
         </div>

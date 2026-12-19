@@ -22,28 +22,29 @@ import type { Mailbox, Session } from '../jmap-client.js';
 // ──────────────────────────────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mk = (over: any = {}): Mailbox => ({
-  id: 'X',
-  name: 'X',
-  sortOrder: 0,
-  totalEmails: 0,
-  unreadEmails: 0,
-  totalThreads: 0,
-  unreadThreads: 0,
-  isSubscribed: true,
-  myRights: {
-    mayDelete: true,
-    mayRename: true,
-    mayCreateChild: true,
-    mayReadItems: true,
-    mayAddItems: true,
-    mayRemoveItems: true,
-    maySetSeen: true,
-    maySetKeywords: true,
-    maySubmit: true,
-  },
-  ...over,
-} as Mailbox);
+const mk = (over: any = {}): Mailbox =>
+  ({
+    id: 'X',
+    name: 'X',
+    sortOrder: 0,
+    totalEmails: 0,
+    unreadEmails: 0,
+    totalThreads: 0,
+    unreadThreads: 0,
+    isSubscribed: true,
+    myRights: {
+      mayDelete: true,
+      mayRename: true,
+      mayCreateChild: true,
+      mayReadItems: true,
+      mayAddItems: true,
+      mayRemoveItems: true,
+      maySetSeen: true,
+      maySetKeywords: true,
+      maySubmit: true,
+    },
+    ...over,
+  }) as Mailbox;
 
 // ──────────────────────────────────────────────────────────────────────
 // assertMailboxDeletable — pure guard
@@ -106,7 +107,9 @@ function makeFetchSpy(responses: string[]): typeof fetch {
   const impl: typeof fetch = async () => {
     const body = responses[callIndex];
     if (body === undefined) {
-      throw new Error(`makeFetchSpy: unexpected call #${callIndex + 1} (only ${responses.length} responses configured)`);
+      throw new Error(
+        `makeFetchSpy: unexpected call #${callIndex + 1} (only ${responses.length} responses configured)`,
+      );
     }
     callIndex++;
     return new Response(body, {
@@ -243,18 +246,14 @@ function mailboxGetResponse(): string {
 /** Canned Email/query response: two email ids in folder P */
 function emailQueryResponse(): string {
   return jsonStr({
-    methodResponses: [
-      ['Email/query', { ids: ['E-1', 'E-2'] }, '0'],
-    ],
+    methodResponses: [['Email/query', { ids: ['E-1', 'E-2'] }, '0']],
   });
 }
 
 /** Email/query with a full batch of `count` ids (simulates 500-id page) */
 function emailQueryBatchResponse(ids: string[]): string {
   return jsonStr({
-    methodResponses: [
-      ['Email/query', { ids }, '0'],
-    ],
+    methodResponses: [['Email/query', { ids }, '0']],
   });
 }
 
@@ -263,27 +262,21 @@ function emailSetUpdateForIds(ids: string[]): string {
   const updated: Record<string, unknown> = {};
   for (const id of ids) updated[id] = {};
   return jsonStr({
-    methodResponses: [
-      ['Email/set', { updated }, '0'],
-    ],
+    methodResponses: [['Email/set', { updated }, '0']],
   });
 }
 
 /** Canned Email/set update (move-to-Trash) response */
 function emailSetUpdateResponse(): string {
   return jsonStr({
-    methodResponses: [
-      ['Email/set', { updated: { 'E-1': {}, 'E-2': {} } }, '0'],
-    ],
+    methodResponses: [['Email/set', { updated: { 'E-1': {}, 'E-2': {} } }, '0']],
   });
 }
 
 /** Canned Mailbox/set destroy response */
 function mailboxSetDestroyResponse(): string {
   return jsonStr({
-    methodResponses: [
-      ['Mailbox/set', { destroyed: ['P'] }, '0'],
-    ],
+    methodResponses: [['Mailbox/set', { destroyed: ['P'] }, '0']],
   });
 }
 
@@ -365,13 +358,13 @@ describe('fetchMailboxDeleteCommit', () => {
     const emptyQuery = emailQueryBatchResponse([]);
 
     const fetchFn = makeFetchSpy([
-      mailboxGetResponse(),              // 1. Mailbox/get
-      emailQueryBatchResponse(batch1),   // 2. Email/query → page 1 (500 ids)
-      emailSetUpdateForIds(batch1),      // 3. Email/set → move page 1
-      emailQueryBatchResponse(batch2),   // 4. Email/query → page 2 (3 ids)
-      emailSetUpdateForIds(batch2),      // 5. Email/set → move page 2
-      emptyQuery,                        // 6. Email/query → empty (folder drained) -- NOT called due to early-exit on partial batch
-      mailboxSetDestroyResponse(),       // 6 (actual). Mailbox/set → destroy
+      mailboxGetResponse(), // 1. Mailbox/get
+      emailQueryBatchResponse(batch1), // 2. Email/query → page 1 (500 ids)
+      emailSetUpdateForIds(batch1), // 3. Email/set → move page 1
+      emailQueryBatchResponse(batch2), // 4. Email/query → page 2 (3 ids)
+      emailSetUpdateForIds(batch2), // 5. Email/set → move page 2
+      emptyQuery, // 6. Email/query → empty (folder drained) -- NOT called due to early-exit on partial batch
+      mailboxSetDestroyResponse(), // 6 (actual). Mailbox/set → destroy
     ]);
 
     // Note: because batch2.length (3) < 500 (BATCH_SIZE), the loop breaks early
@@ -426,10 +419,7 @@ describe('fetchMailboxDeleteCommit', () => {
 describe('makeMailboxDeletePreview', () => {
   it('returns { affectedCount: 2 } without destroying anything', async () => {
     // Only 2 JMAP calls: Mailbox/get + Email/query — no mutations.
-    const fetchFn = makeFetchSpy([
-      mailboxGetResponse(),
-      emailQueryResponse(),
-    ]);
+    const fetchFn = makeFetchSpy([mailboxGetResponse(), emailQueryResponse()]);
 
     const result = await makeMailboxDeletePreview({
       baseUrl: 'https://jmap.example.test',
@@ -446,8 +436,8 @@ describe('makeMailboxDeletePreview', () => {
   it('returns affectedCount from totalEmails for a large folder (>500 messages)', async () => {
     // Mailbox/get reports 750 totalEmails; dry-run should reflect full count in 2 calls.
     const fetchFn = makeFetchSpy([
-      mailboxGetResponseWith(750),       // 1. Mailbox/get (totalEmails=750)
-      emailQueryBatchResponse(['E-1']),  // 2. Email/query — confirms readability (maxIds=1)
+      mailboxGetResponseWith(750), // 1. Mailbox/get (totalEmails=750)
+      emailQueryBatchResponse(['E-1']), // 2. Email/query — confirms readability (maxIds=1)
     ]);
 
     const result = await makeMailboxDeletePreview({

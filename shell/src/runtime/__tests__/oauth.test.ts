@@ -167,14 +167,9 @@ describe('handleCallback', () => {
   it('rejects with pkce_mismatch when no stored PKCE matches the state', async () => {
     _resetDiscoveryCacheForTests();
     const storage = inMemoryAuthStorage();
-    const url = new URL(
-      'http://localhost:5173/auth/callback?code=abc&state=unknown-state',
-    );
+    const url = new URL('http://localhost:5173/auth/callback?code=abc&state=unknown-state');
     await expect(
-      handleCallback(
-        { config: CONFIG, storage, fetch: discoveryFetch() },
-        url,
-      ),
+      handleCallback({ config: CONFIG, storage, fetch: discoveryFetch() }, url),
     ).rejects.toMatchObject({ code: 'pkce_mismatch' });
   });
 });
@@ -314,7 +309,12 @@ describe('getAccessToken — refresh', () => {
     const issuer = fakeIssuer('rt-0');
     const storage = inMemoryAuthStorage();
     await storage.saveTokens({ ...EXPIRED, expiresAtMs: NOW + 600_000 });
-    const token = await getAccessToken({ config: CONFIG, storage, fetch: issuer.fetch, now: () => NOW });
+    const token = await getAccessToken({
+      config: CONFIG,
+      storage,
+      fetch: issuer.fetch,
+      now: () => NOW,
+    });
     expect(token).toBe('at-0');
     expect(issuer.state.tokenPosts).toBe(0);
   });
@@ -393,7 +393,13 @@ describe('getAccessToken — refresh', () => {
     await storage.saveTokens(noRefresh);
     const onSessionEnded = vi.fn();
     expect(
-      await getAccessToken({ config: CONFIG, storage, fetch: issuer.fetch, now: () => NOW, onSessionEnded }),
+      await getAccessToken({
+        config: CONFIG,
+        storage,
+        fetch: issuer.fetch,
+        now: () => NOW,
+        onSessionEnded,
+      }),
     ).toBeNull();
     expect(storage.loadTokens()).toBeNull();
     expect(onSessionEnded).toHaveBeenCalledTimes(1);
@@ -440,7 +446,12 @@ describe('getAccessToken — refresh', () => {
       open = r;
     });
     const onSessionEnded = vi.fn();
-    const a = getAccessToken({ config: CONFIG, storage: tabA, fetch: issuer.fetch, now: () => NOW });
+    const a = getAccessToken({
+      config: CONFIG,
+      storage: tabA,
+      fetch: issuer.fetch,
+      now: () => NOW,
+    });
     const b = getAccessToken({
       config: CONFIG,
       storage: tabB,
@@ -525,7 +536,7 @@ describe('getAccessToken — refresh', () => {
 });
 
 describe('getAccessToken — account changed in another tab', () => {
-  it('does not adopt the other account\'s tokens and leaves them intact', async () => {
+  it("does not adopt the other account's tokens and leaves them intact", async () => {
     _resetDiscoveryCacheForTests();
     const issuer = fakeIssuer('rt-0');
     const backing = sharedBacking(EXPIRED);
@@ -560,7 +571,7 @@ describe('getAccessToken — account changed in another tab', () => {
 });
 
 describe('getAccessToken — rejected while another account signed in', () => {
-  it("keeps the newer record instead of clearing it", async () => {
+  it('keeps the newer record instead of clearing it', async () => {
     _resetDiscoveryCacheForTests();
     const issuer = fakeIssuer('alice-refresh-token-was-revoked');
     const backing = sharedBacking(EXPIRED);

@@ -114,11 +114,9 @@ describe('SendBuffer', () => {
     });
 
     it('does NOT purge the draft when the send fails', async () => {
-      const failingFire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(
-        async () => {
-          throw new Error('jmap exploded');
-        },
-      );
+      const failingFire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(async () => {
+        throw new Error('jmap exploded');
+      });
       const purge = vi.fn<(id: string) => Promise<void>>(async () => {});
       const buffer2 = createSendBuffer({
         onFire: failingFire,
