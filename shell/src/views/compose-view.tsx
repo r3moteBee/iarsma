@@ -542,6 +542,7 @@ function ComposeModal(props: {
     attachments,
     sendPreviewHash,
     sendHook,
+    invoker,
     sendBuffer,
     sendDelayMs,
     onClose,
