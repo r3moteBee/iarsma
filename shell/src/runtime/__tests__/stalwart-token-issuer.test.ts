@@ -97,9 +97,8 @@ describe('stalwartTokenIssuer', () => {
     // Only one discovery fetch, two token requests → total 3 calls.
     expect(fakeFetch).toHaveBeenCalledTimes(3);
     const calls = (fakeFetch as ReturnType<typeof vi.fn>).mock.calls;
-    const urls = calls.map(
-      (c: unknown[]) =>
-        typeof c[0] === 'string' ? c[0] : (c[0] as URL).href,
+    const urls = calls.map((c: unknown[]) =>
+      typeof c[0] === 'string' ? c[0] : (c[0] as URL).href,
     );
     const discoveryCount = urls.filter((u: string) =>
       u.includes('.well-known/openid-configuration'),
@@ -146,9 +145,7 @@ describe('stalwartTokenIssuer', () => {
     expect(capturedAuthHeader).toBe(`Bearer ${ADMIN_TOKEN}`);
     const params = new URLSearchParams(capturedBody);
     expect(params.get('grant_type')).toBe('client_credentials');
-    expect(params.get('scope')).toBe(
-      'urn:ietf:params:jmap:mail urn:ietf:params:jmap:submission',
-    );
+    expect(params.get('scope')).toBe('urn:ietf:params:jmap:mail urn:ietf:params:jmap:submission');
 
     // Verify result shape.
     expect(result.tokenId).toBeTruthy();
@@ -160,10 +157,7 @@ describe('stalwartTokenIssuer', () => {
     const meta = await store.get(result.tokenId);
     expect(meta).not.toBeNull();
     expect(meta!.name).toBe('my-agent');
-    expect(meta!.scopes).toEqual([
-      'urn:ietf:params:jmap:mail',
-      'urn:ietf:params:jmap:submission',
-    ]);
+    expect(meta!.scopes).toEqual(['urn:ietf:params:jmap:mail', 'urn:ietf:params:jmap:submission']);
     expect(meta!.revoked).toBe(false);
   });
 
@@ -276,10 +270,10 @@ describe('stalwartTokenIssuer', () => {
     const store = inMemoryAgentMetadataStore();
     const fakeFetch = mockFetch({
       [OIDC_CONFIG.introspection_endpoint]: () =>
-        new Response(
-          JSON.stringify({ active: false }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        ),
+        new Response(JSON.stringify({ active: false }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
     });
 
     const issuer = stalwartTokenIssuer({

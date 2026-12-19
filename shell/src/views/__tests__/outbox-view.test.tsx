@@ -30,9 +30,7 @@ const HOLD: SendHold = {
 describe('OutboxView', () => {
   it('renders the empty state when there are no holds', () => {
     render(<OutboxView holds={[]} onCancel={() => {}} />);
-    expect(
-      screen.getByText(/nothing pending/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/nothing pending/i)).toBeInTheDocument();
   });
 
   it('renders subject + recipient + countdown for each hold', () => {
@@ -48,11 +46,7 @@ describe('OutboxView', () => {
       ...HOLD,
       params: {
         ...HOLD.params,
-        to: [
-          { email: 'a@x.test' },
-          { email: 'b@x.test' },
-          { email: 'c@x.test' },
-        ],
+        to: [{ email: 'a@x.test' }, { email: 'b@x.test' }, { email: 'c@x.test' }],
       },
     };
     render(<OutboxView holds={[many]} onCancel={() => {}} />);

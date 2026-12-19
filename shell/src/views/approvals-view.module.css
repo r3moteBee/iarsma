@@ -43,7 +43,9 @@
   /* The active underline lives on a 2px box-shadow at the bottom edge
    * so it doesn't push the tab text up/down vs. the inactive state. */
   box-shadow: inset 0 -2px 0 transparent;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
   margin-bottom: -1px;
 }
 

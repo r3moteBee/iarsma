@@ -20,10 +20,7 @@ function email(over: Partial<EmailFull> = {}): EmailFull {
     id: 'E-1',
     threadId: 'T-1',
     from: [{ name: 'Bob', email: 'bob@example.net' }],
-    to: [
-      { name: 'Alice', email: 'alice@example.net' },
-      { email: 'brent@r3motely.net' },
-    ],
+    to: [{ name: 'Alice', email: 'alice@example.net' }, { email: 'brent@r3motely.net' }],
     cc: [{ email: 'carol@example.net' }],
     subject: 'Project plan',
     preview: 'Hi everyone — here is the plan.',

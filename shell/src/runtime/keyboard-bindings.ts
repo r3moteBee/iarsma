@@ -13,11 +13,7 @@
  * confuse users. They appear in `docs/keyboard.md` instead.
  */
 
-export type BindingScope =
-  | 'global'
-  | 'mailbox-sidebar'
-  | 'thread-list'
-  | 'thread-view';
+export type BindingScope = 'global' | 'mailbox-sidebar' | 'thread-list' | 'thread-view';
 
 export const SCOPE_LABELS: Readonly<Record<BindingScope, string>> = {
   global: 'Global',

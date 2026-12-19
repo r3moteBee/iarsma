@@ -212,9 +212,7 @@ export function ContactsView({
           {...(onDeleteContact !== undefined ? { onDelete: handleDeleteClick } : {})}
         />
       ) : (
-        <div className={styles['emptyDetail']}>
-          Select a contact to view details
-        </div>
+        <div className={styles['emptyDetail']}>Select a contact to view details</div>
       )}
 
       {/* Contact form dialog */}
@@ -257,14 +255,17 @@ type ContactFormDialogProps = {
 };
 
 function ContactFormDialog({ open, contact, onSave, onCancel }: ContactFormDialogProps) {
-  const initial = contact !== null ? contactToFormData(contact) : {
-    givenName: '',
-    surname: '',
-    email: '',
-    phone: '',
-    organization: '',
-    title: '',
-  };
+  const initial =
+    contact !== null
+      ? contactToFormData(contact)
+      : {
+          givenName: '',
+          surname: '',
+          email: '',
+          phone: '',
+          organization: '',
+          title: '',
+        };
 
   const [givenName, setGivenName] = useState(initial.givenName ?? '');
   const [surname, setSurname] = useState(initial.surname ?? '');
@@ -279,14 +280,17 @@ function ContactFormDialog({ open, contact, onSave, onCancel }: ContactFormDialo
   // Reset form when dialog opens or contact changes
   const [prevOpen, setPrevOpen] = useState(false);
   if (open && !prevOpen) {
-    const data = contact !== null ? contactToFormData(contact) : {
-      givenName: '',
-      surname: '',
-      email: '',
-      phone: '',
-      organization: '',
-      title: '',
-    };
+    const data =
+      contact !== null
+        ? contactToFormData(contact)
+        : {
+            givenName: '',
+            surname: '',
+            email: '',
+            phone: '',
+            organization: '',
+            title: '',
+          };
     setGivenName(data.givenName ?? '');
     setSurname(data.surname ?? '');
     setEmail(data.email);
@@ -352,20 +356,14 @@ function ContactFormDialog({ open, contact, onSave, onCancel }: ContactFormDialo
       }
     >
       <div className={styles['contactForm']}>
-        {submitError !== null && (
-          <Notice variant="error">{submitError}</Notice>
-        )}
+        {submitError !== null && <Notice variant="error">{submitError}</Notice>}
         <Input
           label="Given name"
           value={givenName}
           onChange={setGivenName}
           {...(errors['givenName'] !== undefined ? { error: errors['givenName'] } : {})}
         />
-        <Input
-          label="Surname"
-          value={surname}
-          onChange={setSurname}
-        />
+        <Input label="Surname" value={surname} onChange={setSurname} />
         <Input
           label="Email"
           type="email"
@@ -373,21 +371,9 @@ function ContactFormDialog({ open, contact, onSave, onCancel }: ContactFormDialo
           onChange={setEmail}
           {...(errors['email'] !== undefined ? { error: errors['email'] } : {})}
         />
-        <Input
-          label="Phone"
-          value={phone}
-          onChange={setPhone}
-        />
-        <Input
-          label="Organization"
-          value={organization}
-          onChange={setOrganization}
-        />
-        <Input
-          label="Title"
-          value={title}
-          onChange={setTitle}
-        />
+        <Input label="Phone" value={phone} onChange={setPhone} />
+        <Input label="Organization" value={organization} onChange={setOrganization} />
+        <Input label="Title" value={title} onChange={setTitle} />
       </div>
     </Dialog>
   );
@@ -431,9 +417,7 @@ function ContactDetail({ contact, onEdit, onDelete }: ContactDetailProps) {
           <div className={styles['detailSectionTitle']}>Email</div>
           {contact.emails.map((email, i) => (
             <div key={i} className={styles['detailItem']}>
-              {email.label && (
-                <span className={styles['detailLabel']}>{email.label}</span>
-              )}
+              {email.label && <span className={styles['detailLabel']}>{email.label}</span>}
               <span>{email.address}</span>
             </div>
           ))}
@@ -446,9 +430,7 @@ function ContactDetail({ contact, onEdit, onDelete }: ContactDetailProps) {
           <div className={styles['detailSectionTitle']}>Phone</div>
           {contact.phones.map((phone, i) => (
             <div key={i} className={styles['detailItem']}>
-              {phone.label && (
-                <span className={styles['detailLabel']}>{phone.label}</span>
-              )}
+              {phone.label && <span className={styles['detailLabel']}>{phone.label}</span>}
               <span>{phone.number}</span>
             </div>
           ))}

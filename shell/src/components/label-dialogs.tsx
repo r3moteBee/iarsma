@@ -12,12 +12,7 @@ export type CreateLabelDialogProps = {
   readonly error?: string;
 };
 
-export function CreateLabelDialog({
-  open,
-  onClose,
-  onSubmit,
-  error,
-}: CreateLabelDialogProps) {
+export function CreateLabelDialog({ open, onClose, onSubmit, error }: CreateLabelDialogProps) {
   const [name, setName] = useState('');
   const [color, setColor] = useState(DEFAULT_LABEL_COLOR);
 
@@ -45,22 +40,13 @@ export function CreateLabelDialog({
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={name.trim().length === 0}
-          >
+          <button type="button" onClick={handleSubmit} disabled={name.trim().length === 0}>
             Create
           </button>
         </>
       }
     >
-      <Input
-        label="Label name"
-        value={name}
-        onChange={setName}
-        placeholder="e.g. Work"
-      />
+      <Input label="Label name" value={name} onChange={setName} placeholder="e.g. Work" />
       <ColorPalette color={color} onColorChange={setColor} />
       {error !== undefined && (
         <p
@@ -117,22 +103,13 @@ export function RenameLabelDialog({
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={name.trim().length === 0}
-          >
+          <button type="button" onClick={handleSubmit} disabled={name.trim().length === 0}>
             Rename
           </button>
         </>
       }
     >
-      <Input
-        label="New name"
-        value={name}
-        onChange={setName}
-        placeholder="Label name"
-      />
+      <Input label="New name" value={name} onChange={setName} placeholder="Label name" />
       {error !== undefined && (
         <p
           role="alert"

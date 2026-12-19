@@ -108,7 +108,11 @@ const BLOB_UPLOAD = jsonStr({
 /** FileNode/set create success. */
 const FILENODE_SET_OK = jsonStr({
   methodResponses: [
-    ['FileNode/set', { accountId: 'acct1', newState: 'sa1', created: { n1: { id: 'node-1' } } }, 'c1'],
+    [
+      'FileNode/set',
+      { accountId: 'acct1', newState: 'sa1', created: { n1: { id: 'node-1' } } },
+      'c1',
+    ],
   ],
 });
 
@@ -257,9 +261,7 @@ describe('label.create', () => {
 
   it('throws label_name_invalid for a name that slugifies to empty', async () => {
     const fetchFn = makeFetchSpy([FILENODE_EMPTY]);
-    await expect(
-      labelCreate(makeCtx(fetchFn), { name: '---' }),
-    ).rejects.toMatchObject({
+    await expect(labelCreate(makeCtx(fetchFn), { name: '---' })).rejects.toMatchObject({
       code: 'label_name_invalid',
       message: 'Enter a label name using letters or numbers.',
     });
@@ -275,9 +277,7 @@ describe('label.create', () => {
     const registry: LabelRegistry = { version: 1, labels };
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
     const fetchFn = makeFetchSpy([fileNodeGet, blobBody]);
-    await expect(
-      labelCreate(makeCtx(fetchFn), { name: 'One More' }),
-    ).rejects.toMatchObject({
+    await expect(labelCreate(makeCtx(fetchFn), { name: 'One More' })).rejects.toMatchObject({
       code: 'label_limit_reached',
       message: "You've reached the maximum of 200 labels. Delete one to add another.",
     });
@@ -291,9 +291,12 @@ describe('label.create', () => {
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
     const [fileNodeGet2, blobBody2] = filenodeWithRegistry(registry);
     const fetchFn = makeFetchSpy([
-      fileNodeGet, blobBody,
-      fileNodeGet2, blobBody2,
-      BLOB_UPLOAD, FILENODE_UPDATE_OK,
+      fileNodeGet,
+      blobBody,
+      fileNodeGet2,
+      blobBody2,
+      BLOB_UPLOAD,
+      FILENODE_UPDATE_OK,
     ]);
     const result = await labelCreate(makeCtx(fetchFn), { name: 'Work' });
     expect(result.key).toBe('work_2');
@@ -350,12 +353,12 @@ describe('label.update', () => {
   it('throws label_name_invalid when renaming to a blank-slugifying name', async () => {
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
     const fetchFn = makeFetchSpy([fileNodeGet, blobBody]);
-    await expect(
-      labelUpdate(makeCtx(fetchFn), { key: 'work', name: '---' }),
-    ).rejects.toMatchObject({
-      code: 'label_name_invalid',
-      message: 'Enter a label name using letters or numbers.',
-    });
+    await expect(labelUpdate(makeCtx(fetchFn), { key: 'work', name: '---' })).rejects.toMatchObject(
+      {
+        code: 'label_name_invalid',
+        message: 'Enter a label name using letters or numbers.',
+      },
+    );
   });
 
   it('key is IMMUTABLE — never changes on update', async () => {
@@ -419,9 +422,7 @@ describe('label.delete (dry-run)', () => {
     };
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
     const fetchFn = makeFetchSpy([fileNodeGet, blobBody]);
-    await expect(
-      labelDeletePreview(makeCtx(fetchFn), { key: 'missing' }),
-    ).rejects.toMatchObject({
+    await expect(labelDeletePreview(makeCtx(fetchFn), { key: 'missing' })).rejects.toMatchObject({
       code: 'label_not_found',
       message: expect.stringContaining('Work'),
     });
@@ -445,10 +446,13 @@ describe('label.delete (commit)', () => {
     const [fg1, b1] = filenodeWithRegistry(registry);
     const [fg2, b2] = filenodeWithRegistry(registry);
     const fetchFn = makeFetchSpy([
-      fg1, b1,                   // readRegistry (delete check)
-      emailQueryResponse([]),    // untag loop: empty → done
-      fg2, b2,                   // writeRegistry → readRegistry
-      BLOB_UPLOAD, FILENODE_UPDATE_OK,
+      fg1,
+      b1, // readRegistry (delete check)
+      emailQueryResponse([]), // untag loop: empty → done
+      fg2,
+      b2, // writeRegistry → readRegistry
+      BLOB_UPLOAD,
+      FILENODE_UPDATE_OK,
     ]);
     const result = await labelDeleteCommit(makeCtx(fetchFn), { key: 'work' });
     expect(result).toEqual({ deleted: true, untagged: 0 });
@@ -465,10 +469,13 @@ describe('label.delete (commit)', () => {
     const [fg1, b1] = filenodeWithRegistry(registry);
     const [fg2, b2] = filenodeWithRegistry(registry);
     const fetchFn = makeFetchSpy([
-      fg1, b1,
+      fg1,
+      b1,
       emailQueryResponse([]),
-      fg2, b2,
-      BLOB_UPLOAD, FILENODE_UPDATE_OK,
+      fg2,
+      b2,
+      BLOB_UPLOAD,
+      FILENODE_UPDATE_OK,
     ]);
     await labelDeleteCommit(makeCtx(fetchFn), { key: 'work' });
     // Call index 5 is the blob upload
@@ -494,15 +501,18 @@ describe('label.delete (commit)', () => {
     const [fg1, b1] = filenodeWithRegistry(registry);
     const [fg2, b2] = filenodeWithRegistry(registry);
     const fetchFn = makeFetchSpy([
-      fg1, b1,                             // readRegistry (delete check)
-      emailQueryResponse(page1Ids),        // query page 1 (500 → full batch)
-      emailSetUpdateOk(page1Ids),          // untag page 1
-      emailQueryResponse(page2Ids),        // query page 2 (500 → full batch)
-      emailSetUpdateOk(page2Ids),          // untag page 2
-      emailQueryResponse(page3Ids),        // query page 3 (200 → partial, done)
-      emailSetUpdateOk(page3Ids),          // untag page 3
-      fg2, b2,                             // writeRegistry → readRegistry
-      BLOB_UPLOAD, FILENODE_UPDATE_OK,     // writeRegistry: upload + set
+      fg1,
+      b1, // readRegistry (delete check)
+      emailQueryResponse(page1Ids), // query page 1 (500 → full batch)
+      emailSetUpdateOk(page1Ids), // untag page 1
+      emailQueryResponse(page2Ids), // query page 2 (500 → full batch)
+      emailSetUpdateOk(page2Ids), // untag page 2
+      emailQueryResponse(page3Ids), // query page 3 (200 → partial, done)
+      emailSetUpdateOk(page3Ids), // untag page 3
+      fg2,
+      b2, // writeRegistry → readRegistry
+      BLOB_UPLOAD,
+      FILENODE_UPDATE_OK, // writeRegistry: upload + set
     ]);
 
     const result = await labelDeleteCommit(makeCtx(fetchFn), { key: 'bulk' });
@@ -532,7 +542,9 @@ describe('label.delete (commit)', () => {
       for (const id of pageIds) {
         expect(update).toHaveProperty(id);
         // The patch for the keyword removal is `{ "keywords/bulk": null }`.
-        expect((update as Record<string, Record<string, unknown>>)[id]?.['keywords/bulk']).toBeNull();
+        expect(
+          (update as Record<string, Record<string, unknown>>)[id]?.['keywords/bulk'],
+        ).toBeNull();
       }
     }
   });
@@ -549,19 +561,27 @@ describe('label.delete (commit)', () => {
     // Email/set response with ZERO updated and the ids in notUpdated.
     const noProgressResponse = jsonStr({
       methodResponses: [
-        ['Email/set', { notUpdated: { 'E-stuck-1': { type: 'serverFail' }, 'E-stuck-2': { type: 'serverFail' } } }, '0'],
+        [
+          'Email/set',
+          {
+            notUpdated: {
+              'E-stuck-1': { type: 'serverFail' },
+              'E-stuck-2': { type: 'serverFail' },
+            },
+          },
+          '0',
+        ],
       ],
     });
 
     const fetchFn = makeFetchSpy([
-      fg1, b1,                            // readRegistry (delete check)
-      emailQueryResponse(stuckIds),       // query: returns stuck ids
-      noProgressResponse,                 // set: zero updated → no-progress
+      fg1,
+      b1, // readRegistry (delete check)
+      emailQueryResponse(stuckIds), // query: returns stuck ids
+      noProgressResponse, // set: zero updated → no-progress
     ]);
 
-    await expect(
-      labelDeleteCommit(makeCtx(fetchFn), { key: 'stuck' }),
-    ).rejects.toMatchObject({
+    await expect(labelDeleteCommit(makeCtx(fetchFn), { key: 'stuck' })).rejects.toMatchObject({
       code: 'label_untag_failed',
       message: 'Could not remove the label from some messages. Please try again.',
     });
@@ -578,9 +598,9 @@ describe('label.delete (commit)', () => {
       labels: [{ key: 'work', name: 'Work', color: '#ff6b35', order: 0 }],
     });
     const fetchFn = makeFetchSpy([fileNodeGet, blobBody]);
-    await expect(
-      labelDeleteCommit(makeCtx(fetchFn), { key: 'nonexistent' }),
-    ).rejects.toMatchObject({ code: 'label_not_found' });
+    await expect(labelDeleteCommit(makeCtx(fetchFn), { key: 'nonexistent' })).rejects.toMatchObject(
+      { code: 'label_not_found' },
+    );
   });
 });
 
@@ -668,10 +688,7 @@ describe('label.apply (commit)', () => {
 
   it('returns { modifiedCount } on success', async () => {
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
-    const fetchFn = makeFetchSpy([
-      fileNodeGet, blobBody,
-      emailSetUpdateOk(['e1', 'e2']),
-    ]);
+    const fetchFn = makeFetchSpy([fileNodeGet, blobBody, emailSetUpdateOk(['e1', 'e2'])]);
     const result = await labelApplyCommit(makeCtx(fetchFn), {
       emailIds: ['e1', 'e2'],
       add: ['work'],
@@ -681,16 +698,13 @@ describe('label.apply (commit)', () => {
 
   it('resolves label by NAME (not key) in commit', async () => {
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
-    const fetchFn = makeFetchSpy([
-      fileNodeGet, blobBody,
-      emailSetUpdateOk(['e1']),
-    ]);
+    const fetchFn = makeFetchSpy([fileNodeGet, blobBody, emailSetUpdateOk(['e1'])]);
     await labelApplyCommit(makeCtx(fetchFn), {
       emailIds: ['e1'],
       add: ['Work'], // NAME resolution → key 'work'
     });
     const calls = (fetchFn as ReturnType<typeof vi.fn>).mock.calls;
-    const setBody = JSON.parse(calls[2]?.[1]?.body as string ?? '{}') as {
+    const setBody = JSON.parse((calls[2]?.[1]?.body as string) ?? '{}') as {
       methodCalls: [[string, { update: Record<string, Record<string, unknown>> }, string]];
     };
     const patch = setBody.methodCalls[0]?.[1]?.update?.['e1'];
@@ -699,17 +713,14 @@ describe('label.apply (commit)', () => {
 
   it('add → keywords/{key}: true, remove → keywords/{key}: null', async () => {
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
-    const fetchFn = makeFetchSpy([
-      fileNodeGet, blobBody,
-      emailSetUpdateOk(['e1']),
-    ]);
+    const fetchFn = makeFetchSpy([fileNodeGet, blobBody, emailSetUpdateOk(['e1'])]);
     await labelApplyCommit(makeCtx(fetchFn), {
       emailIds: ['e1'],
       add: ['work'],
       remove: ['urgent'],
     });
     const calls = (fetchFn as ReturnType<typeof vi.fn>).mock.calls;
-    const setBody = JSON.parse(calls[2]?.[1]?.body as string ?? '{}') as {
+    const setBody = JSON.parse((calls[2]?.[1]?.body as string) ?? '{}') as {
       methodCalls: [[string, { update: Record<string, Record<string, unknown>> }, string]];
     };
     const patch = setBody.methodCalls[0]?.[1]?.update?.['e1'];
@@ -719,10 +730,7 @@ describe('label.apply (commit)', () => {
 
   it('throws email_not_found when JMAP returns notUpdated', async () => {
     const [fileNodeGet, blobBody] = filenodeWithRegistry(registry);
-    const fetchFn = makeFetchSpy([
-      fileNodeGet, blobBody,
-      emailSetNotUpdated(['e-gone']),
-    ]);
+    const fetchFn = makeFetchSpy([fileNodeGet, blobBody, emailSetNotUpdated(['e-gone'])]);
     await expect(
       labelApplyCommit(makeCtx(fetchFn), {
         emailIds: ['e-gone'],

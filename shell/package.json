@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && node --max-old-space-size=3584 node_modules/vite/bin/vite.js build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
@@ -15,8 +15,8 @@
     "e2e:headed": "playwright test --headed",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b --noEmit",
-    "fmt": "prettier --write src",
-    "fmt:check": "prettier --check src",
+    "fmt": "prettier --ignore-path ../.gitignore --write src",
+    "fmt:check": "prettier --ignore-path ../.gitignore --check src",
     "a11y": "pa11y-ci --config .pa11yci.json",
     "a11y:preview": "vite preview --port 4173 --strictPort"
   },
@@ -29,7 +29,7 @@
     "oauth4webapi": "^3.8.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.27.0",
+    "react-router-dom": "^6.30.6",
     "squire-rte": "^2.4.4",
     "zod": "^3.23.8"
   },
@@ -38,6 +38,7 @@
     "@tauri-apps/cli": "^2",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.0.1",
+    "@types/node": "^22.7.5",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
@@ -47,7 +48,7 @@
     "open-props": "^1.7.23",
     "pa11y-ci": "^3.1.0",
     "typescript": "^5.6.3",
-    "vite": "^5.4.10",
-    "vitest": "^3.2.6"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
   }
 }

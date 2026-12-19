@@ -65,9 +65,9 @@ describe('crypto-envelope — domain separation (AAD)', () => {
     const key = await generateWrapKey();
     const kid = generateKid();
     const env = await encryptEnvelope({ key, kid, purpose: 'tokens.v1', value: { ok: 1 } });
-    await expect(
-      decryptEnvelope({ key, purpose: 'pkce.v1', envelope: env }),
-    ).rejects.toMatchObject({ code: 'decrypt_failed' });
+    await expect(decryptEnvelope({ key, purpose: 'pkce.v1', envelope: env })).rejects.toMatchObject(
+      { code: 'decrypt_failed' },
+    );
   });
 
   it('rejects decryption when the kid was tampered with', async () => {

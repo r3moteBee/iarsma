@@ -44,8 +44,8 @@
   --accent-h: 18;
   --accent-s: 100%;
   --accent-l: 60%;
-  --accent:        hsl(var(--accent-h) var(--accent-s) var(--accent-l));
-  --accent-hover:  hsl(var(--accent-h) var(--accent-s) calc(var(--accent-l) - 8%));
+  --accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+  --accent-hover: hsl(var(--accent-h) var(--accent-s) calc(var(--accent-l) - 8%));
   --accent-active: hsl(var(--accent-h) var(--accent-s) calc(var(--accent-l) - 14%));
   --accent-subtle: color-mix(in srgb, var(--accent) 13%, transparent);
   /* Foreground color for text/icons rendered on top of --accent.
@@ -73,14 +73,14 @@
 
   /* Borders — name the concept so we stop hardcoding --surface-3 in
    * border slots (§5.1). */
-  --border:        var(--surface-3);
+  --border: var(--surface-3);
   --border-strong: color-mix(in srgb, var(--surface-3) 55%, var(--text-3));
 
   /* Spacing — 4px grid scaled by --density. Touch targets are NOT
    * multiplied (Button/Input keep their pointer:coarse 44px minimums). */
   --density: 1;
-  --space-xs: calc(4px  * var(--density));
-  --space-sm: calc(8px  * var(--density));
+  --space-xs: calc(4px * var(--density));
+  --space-sm: calc(8px * var(--density));
   --space-md: calc(16px * var(--density));
   --space-lg: calc(24px * var(--density));
   --space-xl: calc(32px * var(--density));
@@ -107,7 +107,7 @@
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.20);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.2);
 
   /* Transitions */
   --transition-fast: 110ms ease;
@@ -120,7 +120,7 @@
 
 /* ── Dark mode ──────────────────────────────────────────────────── */
 
-[data-theme="dark"] {
+[data-theme='dark'] {
   /* Dark surfaces — same warm shift as light. The cool-blue tint of
    * the prior #16171a/#1d1f23/#2a2d33 ladder fought the orange accent
    * (oranges look slightly muddied against a cool dark grey). The
@@ -155,7 +155,7 @@
   --destructive: #e06a6a;
   --badge-system: #565b63;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.60);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.6);
 }

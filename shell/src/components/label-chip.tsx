@@ -21,11 +21,7 @@ export function LabelChip({ label }: LabelChipProps) {
       style={{ borderColor: label.color, color: label.color }}
       aria-label={label.name}
     >
-      <span
-        className={styles['dot']}
-        style={{ background: label.color }}
-        aria-hidden="true"
-      />
+      <span className={styles['dot']} style={{ background: label.color }} aria-hidden="true" />
       <span className={styles['name']}>{label.name}</span>
     </span>
   );

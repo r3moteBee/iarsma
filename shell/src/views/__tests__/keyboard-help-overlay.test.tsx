@@ -84,9 +84,15 @@ describe('KeyboardHelpOverlay — open state', () => {
     );
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { level: 3, name: 'Global' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('heading', { level: 3, name: 'Mailbox sidebar' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('heading', { level: 3, name: 'Thread list' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('heading', { level: 3, name: 'Thread view' })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('heading', { level: 3, name: 'Mailbox sidebar' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('heading', { level: 3, name: 'Thread list' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('heading', { level: 3, name: 'Thread view' }),
+    ).toBeInTheDocument();
   });
 });
 

@@ -93,23 +93,11 @@ const EMAIL_GET_MEMBERSHIPS_ONE = JSON.stringify({
 });
 
 const EMAIL_SET_UPDATE_OK = JSON.stringify({
-  methodResponses: [
-    [
-      'Email/set',
-      { accountId: 'c', updated: { 'em-1': null } },
-      '0',
-    ],
-  ],
+  methodResponses: [['Email/set', { accountId: 'c', updated: { 'em-1': null } }, '0']],
 });
 
 const EMAIL_SET_DESTROY_OK = JSON.stringify({
-  methodResponses: [
-    [
-      'Email/set',
-      { accountId: 'c', destroyed: ['em-1'] },
-      '0',
-    ],
-  ],
+  methodResponses: [['Email/set', { accountId: 'c', destroyed: ['em-1'] }, '0']],
 });
 
 /**
@@ -117,18 +105,15 @@ const EMAIL_SET_DESTROY_OK = JSON.stringify({
  * each JMAP API POST. The /.well-known/jmap GET is always satisfied
  * with the session fixture.
  */
-function makeSequencedFetch(
-  apiBodies: readonly string[],
-): { fetch: ReturnType<typeof vi.fn<typeof fetch>>; calls: string[] } {
+function makeSequencedFetch(apiBodies: readonly string[]): {
+  fetch: ReturnType<typeof vi.fn<typeof fetch>>;
+  calls: string[];
+} {
   const calls: string[] = [];
   let i = 0;
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.endsWith('/.well-known/jmap')) {
       return new Response(SESSION_FIXTURE, { status: 200, statusText: 'OK' });
     }
@@ -197,13 +182,7 @@ describe('mail.delete (two-stage soft delete, PR 19)', () => {
 
   it('throws when the account has no Trash mailbox', async () => {
     const noTrashList = JSON.stringify({
-      methodResponses: [
-        [
-          'Mailbox/get',
-          { accountId: 'c', list: [] },
-          '0',
-        ],
-      ],
+      methodResponses: [['Mailbox/get', { accountId: 'c', list: [] }, '0']],
     });
     const { fetch: fetchMock } = makeSequencedFetch([noTrashList]);
     const inv = jmapInvoker({
@@ -212,18 +191,14 @@ describe('mail.delete (two-stage soft delete, PR 19)', () => {
       fetch: fetchMock,
     });
 
-    await expect(inv.invoke('mail.delete', { emailIds: ['em-1'] })).rejects.toThrow(
-      /role: trash/i,
-    );
+    await expect(inv.invoke('mail.delete', { emailIds: ['em-1'] })).rejects.toThrow(/role: trash/i);
   });
 });
 
 describe('mail.list-ids (PR 30, powers Empty trash)', () => {
   it('returns the emailIds returned by Email/query against the mailbox', async () => {
     const queryOk = JSON.stringify({
-      methodResponses: [
-        ['Email/query', { accountId: 'c', ids: ['em-1', 'em-2', 'em-3'] }, '0'],
-      ],
+      methodResponses: [['Email/query', { accountId: 'c', ids: ['em-1', 'em-2', 'em-3'] }, '0']],
     });
     const { fetch: fetchMock, calls } = makeSequencedFetch([queryOk]);
     const inv = jmapInvoker({

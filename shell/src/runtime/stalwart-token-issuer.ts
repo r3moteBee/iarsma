@@ -44,9 +44,7 @@ type OidcEndpoints = {
 
 // ── Factory ───────────────────────────────────────────────────────
 
-export function stalwartTokenIssuer(
-  opts: StalwartTokenIssuerOptions,
-): AgentTokenIssuer {
+export function stalwartTokenIssuer(opts: StalwartTokenIssuerOptions): AgentTokenIssuer {
   const {
     issuerUrl,
     adminToken,
@@ -68,9 +66,7 @@ export function stalwartTokenIssuer(
     const url = `${issuerUrl}/.well-known/openid-configuration`;
     const res = await fetchFn(url);
     if (!res.ok) {
-      throw new Error(
-        `OIDC discovery failed: ${res.status} ${res.statusText}`,
-      );
+      throw new Error(`OIDC discovery failed: ${res.status} ${res.statusText}`);
     }
     const json = (await res.json()) as Record<string, unknown>;
     const tokenEndpoint = json['token_endpoint'];
@@ -82,9 +78,7 @@ export function stalwartTokenIssuer(
       typeof revocationEndpoint !== 'string' ||
       typeof introspectionEndpoint !== 'string'
     ) {
-      throw new Error(
-        'OIDC discovery response missing required endpoints',
-      );
+      throw new Error('OIDC discovery response missing required endpoints');
     }
 
     return { tokenEndpoint, revocationEndpoint, introspectionEndpoint };
@@ -123,24 +117,20 @@ export function stalwartTokenIssuer(
       const res = await fetchFn(endpoints.tokenEndpoint, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${adminToken}`,
+          Authorization: `Bearer ${adminToken}`,
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: body.toString(),
       });
 
       if (!res.ok) {
-        throw new Error(
-          `Token issuance failed: ${res.status} ${res.statusText}`,
-        );
+        throw new Error(`Token issuance failed: ${res.status} ${res.statusText}`);
       }
 
       const json = (await res.json()) as Record<string, unknown>;
       const accessToken = json['access_token'] as string;
       const expiresIn =
-        typeof json['expires_in'] === 'number'
-          ? json['expires_in']
-          : tokenOpts.lifetimeSec;
+        typeof json['expires_in'] === 'number' ? json['expires_in'] : tokenOpts.lifetimeSec;
 
       const tokenId = generateTokenId();
       const issuedAt = new Date(now()).toISOString();
@@ -190,16 +180,14 @@ export function stalwartTokenIssuer(
       const res = await fetchFn(endpoints.revocationEndpoint, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${adminToken}`,
+          Authorization: `Bearer ${adminToken}`,
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: body.toString(),
       });
 
       if (!res.ok) {
-        throw new Error(
-          `Token revocation failed: ${res.status} ${res.statusText}`,
-        );
+        throw new Error(`Token revocation failed: ${res.status} ${res.statusText}`);
       }
 
       await metadataStore.markRevoked(tokenId);
@@ -227,16 +215,14 @@ export function stalwartTokenIssuer(
       const res = await fetchFn(endpoints.introspectionEndpoint, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${adminToken}`,
+          Authorization: `Bearer ${adminToken}`,
           'Content-Type': 'application/x-www-form-urlencoded',
         },
         body: body.toString(),
       });
 
       if (!res.ok) {
-        throw new Error(
-          `Token introspection failed: ${res.status} ${res.statusText}`,
-        );
+        throw new Error(`Token introspection failed: ${res.status} ${res.statusText}`);
       }
 
       const json = (await res.json()) as Record<string, unknown>;

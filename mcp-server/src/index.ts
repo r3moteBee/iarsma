@@ -24,31 +24,26 @@ import { createMailDraftHandler } from './handlers/mail-draft.js';
 import { createMailModifyHandler } from './handlers/mail-modify.js';
 import { createMailSendHandler } from './handlers/mail-send.js';
 import { createMailboxListHandler } from './handlers/mailbox-list.js';
-import {
-  createSessionGetHandler,
-  loadSessionGetDeps,
-} from './handlers/session-get.js';
+import { createSessionGetHandler, loadSessionGetDeps } from './handlers/session-get.js';
 import { createThreadGetHandler } from './handlers/thread-get.js';
 import { createThreadListHandler } from './handlers/thread-list.js';
 import { createThreadSearchHandler } from './handlers/thread-search.js';
 import {
   loadHttpTransportConfig,
   startHttpTransport,
+  type HttpTransportConfig,
 } from './http-transport.js';
 import type { ToolHandler } from './invocation.js';
+import { makeScopeSet } from './scope-filter.js';
+import { createApproval, hashPreview } from './approval-bridge.js';
+import type { ApprovalSink } from './invocation.js';
 import { createIarsmaMcpServer } from './server.js';
 import { loadTools } from './tool-loader.js';
 
 async function main(): Promise<void> {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const repoRoot = path.resolve(here, '..', '..');
-  const defaultToolsDir = path.resolve(
-    repoRoot,
-    'tools',
-    'codegen',
-    'dist',
-    'tools',
-  );
+  const defaultToolsDir = path.resolve(repoRoot, 'tools', 'codegen', 'dist', 'tools');
   const toolsDir = process.env['IARSMA_TOOLS_DIR'] ?? defaultToolsDir;
 
   // eslint-disable-next-line no-console
@@ -133,9 +128,39 @@ async function main(): Promise<void> {
     `[iarsma-mcp] files.* wired (config ${githubConfigStore.current() === null ? 'NOT set — set IARSMA_GITHUB_TOKEN/OWNER/REPO or write run/github-config.json' : 'present'})`,
   );
 
+  // Scopes for callers with no per-agent identity (stdio, and HTTP calls
+  // that use the legacy IARSMA_MCP_HTTP_TOKEN). Comma-separated; empty by
+  // default, which denies every tool until the operator grants scopes.
+  const localScopes = makeScopeSet((process.env['IARSMA_LOCAL_SCOPES'] ?? '').split(','));
+  const localScopesLabel =
+    localScopes.size === 0 ? '<none — set IARSMA_LOCAL_SCOPES>' : [...localScopes].join(', ');
+  // eslint-disable-next-line no-console
+  console.error(`[iarsma-mcp] stdio / shared-secret scopes: ${localScopesLabel}`);
+
+  // D-062: agent commits of mail.send / mail.delete become pending
+  // approvals in the user's Approvals mailbox, written with the agent's
+  // own key. The browser runs them after the human approves.
+  const approvalSink: ApprovalSink | undefined =
+    sessionGetDeps === null
+      ? undefined
+      : async (req) =>
+          createApproval(
+            { jmapBaseUrl: sessionGetDeps.jmapBaseUrl, stalwartApiKey: req.bearerToken },
+            {
+              toolName: req.toolName,
+              requestingAgentId: req.agentId ?? 'unknown',
+              requestingAgentName: req.agentName ?? req.agentId ?? 'unknown',
+              params: req.params,
+              preview: req.preview,
+              previewHashHex: await hashPreview(req.preview),
+            },
+          );
+
   const stdioServer = createIarsmaMcpServer({
     tools,
     handlers,
+    localScopes,
+    ...(approvalSink !== undefined ? { approvalSink } : {}),
     ...(agentContext !== null ? { agentContext } : {}),
   });
   const transport = new StdioServerTransport();
@@ -166,11 +191,13 @@ async function main(): Promise<void> {
     //   3. **tokens.json** (legacy single-host): `IARSMA_TOKENS_FILE`.
     //   4. None: only the static `IARSMA_MCP_HTTP_TOKEN` verifier.
     let tokenStore: TokenStore | undefined;
+    // Legacy `/agents/*` management routes exist only for the file
+    // store; every other mode leaves them unwired (404).
+    let agentManagement: HttpTransportConfig['agentManagement'];
     let tokenStoreLabel = '<none — legacy IARSMA_MCP_HTTP_TOKEN only>';
     const adminToken = process.env['IARSMA_INTROSPECTION_ADMIN_TOKEN']?.trim();
     const introspectionIssuer =
-      process.env['IARSMA_INTROSPECTION_ISSUER_URL']?.trim() ??
-      sessionGetDeps?.jmapBaseUrl;
+      process.env['IARSMA_INTROSPECTION_ISSUER_URL']?.trim() ?? sessionGetDeps?.jmapBaseUrl;
     if (adminToken !== undefined && adminToken !== '' && introspectionIssuer !== undefined) {
       tokenStore = stalwartIntrospectionTokenStore({
         issuerUrl: introspectionIssuer,
@@ -178,9 +205,23 @@ async function main(): Promise<void> {
       });
       tokenStoreLabel = `stalwart-introspection @ ${introspectionIssuer}`;
     } else if (sessionGetDeps !== null) {
+      // files.* acts on the operator's GitHub repo, which Stalwart can't
+      // narrow per user, so only the named principals get files:* scopes.
+      const filesAllowedUsers = makeScopeSet(
+        (process.env['IARSMA_FILES_ALLOWED_USERS'] ?? '').split(','),
+      );
       tokenStore = stalwartSessionTokenStore({
         jmapBaseUrl: sessionGetDeps.jmapBaseUrl,
+        filesAllowedUsers,
       });
+      // eslint-disable-next-line no-console
+      console.error(
+        `[iarsma-mcp] files.* allowed for: ${
+          filesAllowedUsers.size === 0
+            ? '<nobody — set IARSMA_FILES_ALLOWED_USERS>'
+            : [...filesAllowedUsers].join(', ')
+        }`,
+      );
       tokenStoreLabel = `stalwart-session @ ${sessionGetDeps.jmapBaseUrl}`;
     } else {
       const tokensFile = process.env['IARSMA_TOKENS_FILE'];
@@ -188,6 +229,10 @@ async function main(): Promise<void> {
         const fileStore = fileTokenStore(tokensFile);
         tokenStore = fileStore;
         tokenStoreLabel = `file-store ${tokensFile}`;
+        // No JMAP base URL reaches this branch (setting one selects the
+        // session store above), so management answers 503 until the
+        // precedence changes — callers can't be authenticated without it.
+        agentManagement = {};
         process.on('SIGHUP', () => {
           // eslint-disable-next-line no-console
           console.error('[iarsma-mcp] SIGHUP received — reloading token store');
@@ -196,13 +241,20 @@ async function main(): Promise<void> {
       }
     }
 
-    const makeServer = () => createIarsmaMcpServer({
-      tools,
-      handlers,
-      ...(agentContext !== null ? { agentContext } : {}),
-    });
+    const makeServer = () =>
+      createIarsmaMcpServer({
+        tools,
+        handlers,
+        localScopes,
+        ...(approvalSink !== undefined ? { approvalSink } : {}),
+        ...(agentContext !== null ? { agentContext } : {}),
+      });
     const { port } = await startHttpTransport({
-      config: { ...httpConfig, tokenStore },
+      config: {
+        ...httpConfig,
+        tokenStore,
+        ...(agentManagement !== undefined ? { agentManagement } : {}),
+      },
       mcpServer: makeServer(),
       createServer: makeServer,
     });
@@ -212,15 +264,12 @@ async function main(): Promise<void> {
     );
   } else {
     // eslint-disable-next-line no-console
-    console.error(
-      '[iarsma-mcp] HTTP transport disabled — set IARSMA_MCP_HTTP_PORT to enable.',
-    );
+    console.error('[iarsma-mcp] HTTP transport disabled — set IARSMA_MCP_HTTP_PORT to enable.');
   }
 }
 
 const isMain =
-  process.argv[1] !== undefined &&
-  fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+  process.argv[1] !== undefined && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 
 if (isMain) {
   main().catch((e: unknown) => {
@@ -231,11 +280,7 @@ if (isMain) {
 }
 
 export { createIarsmaMcpServer, AGENT_CONTEXT_URN } from './server.js';
-export {
-  agentContextCapability,
-  loadAgentContext,
-  AgentContextError,
-} from './agent-context.js';
+export { agentContextCapability, loadAgentContext, AgentContextError } from './agent-context.js';
 export type { AgentContextUrn } from './agent-context.js';
 export {
   createSessionGetHandler,
@@ -279,11 +324,7 @@ export {
   loadMailSendDeps,
   MailSendConfigError,
 } from './handlers/mail-send.js';
-export type {
-  MailSendDeps,
-  MailSendInput,
-  MailSendResult,
-} from './handlers/mail-send.js';
+export type { MailSendDeps, MailSendInput, MailSendResult } from './handlers/mail-send.js';
 export {
   createMailModifyHandler,
   loadMailModifyDeps,
@@ -308,8 +349,6 @@ export type {
 } from './handlers/mail-delete.js';
 export { loadTools, ToolLoadError } from './tool-loader.js';
 export type { ToolRegistration } from './tool-loader.js';
-export { extractIdentity, AuthError, headersFromObject } from './auth.js';
-export type { AgentIdentity, HeadersLike } from './auth.js';
 export { makeScopeSet, hasAllScopes, visibleTools } from './scope-filter.js';
 export type { ScopeSet } from './scope-filter.js';
 export { createDispatcher } from './invocation.js';

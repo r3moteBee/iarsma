@@ -81,8 +81,6 @@ describe('a11y — SignedOutView', () => {
     // visually-hidden because the wordmark above provides the visual
     // brand mark. The accessible name now includes the product
     // ("Sign in to Iarsma") to be unambiguous in screen reader nav.
-    expect(
-      getByRole('heading', { name: 'Sign in to Iarsma', level: 1 }),
-    ).toBeInTheDocument();
+    expect(getByRole('heading', { name: 'Sign in to Iarsma', level: 1 })).toBeInTheDocument();
   });
 });

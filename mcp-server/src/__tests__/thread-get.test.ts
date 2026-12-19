@@ -173,8 +173,6 @@ describe('createThreadGetHandler — error paths', () => {
       bearerToken: 't',
       fetch: makeTwoStageFetch(SESSION_BODY, errBody),
     });
-    await expect(handler({ threadId: 'T1' }, ctx)).rejects.toThrow(
-      /method-error|tooManyMethods/,
-    );
+    await expect(handler({ threadId: 'T1' }, ctx)).rejects.toThrow(/method-error|tooManyMethods/);
   });
 });

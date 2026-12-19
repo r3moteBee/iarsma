@@ -14,22 +14,14 @@
 
 import { useCallback, useReducer } from 'react';
 import { useInvoker } from './invoker.js';
-import {
-  toToolError,
-  type DryRunPreview,
-  type ToolConfig,
-  type ToolError,
-} from './types.js';
+import { toToolError, type DryRunPreview, type ToolConfig, type ToolError } from './types.js';
 
 type WriteState = {
   readonly isLoading: boolean;
   readonly error: ToolError | undefined;
 };
 
-type WriteAction =
-  | { type: 'start' }
-  | { type: 'success' }
-  | { type: 'error'; error: ToolError };
+type WriteAction = { type: 'start' } | { type: 'success' } | { type: 'error'; error: ToolError };
 
 const INITIAL_STATE: WriteState = { isLoading: false, error: undefined };
 
@@ -80,11 +72,7 @@ export function useWriteHook<I, O>(opts: UseWriteHookOptions): UseWriteHookResul
         if (commitOpts.previewHashHex !== undefined) {
           invocationOpts.previewHashHex = commitOpts.previewHashHex;
         }
-        const result = await invoker.invoke<I, R>(
-          opts.name,
-          input,
-          invocationOpts,
-        );
+        const result = await invoker.invoke<I, R>(opts.name, input, invocationOpts);
         dispatch({ type: 'success' });
         return result as R;
       } catch (e) {
@@ -98,8 +86,7 @@ export function useWriteHook<I, O>(opts: UseWriteHookOptions): UseWriteHookResul
 
   const preview = useCallback((input: I) => run<DryRunPreview<O>>(input, true), [run]);
   const commit = useCallback(
-    (input: I, commitOpts: CommitOptions = {}) =>
-      run<O>(input, false, commitOpts),
+    (input: I, commitOpts: CommitOptions = {}) => run<O>(input, false, commitOpts),
     [run],
   );
   const reset = useCallback(() => dispatch({ type: 'success' }), []);

@@ -24,13 +24,7 @@
  *     skipped silently. Identity is required on every entry per D-047.
  */
 
-import type {
-  ActionLog,
-  AppendInput,
-  CallerClass,
-  Identity,
-  Provenance,
-} from './action-log.js';
+import type { ActionLog, AppendInput, CallerClass, Identity, Provenance } from './action-log.js';
 import type { InvocationOptions, Invoker } from './invoker.js';
 import { isLoggable } from './loggable-tools.js';
 import { affectedJsonFor, isDestructive } from './provenance-policy.js';
@@ -70,18 +64,16 @@ export type LoggingInvokerOptions = {
   }) => void;
   /** PR 44 — invoked when the inner invoker throws with
    *  `code === 'unauthorized'`. The wrapper still re-throws; this
-   *  callback exists so the App can clear stored tokens + bump the
-   *  auth atom, flipping the UI to SignedOutView instead of leaving
-   *  it rendering with a stale Bearer that will keep 401-ing. */
+   *  callback exists so the App can recover the session (one forced
+   *  token refresh, `refreshAfterUnauthorized`) or, if that is
+   *  rejected, end it and flip the UI to SignedOutView instead of
+   *  leaving it rendering with a stale Bearer that will keep 401-ing. */
   readonly onUnauthorized?: () => void;
 };
 
 const defaultOnAppendError = (toolName: string, error: unknown): void => {
   // eslint-disable-next-line no-console
-  console.warn(
-    `[iarsma] action-log append failed for ${toolName}:`,
-    error,
-  );
+  console.warn(`[iarsma] action-log append failed for ${toolName}:`, error);
 };
 
 export function loggingInvoker(opts: LoggingInvokerOptions): Invoker {
@@ -101,12 +93,13 @@ export function loggingInvoker(opts: LoggingInvokerOptions): Invoker {
         // PR 44 — surface unauthorized errors to App-level handler so
         // it can clear tokens + flip to SignedOutView. The error is
         // still re-thrown for normal failure-path handling.
-        if (
-          opts.onUnauthorized !== undefined &&
-          isUnauthorizedError(e)
-        ) {
-          try { opts.onUnauthorized(); } catch { /* never let the
-            handler break the rethrow */ }
+        if (opts.onUnauthorized !== undefined && isUnauthorizedError(e)) {
+          try {
+            opts.onUnauthorized();
+          } catch {
+            /* never let the
+            handler break the rethrow */
+          }
         }
         throw e;
       }
@@ -123,11 +116,7 @@ export function loggingInvoker(opts: LoggingInvokerOptions): Invoker {
       //     from the commit output (per-tool builder in
       //     provenance-policy.ts).
       const mode: 'preview' | 'commit' | undefined =
-        options.dryRun === true
-          ? 'preview'
-          : isDestructive(name)
-            ? 'commit'
-            : undefined;
+        options.dryRun === true ? 'preview' : isDestructive(name) ? 'commit' : undefined;
       let provenance: Provenance | undefined;
       if (mode === 'commit') {
         const affectedJson = affectedJsonFor(name, result);
@@ -159,10 +148,7 @@ export function loggingInvoker(opts: LoggingInvokerOptions): Invoker {
         // preview has nothing to undo). buildInverse returns null for
         // tools that aren't reversible-from-params alone (notably
         // mail.delete, which PR 22 will handle via provenance).
-        if (
-          opts.undoRegistry !== undefined &&
-          mode === 'commit'
-        ) {
+        if (opts.undoRegistry !== undefined && mode === 'commit') {
           const inv = buildInverse(name, input, result);
           if (inv !== null) {
             try {
@@ -171,7 +157,7 @@ export function loggingInvoker(opts: LoggingInvokerOptions): Invoker {
                 inverseAction: inv.inverseAction,
                 inverseParams: inv.inverseParams,
               });
-              if (opts.onUndoRegistered !== undefined) {
+              if (opts.onUndoRegistered !== undefined && options.undoOfSeq === undefined) {
                 try {
                   opts.onUndoRegistered({
                     tool: name,
@@ -187,10 +173,7 @@ export function loggingInvoker(opts: LoggingInvokerOptions): Invoker {
               // Best-effort — the modify succeeded; the user just
               // won't see an Undo button for it.
               // eslint-disable-next-line no-console
-              console.warn(
-                `[iarsma] undo-registry register failed for ${name}:`,
-                e,
-              );
+              console.warn(`[iarsma] undo-registry register failed for ${name}:`, e);
             }
           }
         }
@@ -206,8 +189,7 @@ export function loggingInvoker(opts: LoggingInvokerOptions): Invoker {
     // in the params field of that entry).
     ...(opts.inner.uploadAttachment !== undefined
       ? {
-          uploadAttachment: (blob, uploadOpts) =>
-            opts.inner.uploadAttachment!(blob, uploadOpts),
+          uploadAttachment: (blob, uploadOpts) => opts.inner.uploadAttachment!(blob, uploadOpts),
         }
       : {}),
     ...(opts.inner.resolveThreadEmailIds !== undefined

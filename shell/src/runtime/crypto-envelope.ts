@@ -150,11 +150,7 @@ export async function decryptEnvelope<T>(opts: {
  * The key never leaves the secure context — `extractable: false`.
  */
 export async function generateWrapKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey(
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  );
+  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
 /**

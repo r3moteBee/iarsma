@@ -107,9 +107,7 @@ export function loadAgentContext(env: NodeJS.ProcessEnv): AgentContextUrn | null
  * The shape `{ [URN]: value }` is the convention for namespaced extensions
  * carried over the MCP capabilities map.
  */
-export function agentContextCapability(
-  ctx: AgentContextUrn,
-): Record<string, AgentContextUrn> {
+export function agentContextCapability(ctx: AgentContextUrn): Record<string, AgentContextUrn> {
   return { [AGENT_CONTEXT_URN]: ctx };
 }
 
@@ -123,9 +121,7 @@ function readUrl(env: NodeJS.ProcessEnv, name: string): string | undefined {
   try {
     new URL(trimmed);
   } catch {
-    throw new AgentContextError(
-      `${name} is not a valid URL: ${JSON.stringify(trimmed)}`,
-    );
+    throw new AgentContextError(`${name} is not a valid URL: ${JSON.stringify(trimmed)}`);
   }
   return trimmed;
 }

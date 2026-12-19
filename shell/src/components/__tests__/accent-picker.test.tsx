@@ -40,10 +40,7 @@ describe('AccentPicker — structure', () => {
 
   it('starts with Ember selected by default', () => {
     renderPicker();
-    expect(screen.getByRole('radio', { name: 'Ember' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    expect(screen.getByRole('radio', { name: 'Ember' })).toHaveAttribute('aria-checked', 'true');
   });
 });
 
@@ -51,14 +48,8 @@ describe('AccentPicker — selection', () => {
   it('flips aria-checked when a swatch is clicked', () => {
     renderPicker();
     fireEvent.click(screen.getByRole('radio', { name: 'Sky' }));
-    expect(screen.getByRole('radio', { name: 'Sky' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    expect(screen.getByRole('radio', { name: 'Ember' })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
+    expect(screen.getByRole('radio', { name: 'Sky' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Ember' })).toHaveAttribute('aria-checked', 'false');
   });
 
   it('persists the choice to localStorage', () => {

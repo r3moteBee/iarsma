@@ -43,12 +43,9 @@ export type IndexedDbActionLogStoreOptions = {
   readonly idbFactory?: IDBFactory;
 };
 
-export function indexedDbActionLogStore(
-  opts: IndexedDbActionLogStoreOptions,
-): ActionLogStore {
+export function indexedDbActionLogStore(opts: IndexedDbActionLogStoreOptions): ActionLogStore {
   const factory: IDBFactory | null =
-    opts.idbFactory ??
-    (typeof indexedDB !== 'undefined' ? indexedDB : null);
+    opts.idbFactory ?? (typeof indexedDB !== 'undefined' ? indexedDB : null);
   if (factory === null) {
     // Caller's job to fall back; we don't auto-degrade here because
     // silently switching to in-memory means a "successful append" that
@@ -73,8 +70,7 @@ export function indexedDbActionLogStore(
           db.createObjectStore(STORE_ENTRIES);
         }
       };
-      req.onerror = () =>
-        reject(req.error ?? new Error('iarsma-action-log idb open failed'));
+      req.onerror = () => reject(req.error ?? new Error('iarsma-action-log idb open failed'));
       req.onsuccess = () => resolve(req.result);
     });
     return dbPromise;
@@ -107,8 +103,7 @@ export function indexedDbActionLogStore(
         const tx = db.transaction(STORE_ENTRIES, 'readonly');
         const req = tx.objectStore(STORE_ENTRIES).count();
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () =>
-          reject(req.error ?? new Error('action-log count failed'));
+        req.onerror = () => reject(req.error ?? new Error('action-log count failed'));
       });
     },
 
@@ -116,9 +111,7 @@ export function indexedDbActionLogStore(
       const db = await openDb();
       const env = await new Promise<CryptoEnvelope | null>((resolve, reject) => {
         const tx = db.transaction(STORE_ENTRIES, 'readonly');
-        const req = tx
-          .objectStore(STORE_ENTRIES)
-          .openCursor(null, 'prev');
+        const req = tx.objectStore(STORE_ENTRIES).openCursor(null, 'prev');
         req.onsuccess = () => {
           const cursor = req.result;
           if (cursor === null) {
@@ -127,8 +120,7 @@ export function indexedDbActionLogStore(
           }
           resolve(cursor.value as CryptoEnvelope);
         };
-        req.onerror = () =>
-          reject(req.error ?? new Error('action-log last failed'));
+        req.onerror = () => reject(req.error ?? new Error('action-log last failed'));
       });
       if (env === null) return null;
       return decryptRow(env);
@@ -149,8 +141,7 @@ export function indexedDbActionLogStore(
           out.push(cursor.value as CryptoEnvelope);
           cursor.continue();
         };
-        req.onerror = () =>
-          reject(req.error ?? new Error('action-log all failed'));
+        req.onerror = () => reject(req.error ?? new Error('action-log all failed'));
       });
       const rows: StoredEntry[] = [];
       for (const env of envs) {
@@ -169,13 +160,10 @@ export function indexedDbActionLogStore(
         const tx = db.transaction(STORE_ENTRIES, 'readonly');
         const req = tx.objectStore(STORE_ENTRIES).count();
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () =>
-          reject(req.error ?? new Error('action-log count for append failed'));
+        req.onerror = () => reject(req.error ?? new Error('action-log count for append failed'));
       });
       if (entry.seq !== existing) {
-        throw new Error(
-          `indexedDbActionLogStore: expected seq ${existing}, got ${entry.seq}`,
-        );
+        throw new Error(`indexedDbActionLogStore: expected seq ${existing}, got ${entry.seq}`);
       }
       const wk = await opts.auth.getWrapKey();
       const env = await encryptEnvelope({
@@ -188,10 +176,8 @@ export function indexedDbActionLogStore(
         const tx = db.transaction(STORE_ENTRIES, 'readwrite');
         tx.objectStore(STORE_ENTRIES).put(env, entry.seq);
         tx.oncomplete = () => resolve();
-        tx.onerror = () =>
-          reject(tx.error ?? new Error('action-log append failed'));
-        tx.onabort = () =>
-          reject(tx.error ?? new Error('action-log append aborted'));
+        tx.onerror = () => reject(tx.error ?? new Error('action-log append failed'));
+        tx.onabort = () => reject(tx.error ?? new Error('action-log append aborted'));
       });
     },
   };

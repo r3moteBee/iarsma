@@ -28,11 +28,13 @@ const EmailAddress = z.object({
 
 const Identity = z.object({
   id: z.string().describe('JMAP Identity id. Passed verbatim to `mail.send.identityId`.'),
-  name: z.string().describe('Display name the user picked for this identity ("Brent", "Brent (work)", etc.).'),
+  name: z
+    .string()
+    .describe('Display name the user picked for this identity ("Brent", "Brent (work)", etc.).'),
   email: z
     .string()
     .describe(
-      'Address the identity sends from. The relay rejects submissions whose `from` doesn\'t match this (or an allowed alias).',
+      "Address the identity sends from. The relay rejects submissions whose `from` doesn't match this (or an allowed alias).",
     ),
   replyTo: z
     .array(EmailAddress)
@@ -52,7 +54,9 @@ const Identity = z.object({
     .describe('HTML signature; same as `textSignature` but for the HTML body.'),
   mayDelete: z
     .boolean()
-    .describe('True iff the user is allowed to delete this identity (e.g., the primary identity is often pinned).'),
+    .describe(
+      'True iff the user is allowed to delete this identity (e.g., the primary identity is often pinned).',
+    ),
 });
 
 export const identityList = capability({

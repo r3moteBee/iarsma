@@ -102,9 +102,9 @@ describe('capability() — dry-run shape validation (D-046)', () => {
   } as const;
 
   it('rejects destructive contracts without a dryRun preview', () => {
-    expect(() =>
-      capability({ ...minimal, isDestructive: true } as never),
-    ).toThrow(/destructive contracts must declare/);
+    expect(() => capability({ ...minimal, isDestructive: true } as never)).toThrow(
+      /destructive contracts must declare/,
+    );
   });
 
   it('rejects non-destructive contracts that declare dryRun', () => {
@@ -144,8 +144,12 @@ describe('errorEnvelopeJsonSchema (D-043)', () => {
       additionalProperties: false,
     });
     expect((schema as { properties: Record<string, unknown> }).properties).toHaveProperty('code');
-    expect((schema as { properties: Record<string, unknown> }).properties).toHaveProperty('message');
-    expect((schema as { properties: Record<string, unknown> }).properties).toHaveProperty('details');
+    expect((schema as { properties: Record<string, unknown> }).properties).toHaveProperty(
+      'message',
+    );
+    expect((schema as { properties: Record<string, unknown> }).properties).toHaveProperty(
+      'details',
+    );
   });
 
   it('returns a fresh object per call (callers may mutate)', () => {

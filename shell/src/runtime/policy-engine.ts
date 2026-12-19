@@ -75,13 +75,17 @@ export function configurablePolicyEngine(rules: readonly PolicyRule[]): PolicyEn
         const toolMatch = rule.toolPattern === '*' || rule.toolPattern === ctx.toolName;
         const callerMatch =
           rule.callerClass === '*' ||
-          rule.callerClass === (ctx.callerIdentity as unknown as { callerClass?: string }).callerClass;
+          rule.callerClass ===
+            (ctx.callerIdentity as unknown as { callerClass?: string }).callerClass;
         if (toolMatch && callerMatch) {
           if (rule.decision === 'deny') {
             return { decision: 'deny', reason: rule.reason ?? 'Policy denied.' };
           }
           if (rule.decision === 'require_approval') {
-            return { decision: 'require_approval', reason: rule.reason ?? 'Requires human approval.' };
+            return {
+              decision: 'require_approval',
+              reason: rule.reason ?? 'Requires human approval.',
+            };
           }
           return { decision: 'allow' };
         }
@@ -95,8 +99,18 @@ export function configurablePolicyEngine(rules: readonly PolicyRule[]): PolicyEn
 /** Default policy rules for Phase 3b. */
 export const DEFAULT_POLICY_RULES: readonly PolicyRule[] = [
   // Destructive tools from agents require approval
-  { toolPattern: 'mail.send', callerClass: 'agent', decision: 'require_approval', reason: 'Sending mail requires human approval.' },
-  { toolPattern: 'mail.delete', callerClass: 'agent', decision: 'require_approval', reason: 'Deleting mail requires human approval.' },
+  {
+    toolPattern: 'mail.send',
+    callerClass: 'agent',
+    decision: 'require_approval',
+    reason: 'Sending mail requires human approval.',
+  },
+  {
+    toolPattern: 'mail.delete',
+    callerClass: 'agent',
+    decision: 'require_approval',
+    reason: 'Deleting mail requires human approval.',
+  },
   // Everything else: allow
   { toolPattern: '*', callerClass: '*', decision: 'allow' },
 ];

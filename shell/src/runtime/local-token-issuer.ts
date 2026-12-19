@@ -37,9 +37,7 @@ function generateTokenId(): string {
   return `tok-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function localTokenIssuer(
-  opts: LocalTokenIssuerOptions,
-): AgentTokenIssuer {
+export function localTokenIssuer(opts: LocalTokenIssuerOptions): AgentTokenIssuer {
   const { metadataStore, now = Date.now } = opts;
 
   return {
@@ -47,9 +45,7 @@ export function localTokenIssuer(
       const tokenId = generateTokenId();
       const secret = generateSecret();
       const issuedAt = new Date(now()).toISOString();
-      const expiresAt = new Date(
-        now() + tokenOpts.lifetimeSec * 1000,
-      ).toISOString();
+      const expiresAt = new Date(now() + tokenOpts.lifetimeSec * 1000).toISOString();
 
       await metadataStore.save({
         tokenId,
@@ -94,9 +90,7 @@ export function localTokenIssuer(
 
     async introspectToken(bearerToken): Promise<IntrospectionResult> {
       const all = await metadataStore.listAll();
-      const match = all.find(
-        (m) => m.secret === bearerToken && !m.revoked,
-      );
+      const match = all.find((m) => m.secret === bearerToken && !m.revoked);
       if (match === undefined) return null;
       const expired = new Date(match.expiresAt).getTime() < now();
       if (expired) return null;

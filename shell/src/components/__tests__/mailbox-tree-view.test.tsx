@@ -121,14 +121,8 @@ describe('MailboxTreeView — ARIA structure', () => {
 describe('MailboxTreeView — selection', () => {
   it('marks the row matching `selectedId` as aria-selected', () => {
     renderTree({ selectedId: 'Mb02' });
-    expect(screen.getByText('Sent').closest('li')).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.getByText('Inbox').closest('li')).toHaveAttribute(
-      'aria-selected',
-      'false',
-    );
+    expect(screen.getByText('Sent').closest('li')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Inbox').closest('li')).toHaveAttribute('aria-selected', 'false');
   });
 
   it('invokes onSelect with the mailbox id when a row is clicked', () => {
@@ -180,10 +174,7 @@ describe('MailboxTreeView — keyboard nav', () => {
     const tree = screen.getByRole('tree', { name: 'Mailboxes' });
     focusRow(screen.getByText('Inbox').closest('li')!);
     fireEvent.keyDown(tree, { key: 'ArrowLeft' });
-    expect(screen.getByText('Inbox').closest('li')).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
+    expect(screen.getByText('Inbox').closest('li')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Project')).toBeNull();
   });
 
@@ -225,10 +216,7 @@ describe('MailboxTreeView — collapse persistence', () => {
     // Second render: child should remain hidden.
     renderTree({ selectedId: 'Mb01' });
     expect(screen.queryByText('Project')).toBeNull();
-    expect(screen.getByText('Inbox').closest('li')).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
+    expect(screen.getByText('Inbox').closest('li')).toHaveAttribute('aria-expanded', 'false');
   });
 });
 

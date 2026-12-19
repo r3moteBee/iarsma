@@ -124,9 +124,7 @@ export function useActivityLog(opts: UseActivityLogOptions): UseActivityLogResul
 
   const [filters, setFilters] = useAtom(activityFiltersAtom);
   const [page, setPage] = useState(1);
-  const [undoBySeq, setUndoBySeq] = useState<ReadonlyMap<number, UndoEntry>>(
-    () => new Map(),
-  );
+  const [undoBySeq, setUndoBySeq] = useState<ReadonlyMap<number, UndoEntry>>(() => new Map());
 
   // Initial load + periodic refresh. Cheap enough on Phase-0 chain
   // sizes; Phase 1 swaps this for a count-watch and verified-prefix
@@ -176,10 +174,13 @@ export function useActivityLog(opts: UseActivityLogOptions): UseActivityLogResul
     return sorted.slice(start, start + DEFAULT_PAGE_SIZE);
   }, [sorted, page]);
 
-  const onFilterChange = useCallback((key: string, value: string | boolean) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
-    setPage(1);
-  }, [setFilters]);
+  const onFilterChange = useCallback(
+    (key: string, value: string | boolean) => {
+      setFilters((prev) => ({ ...prev, [key]: value }));
+      setPage(1);
+    },
+    [setFilters],
+  );
 
   // Per-token last-used map derived from the raw chain (not the
   // filtered view, so the Settings table sees the truth regardless
@@ -237,10 +238,7 @@ export function useActivityLog(opts: UseActivityLogOptions): UseActivityLogResul
   };
 }
 
-function mapEntry(
-  e: StoredEntry,
-  resolveAgentName: (tokenId: string) => string,
-): ActivityEntry {
+function mapEntry(e: StoredEntry, resolveAgentName: (tokenId: string) => string): ActivityEntry {
   const d = e.data;
   const actor = ((): string => {
     if (d.callerClass === 'ui') return 'You';

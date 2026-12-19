@@ -7,17 +7,11 @@ type EmptyStateProps = {
   readonly action?: { readonly label: string; readonly onClick: () => void };
 };
 
-export function EmptyState({
-  title,
-  description,
-  action,
-}: EmptyStateProps) {
+export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
     <div className={styles['root']}>
       <p className={styles['title']}>{title}</p>
-      {description !== undefined && (
-        <p className={styles['description']}>{description}</p>
-      )}
+      {description !== undefined && <p className={styles['description']}>{description}</p>}
       {action !== undefined && (
         <Button variant="secondary" onClick={action.onClick}>
           {action.label}

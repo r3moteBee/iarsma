@@ -156,10 +156,11 @@ describe('run (integration with the project contracts)', () => {
     // files.read + files.propose_write +
     // mailbox.create + mailbox.update + mailbox.delete +
     // label.list + label.create + label.update + label.delete + label.apply +
-    // calendar.create + calendar.update + calendar.delete.
+    // calendar.create + calendar.update + calendar.delete +
+    // event.create + event.update + event.delete.
     // Bump explicitly when adding contracts so a missing or duplicate
     // contract surfaces in code review.
-    expect(r.capabilities).toBe(29);
+    expect(r.capabilities).toBe(32);
   });
 
   it('produces openapi.json at the dist root', async () => {
@@ -181,9 +182,7 @@ describe('run (integration with the project contracts)', () => {
   });
 
   it('produces an MCP tool registration JSON per capability', async () => {
-    const reg = JSON.parse(
-      await fs.readFile(path.join(tmp, 'tools', 'session-get.json'), 'utf-8'),
-    );
+    const reg = JSON.parse(await fs.readFile(path.join(tmp, 'tools', 'session-get.json'), 'utf-8'));
     expect(reg.name).toBe('session.get');
     expect(reg.version).toBe('0.0.1');
     expect(reg.stability).toBe('experimental');
@@ -209,10 +208,7 @@ describe('run (integration with the project contracts)', () => {
   });
 
   it('produces a markdown docs page per capability', async () => {
-    const md = await fs.readFile(
-      path.join(tmp, 'docs', 'session-get.md'),
-      'utf-8',
-    );
+    const md = await fs.readFile(path.join(tmp, 'docs', 'session-get.md'), 'utf-8');
     expect(md).toContain('# `session.get`');
     expect(md).toContain('**Scopes:** `session:read`');
     expect(md).toContain('## Input');

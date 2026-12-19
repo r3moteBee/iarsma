@@ -92,9 +92,7 @@ export function PreviewCard({
   const showActions = status === 'pending' && (primary !== undefined || secondary !== undefined);
   const showStatus = status === 'approved' || status === 'denied';
 
-  const containerClass = inDialog
-    ? `${styles['card']} ${styles['cardInDialog']}`
-    : styles['card'];
+  const containerClass = inDialog ? `${styles['card']} ${styles['cardInDialog']}` : styles['card'];
 
   const hasHeader =
     title !== undefined ||
@@ -104,11 +102,7 @@ export function PreviewCard({
   const effectiveLabel = ariaLabel ?? title ?? 'Preview';
 
   return (
-    <section
-      role="group"
-      aria-label={effectiveLabel}
-      className={containerClass}
-    >
+    <section role="group" aria-label={effectiveLabel} className={containerClass}>
       {hasHeader ? (
         <header className={styles['header']}>
           {actor !== undefined ? (
@@ -172,9 +166,7 @@ export function PreviewCard({
           >
             {rawOpen ? 'Hide raw preview' : 'Show raw preview'}
           </button>
-          {rawOpen ? (
-            <pre className={styles['rawPre']}>{safeStringify(rawPreview)}</pre>
-          ) : null}
+          {rawOpen ? <pre className={styles['rawPre']}>{safeStringify(rawPreview)}</pre> : null}
         </div>
       ) : null}
 
@@ -182,9 +174,7 @@ export function PreviewCard({
         {showStatus ? (
           <span
             className={`${styles['statusPill']} ${
-              status === 'approved'
-                ? styles['statusPillApproved']
-                : styles['statusPillDenied']
+              status === 'approved' ? styles['statusPillApproved'] : styles['statusPillDenied']
             }`}
           >
             {status === 'approved' ? 'Approved' : 'Denied'}

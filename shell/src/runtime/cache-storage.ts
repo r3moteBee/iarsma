@@ -17,7 +17,7 @@
  *     separated so a corrupted thread can't decrypt as a mailbox row.
  *
  * Lifecycle:
- *   - `clearAll()` is called on sign-out alongside `clearTokens()`.
+ *   - `clearAll()` is called whenever a session ends (see auth-session.ts).
  *   - The store survives tab close. Cache from a previous sign-in
  *     survives only as long as the wrap key does — `indexedDbAuthStorage`
  *     persists the key, so cache survives reload; `inMemoryAuthStorage`
@@ -149,12 +149,9 @@ class IdbBlockedError extends Error {
   }
 }
 
-export function indexedDbCacheStorage(
-  opts: IndexedDbCacheStorageOptions,
-): CacheStorage {
+export function indexedDbCacheStorage(opts: IndexedDbCacheStorageOptions): CacheStorage {
   const factory: IDBFactory | null =
-    opts.idbFactory ??
-    (typeof indexedDB !== 'undefined' ? indexedDB : null);
+    opts.idbFactory ?? (typeof indexedDB !== 'undefined' ? indexedDB : null);
   if (factory === null) {
     return inMemoryCacheStorage();
   }
@@ -175,8 +172,7 @@ export function indexedDbCacheStorage(
           }
         }
       };
-      req.onerror = () =>
-        reject(req.error ?? new Error('iarsma-cache idb open failed'));
+      req.onerror = () => reject(req.error ?? new Error('iarsma-cache idb open failed'));
       req.onsuccess = () => {
         const db = req.result;
         // When a future schema upgrade opens at a higher version,
@@ -277,48 +273,31 @@ export function indexedDbCacheStorage(
 // changing the cache shape doesn't ripple into auth).
 // ──────────────────────────────────────────────────────────────────────
 
-function idbGet<T>(
-  db: IDBDatabase,
-  store: string,
-  key: IDBValidKey,
-): Promise<T | null> {
+function idbGet<T>(db: IDBDatabase, store: string, key: IDBValidKey): Promise<T | null> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readonly');
     const req = tx.objectStore(store).get(key);
     req.onsuccess = () => resolve((req.result as T | undefined) ?? null);
-    req.onerror = () =>
-      reject(req.error ?? new Error(`cache get ${store}/${String(key)} failed`));
+    req.onerror = () => reject(req.error ?? new Error(`cache get ${store}/${String(key)} failed`));
   });
 }
 
-function idbPut(
-  db: IDBDatabase,
-  store: string,
-  key: IDBValidKey,
-  value: unknown,
-): Promise<void> {
+function idbPut(db: IDBDatabase, store: string, key: IDBValidKey, value: unknown): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readwrite');
     tx.objectStore(store).put(value, key);
     tx.oncomplete = () => resolve();
-    tx.onerror = () =>
-      reject(tx.error ?? new Error(`cache put ${store}/${String(key)} failed`));
-    tx.onabort = () =>
-      reject(tx.error ?? new Error(`cache put ${store}/${String(key)} aborted`));
+    tx.onerror = () => reject(tx.error ?? new Error(`cache put ${store}/${String(key)} failed`));
+    tx.onabort = () => reject(tx.error ?? new Error(`cache put ${store}/${String(key)} aborted`));
   });
 }
 
-function idbDelete(
-  db: IDBDatabase,
-  store: string,
-  key: IDBValidKey,
-): Promise<void> {
+function idbDelete(db: IDBDatabase, store: string, key: IDBValidKey): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readwrite');
     tx.objectStore(store).delete(key);
     tx.oncomplete = () => resolve();
-    tx.onerror = () =>
-      reject(tx.error ?? new Error(`cache delete ${store}/${String(key)} failed`));
+    tx.onerror = () => reject(tx.error ?? new Error(`cache delete ${store}/${String(key)} failed`));
   });
 }
 
@@ -327,7 +306,6 @@ function idbClear(db: IDBDatabase, store: string): Promise<void> {
     const tx = db.transaction(store, 'readwrite');
     tx.objectStore(store).clear();
     tx.oncomplete = () => resolve();
-    tx.onerror = () =>
-      reject(tx.error ?? new Error(`cache clear ${store} failed`));
+    tx.onerror = () => reject(tx.error ?? new Error(`cache clear ${store} failed`));
   });
 }

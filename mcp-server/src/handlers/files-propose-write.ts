@@ -32,9 +32,7 @@ export type FilesProposeWriteDeps = {
 
 const BINARY_DIFF_PLACEHOLDER = '(binary content omitted from diff)';
 
-export function createFilesProposeWriteHandler(
-  deps: FilesProposeWriteDeps,
-): ToolHandler {
+export function createFilesProposeWriteHandler(deps: FilesProposeWriteDeps): ToolHandler {
   return async (input, ctx) => {
     const params = parseInput(input);
     const config = deps.configStore.current();
@@ -50,12 +48,7 @@ export function createFilesProposeWriteHandler(
     const isBinary = isBinaryPath(params.path);
     const unified = isBinary
       ? buildBinaryPlaceholder(params.path, current === null)
-      : unifiedDiff(
-          params.path,
-          current?.content ?? '',
-          params.content,
-          current === null,
-        );
+      : unifiedDiff(params.path, current?.content ?? '', params.content, current === null);
     const diff = {
       unified,
       baseSha: current?.sha ?? '',
@@ -137,9 +130,7 @@ export function unifiedDiff(
   const b = newText.length === 0 ? [] : newText.split('\n');
   const ops = diffLines(a, b);
 
-  const header = isCreate
-    ? `--- /dev/null\n+++ b/${path}\n`
-    : `--- a/${path}\n+++ b/${path}\n`;
+  const header = isCreate ? `--- /dev/null\n+++ b/${path}\n` : `--- a/${path}\n+++ b/${path}\n`;
 
   if (ops.every((op) => op.kind === 'eq')) {
     return header;
@@ -158,9 +149,7 @@ function diffLines(a: readonly string[], b: readonly string[]): readonly DiffOp[
   // Standard LCS DP table.
   const n = a.length;
   const m = b.length;
-  const dp: number[][] = Array.from({ length: n + 1 }, () =>
-    new Array(m + 1).fill(0),
-  );
+  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
       if (a[i] === b[j]) {
@@ -217,10 +206,7 @@ function collectHunks(
     // the next change is far enough away to start a new hunk).
     let end = idx;
     while (end < ops.length) {
-      if (
-        ops[end]!.kind === 'eq' &&
-        runLengthFrom(ops, end, 'eq') >= CONTEXT_LINES * 2
-      ) {
+      if (ops[end]!.kind === 'eq' && runLengthFrom(ops, end, 'eq') >= CONTEXT_LINES * 2) {
         break;
       }
       end++;
@@ -234,11 +220,7 @@ function collectHunks(
   return hunks;
 }
 
-function runLengthFrom(
-  ops: readonly DiffOp[],
-  start: number,
-  kind: DiffOp['kind'],
-): number {
+function runLengthFrom(ops: readonly DiffOp[], start: number, kind: DiffOp['kind']): number {
   let n = 0;
   while (start + n < ops.length && ops[start + n]!.kind === kind) n++;
   return n;

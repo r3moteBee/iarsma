@@ -29,18 +29,16 @@ export function exportToOpenInference(entries: readonly StoredEntry[]): readonly
       span_kind: spanKind,
       start_time: new Date(d.timestampMs).toISOString(),
       attributes: {
-        'caller_class': d.callerClass,
-        'identity': d.identity,
-        ...(d.mode !== undefined ? { 'mode': d.mode } : {}),
+        caller_class: d.callerClass,
+        identity: d.identity,
+        ...(d.mode !== undefined ? { mode: d.mode } : {}),
         'iarsma.schema_version': d.schemaVersion,
         'iarsma.hash_hex': entry.hashHex,
         'iarsma.prev_hash_hex': entry.prevHashHex,
         ...(d.provenance?.previewHashHex !== undefined
           ? { 'iarsma.preview_hash_hex': d.provenance.previewHashHex }
           : {}),
-        ...(d.agentTokenId !== undefined
-          ? { 'iarsma.agent_token_id': d.agentTokenId }
-          : {}),
+        ...(d.agentTokenId !== undefined ? { 'iarsma.agent_token_id': d.agentTokenId } : {}),
       },
       input: { value: d.paramsJson },
       ...(d.provenance?.affectedJson !== undefined
