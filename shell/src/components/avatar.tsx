@@ -13,7 +13,6 @@ type AvatarProps = {
 function nameToHue(name: string): number {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
-    // eslint-disable-next-line no-bitwise
     hash = ((hash << 5) - hash + name.charCodeAt(i)) | 0;
   }
   return Math.abs(hash) % 360;
@@ -26,15 +25,9 @@ function getInitials(name: string): string {
   return `${(parts[0]?.[0] ?? '').toUpperCase()}${(parts[parts.length - 1]?.[0] ?? '').toUpperCase()}`;
 }
 
-export function Avatar({
-  name,
-  size = 'md',
-  className,
-}: AvatarProps) {
+export function Avatar({ name, size = 'md', className }: AvatarProps) {
   const hue = nameToHue(name);
-  const classes = [styles['root'], styles[size], className]
-    .filter(Boolean)
-    .join(' ');
+  const classes = [styles['root'], styles[size], className].filter(Boolean).join(' ');
 
   return (
     <span

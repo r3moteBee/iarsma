@@ -13,7 +13,7 @@
  */
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 // Stub the wasm-bindings barrels — the runtime invoker.ts (now
 // pulled in transitively by VacationSection's useInvoker) loads
@@ -34,10 +34,14 @@ import { runAxe } from '../../__tests__/util/axe.js';
 import { IarsmaProvider } from '../../runtime/invoker.js';
 import { AgentSettingsView } from '../agent-settings-view.js';
 
+// Stands in for the generic `Invoker.invoke<I, O>`, so it keeps the
+// loose any-in/any-out shape `vi.fn()` had before vitest 4.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Procedure = (...args: any[]) => any;
+
 afterEach(cleanup);
 
 describe('AgentSettingsView', () => {
-
   describe('Sending section (PR 23, §8.5)', () => {
     function openSendingTab(): void {
       fireEvent.click(screen.getByTestId('settings-tab-sending'));
@@ -74,15 +78,12 @@ describe('AgentSettingsView', () => {
     });
   });
 
-
   describe('Signatures section (PR 33)', () => {
     function openSignaturesTab(): void {
       fireEvent.click(screen.getByTestId('settings-tab-signatures'));
     }
 
-    function renderWithInvoker(
-      invoker: { invoke: ReturnType<typeof vi.fn> },
-    ) {
+    function renderWithInvoker(invoker: { invoke: Mock<Procedure> }) {
       return render(
         <IarsmaProvider value={invoker}>
           <AgentSettingsView />
@@ -106,7 +107,7 @@ describe('AgentSettingsView', () => {
       },
     ];
 
-    it('hydrates the textarea from the first identity\'s textSignature', async () => {
+    it("hydrates the textarea from the first identity's textSignature", async () => {
       const invoke = vi.fn(async (name: string) => {
         if (name === 'identity.list') {
           return { identities: IDENTITIES };
@@ -121,7 +122,7 @@ describe('AgentSettingsView', () => {
       });
     });
 
-    it('switching identity resets the draft to that identity\'s signature', async () => {
+    it("switching identity resets the draft to that identity's signature", async () => {
       const invoke = vi.fn(async (name: string) => {
         if (name === 'identity.list') {
           return { identities: IDENTITIES };
@@ -189,9 +190,11 @@ describe('AgentSettingsView', () => {
         expect(calls.find((c) => c.name === 'identity.update')).toBeDefined();
       });
       expect(
-        (calls.find((c) => c.name === 'identity.update')?.input as {
-          patch: { textSignature: unknown };
-        }).patch.textSignature,
+        (
+          calls.find((c) => c.name === 'identity.update')?.input as {
+            patch: { textSignature: unknown };
+          }
+        ).patch.textSignature,
       ).toBeNull();
     });
 
@@ -215,9 +218,7 @@ describe('AgentSettingsView', () => {
       fireEvent.click(screen.getByTestId('settings-tab-vacation'));
     }
 
-    function renderWithInvoker(
-      invoker: { invoke: ReturnType<typeof vi.fn> },
-    ) {
+    function renderWithInvoker(invoker: { invoke: Mock<Procedure> }) {
       // VacationSection calls useInvoker() on mount; we wrap the
       // settings view in an IarsmaProvider so the hook resolves.
       return render(
@@ -248,16 +249,12 @@ describe('AgentSettingsView', () => {
         expect(cb.checked).toBe(true);
       });
       // Subject + body are populated.
-      expect((screen.getByLabelText(/subject/i) as HTMLInputElement).value).toBe(
-        'Out of office',
-      );
+      expect((screen.getByLabelText(/subject/i) as HTMLInputElement).value).toBe('Out of office');
       expect((screen.getByLabelText(/message/i) as HTMLTextAreaElement).value).toBe(
         'Back next week.',
       );
       // Date field strips the ISO time component.
-      expect((screen.getByLabelText(/start date/i) as HTMLInputElement).value).toBe(
-        '2026-06-10',
-      );
+      expect((screen.getByLabelText(/start date/i) as HTMLInputElement).value).toBe('2026-06-10');
     });
 
     it('Save calls vacation.set with the form contents', async () => {
@@ -316,9 +313,7 @@ describe('AgentSettingsView', () => {
 
   describe('accessibility', () => {
     it('has no axe violations', async () => {
-      const { container } = render(
-        <AgentSettingsView />,
-      );
+      const { container } = render(<AgentSettingsView />);
 
       expect(await runAxe(container)).toEqual([]);
     });

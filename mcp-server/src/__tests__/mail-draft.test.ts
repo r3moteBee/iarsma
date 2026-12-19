@@ -35,11 +35,7 @@ const EMAIL_SET_OK_BODY = JSON.stringify({
   ],
 });
 
-function makeTwoStageFetch(
-  sessionBody: string,
-  setBody: string,
-  setStatus = 200,
-): typeof fetch {
+function makeTwoStageFetch(sessionBody: string, setBody: string, setStatus = 200): typeof fetch {
   let call = 0;
   return vi.fn(async () => {
     call += 1;
@@ -153,9 +149,7 @@ describe('createMailDraftHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     const { mailboxId: _ignored, ...rest } = SAMPLE_INPUT;
-    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
-      /mailboxId/,
-    );
+    await expect(handler(rest, { dryRun: true, scopes: SCOPES })).rejects.toThrow(/mailboxId/);
   });
 
   it('rejects an empty body on commit', async () => {
@@ -165,8 +159,8 @@ describe('createMailDraftHandler — input validation', () => {
       fetch: vi.fn() as unknown as typeof fetch,
     });
     const { bodyText: _ignored, ...noBody } = SAMPLE_INPUT;
-    await expect(
-      handler(noBody, { dryRun: false, scopes: SCOPES }),
-    ).rejects.toThrow(/bodyText.*bodyHtml/);
+    await expect(handler(noBody, { dryRun: false, scopes: SCOPES })).rejects.toThrow(
+      /bodyText.*bodyHtml/,
+    );
   });
 });

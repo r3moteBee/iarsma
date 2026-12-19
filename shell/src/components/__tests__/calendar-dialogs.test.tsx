@@ -26,41 +26,31 @@ afterEach(cleanup);
 
 describe('CalendarDialog — create mode', () => {
   it('renders "New calendar" title and "Create" button', () => {
-    render(
-      <CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />,
-    );
+    render(<CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />);
     expect(screen.getByText('New calendar')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /create/i })).toBeInTheDocument();
   });
 
   it('renders with empty name input', () => {
-    render(
-      <CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />,
-    );
+    render(<CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />);
     expect(screen.getByLabelText(/calendar name/i)).toHaveValue('');
   });
 
   it('renders a ColorPalette (color swatches present)', () => {
-    render(
-      <CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />,
-    );
+    render(<CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />);
     // At least one color swatch button should be present
     const swatches = screen.getAllByRole('button', { name: /color #/i });
     expect(swatches.length).toBeGreaterThan(0);
   });
 
   it('submit button is disabled when name is empty', () => {
-    render(
-      <CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />,
-    );
+    render(<CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />);
     expect(screen.getByRole('button', { name: /create/i })).toBeDisabled();
   });
 
   it('calls onSubmit with name and default color when submitted', () => {
     const onSubmit = vi.fn();
-    render(
-      <CalendarDialog open mode="create" onClose={() => {}} onSubmit={onSubmit} />,
-    );
+    render(<CalendarDialog open mode="create" onClose={() => {}} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText(/calendar name/i), {
       target: { value: 'Work' },
     });
@@ -71,9 +61,7 @@ describe('CalendarDialog — create mode', () => {
 
   it('calls onSubmit with chosen color when a palette swatch is selected', () => {
     const onSubmit = vi.fn();
-    render(
-      <CalendarDialog open mode="create" onClose={() => {}} onSubmit={onSubmit} />,
-    );
+    render(<CalendarDialog open mode="create" onClose={() => {}} onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText(/calendar name/i), {
       target: { value: 'Personal' },
     });
@@ -84,9 +72,7 @@ describe('CalendarDialog — create mode', () => {
 
   it('calls onClose when Cancel is clicked', () => {
     const onClose = vi.fn();
-    render(
-      <CalendarDialog open mode="create" onClose={onClose} onSubmit={vi.fn()} />,
-    );
+    render(<CalendarDialog open mode="create" onClose={onClose} onSubmit={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -101,9 +87,7 @@ describe('CalendarDialog — create mode', () => {
         error="A calendar named 'Work' already exists."
       />,
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      "A calendar named 'Work' already exists.",
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent("A calendar named 'Work' already exists.");
   });
 
   it('resets name to empty when dialog reopens', () => {
@@ -113,12 +97,8 @@ describe('CalendarDialog — create mode', () => {
     fireEvent.change(screen.getByLabelText(/calendar name/i), {
       target: { value: 'Test' },
     });
-    rerender(
-      <CalendarDialog open={false} mode="create" onClose={() => {}} onSubmit={vi.fn()} />,
-    );
-    rerender(
-      <CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />,
-    );
+    rerender(<CalendarDialog open={false} mode="create" onClose={() => {}} onSubmit={vi.fn()} />);
+    rerender(<CalendarDialog open mode="create" onClose={() => {}} onSubmit={vi.fn()} />);
     expect(screen.getByLabelText(/calendar name/i)).toHaveValue('');
   });
 });

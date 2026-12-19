@@ -15,7 +15,15 @@
  * `mailbox-list.test.tsx` (which mocks the WASM bindings).
  */
 
-import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { Provider as JotaiProvider, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -94,8 +102,23 @@ function thread(
 
 const FIXTURES: ThreadListData = {
   threads: [
-    thread('T1', 'Welcome', 'Welcome Bot', 'Welcome to your new mailbox.', '2026-05-09T18:30:00Z', true),
-    thread('T2', 'Re: project plan', 'Alice', "Looks good — let's go with that schedule.", '2026-05-09T15:42:11Z', true, true),
+    thread(
+      'T1',
+      'Welcome',
+      'Welcome Bot',
+      'Welcome to your new mailbox.',
+      '2026-05-09T18:30:00Z',
+      true,
+    ),
+    thread(
+      'T2',
+      'Re: project plan',
+      'Alice',
+      "Looks good — let's go with that schedule.",
+      '2026-05-09T15:42:11Z',
+      true,
+      true,
+    ),
     thread('T3', '(no subject)', 'Bob', 'Hey can you send me…', '2026-05-09T09:01:55Z'),
   ],
   position: 0,
@@ -103,7 +126,13 @@ const FIXTURES: ThreadListData = {
 };
 
 /** Helper component that pre-selects a mailbox before rendering ThreadList. */
-function WithSelectedMailbox({ mailboxId, children }: { mailboxId: string; children: React.ReactNode }) {
+function WithSelectedMailbox({
+  mailboxId,
+  children,
+}: {
+  mailboxId: string;
+  children: React.ReactNode;
+}) {
   const setSelectedMailboxId = useSetAtom(selectedMailboxIdAtom);
   useEffect(() => {
     setSelectedMailboxId(mailboxId);
@@ -113,22 +142,26 @@ function WithSelectedMailbox({ mailboxId, children }: { mailboxId: string; child
 
 type MailboxFixture = { id: string; role?: string; name?: string };
 
-function renderThreadList(opts: {
-  data?: ThreadListData;
-  mailboxId?: string | null;
-  invokerError?: Error;
-  mailboxes?: ReadonlyArray<MailboxFixture>;
-  threadGet?: (input: { threadId: string }) => unknown;
-  onModify?: (input: unknown) => void;
-  onDelete?: (input: unknown) => void;
-  /** Task 8 — override the invoker's invoke and/or resolveThreadEmailIds
-   *  for bulk-action dispatch tests. When provided, these override the
-   *  default mail.modify / mail.delete handlers. */
-  invokerOverrides?: {
-    invoke?: (name: string, input: unknown) => Promise<never>;
-    resolveThreadEmailIds?: (ids: readonly string[]) => Promise<ReadonlyMap<string, readonly string[]>>;
-  };
-} = {}) {
+function renderThreadList(
+  opts: {
+    data?: ThreadListData;
+    mailboxId?: string | null;
+    invokerError?: Error;
+    mailboxes?: ReadonlyArray<MailboxFixture>;
+    threadGet?: (input: { threadId: string }) => unknown;
+    onModify?: (input: unknown) => void;
+    onDelete?: (input: unknown) => void;
+    /** Task 8 — override the invoker's invoke and/or resolveThreadEmailIds
+     *  for bulk-action dispatch tests. When provided, these override the
+     *  default mail.modify / mail.delete handlers. */
+    invokerOverrides?: {
+      invoke?: (name: string, input: unknown) => Promise<never>;
+      resolveThreadEmailIds?: (
+        ids: readonly string[],
+      ) => Promise<ReadonlyMap<string, readonly string[]>>;
+    };
+  } = {},
+) {
   const data = opts.data ?? FIXTURES;
   const mailboxId = opts.mailboxId === undefined ? 'Mb01' : opts.mailboxId;
   // Default mailbox list: a single "Mb01" with no role. Tests that
@@ -136,37 +169,40 @@ function renderThreadList(opts: {
   // `role: 'drafts'` entry.
   const mailboxes = (opts.mailboxes ?? [{ id: 'Mb01' }]) as ReadonlyArray<unknown>;
   const overrideInvoke = opts.invokerOverrides?.invoke;
-  const invoker = mockInvoker({
-    'thread.list': async () => {
-      if (opts.invokerError !== undefined) throw opts.invokerError;
-      return data;
+  const invoker = mockInvoker(
+    {
+      'thread.list': async () => {
+        if (opts.invokerError !== undefined) throw opts.invokerError;
+        return data;
+      },
+      'mailbox.list': async () => mailboxes,
+      'thread.get': async (input) => {
+        if (opts.threadGet !== undefined) {
+          return opts.threadGet(input as { threadId: string });
+        }
+        return { thread: { id: '', emailIds: [] }, emails: [] };
+      },
+      'mail.modify': async (input) => {
+        if (overrideInvoke !== undefined) return overrideInvoke('mail.modify', input);
+        opts.onModify?.(input);
+        return { modifiedCount: 1 };
+      },
+      'mail.delete': async (input) => {
+        if (overrideInvoke !== undefined) return overrideInvoke('mail.delete', input);
+        opts.onDelete?.(input);
+        return { deletedCount: 1 };
+      },
+      'label.apply': async (input) => {
+        if (overrideInvoke !== undefined) return overrideInvoke('label.apply', input);
+        return { modifiedCount: 1 };
+      },
     },
-    'mailbox.list': async () => mailboxes,
-    'thread.get': async (input) => {
-      if (opts.threadGet !== undefined) {
-        return opts.threadGet(input as { threadId: string });
-      }
-      return { thread: { id: '', emailIds: [] }, emails: [] };
+    {
+      ...(opts.invokerOverrides?.resolveThreadEmailIds !== undefined
+        ? { resolveThreadEmailIds: opts.invokerOverrides.resolveThreadEmailIds }
+        : {}),
     },
-    'mail.modify': async (input) => {
-      if (overrideInvoke !== undefined) return overrideInvoke('mail.modify', input);
-      opts.onModify?.(input);
-      return { modifiedCount: 1 };
-    },
-    'mail.delete': async (input) => {
-      if (overrideInvoke !== undefined) return overrideInvoke('mail.delete', input);
-      opts.onDelete?.(input);
-      return { deletedCount: 1 };
-    },
-    'label.apply': async (input) => {
-      if (overrideInvoke !== undefined) return overrideInvoke('label.apply', input);
-      return { modifiedCount: 1 };
-    },
-  }, {
-    ...(opts.invokerOverrides?.resolveThreadEmailIds !== undefined
-      ? { resolveThreadEmailIds: opts.invokerOverrides.resolveThreadEmailIds }
-      : {}),
-  });
+  );
   return render(
     <JotaiProvider>
       <IarsmaProvider value={invoker}>
@@ -399,12 +435,8 @@ describe('ThreadList — drafts click path', () => {
       <div
         data-testid="state-probe"
         data-compose-kind={compose.kind}
-        data-compose-subject={
-          compose.kind === 'open' ? compose.prefill.subject ?? '' : ''
-        }
-        data-compose-body-html={
-          compose.kind === 'open' ? compose.prefill.bodyHtml ?? '' : ''
-        }
+        data-compose-subject={compose.kind === 'open' ? (compose.prefill.subject ?? '') : ''}
+        data-compose-body-html={compose.kind === 'open' ? (compose.prefill.bodyHtml ?? '') : ''}
         data-selected-thread={selectedThread ?? ''}
       />
     );
@@ -413,8 +445,7 @@ describe('ThreadList — drafts click path', () => {
   it('opens the composer prefilled with the draft body when clicking a draft', async () => {
     const renderWithProbe = (opts: Parameters<typeof renderThreadList>[0]) => {
       const data = opts?.data ?? FIXTURES;
-      const mailboxId =
-        opts?.mailboxId === undefined ? 'Mb-drafts' : opts.mailboxId;
+      const mailboxId = opts?.mailboxId === undefined ? 'Mb-drafts' : opts.mailboxId;
       const mailboxes = (opts?.mailboxes ?? [
         { id: 'Mb-drafts', role: 'drafts' },
       ]) as ReadonlyArray<unknown>;
@@ -480,14 +511,8 @@ describe('ThreadList — drafts click path', () => {
     await waitFor(() => {
       const probe = screen.getByTestId('state-probe');
       expect(probe).toHaveAttribute('data-compose-kind', 'open');
-      expect(probe).toHaveAttribute(
-        'data-compose-subject',
-        'project plan (draft)',
-      );
-      expect(probe).toHaveAttribute(
-        'data-compose-body-html',
-        '<p>Here is the plan.</p>',
-      );
+      expect(probe).toHaveAttribute('data-compose-subject', 'project plan (draft)');
+      expect(probe).toHaveAttribute('data-compose-body-html', '<p>Here is the plan.</p>');
       // Drafts path doesn't touch selectedThreadIdAtom — the composer
       // is the user's surface for this thread.
       expect(probe).toHaveAttribute('data-selected-thread', '');
@@ -503,9 +528,10 @@ describe('ThreadList — drafts click path', () => {
     const listbox = screen.getByRole('list', { name: 'Threads' });
     fireEvent.click(listbox.querySelector('button[data-thread-id="T1"]')!);
     await waitFor(() => {
-      expect(
-        listbox.querySelector('button[data-thread-id="T1"]'),
-      ).toHaveAttribute('aria-current', 'true');
+      expect(listbox.querySelector('button[data-thread-id="T1"]')).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
     });
   });
 });
@@ -517,13 +543,7 @@ describe('ThreadList — drafts click path', () => {
 import { searchQueryAtom } from '../../mail-state.js';
 
 describe('ThreadList — search mode', () => {
-  function WithSearch({
-    query,
-    children,
-  }: {
-    query: string;
-    children: React.ReactNode;
-  }) {
+  function WithSearch({ query, children }: { query: string; children: React.ReactNode }) {
     const setQuery = useSetAtom(searchQueryAtom);
     useEffect(() => {
       setQuery(query);
@@ -564,18 +584,12 @@ describe('ThreadList — search mode', () => {
       </JotaiProvider>,
     );
     await waitFor(() => {
-      expect(
-        invokerCalls.find((c) => c.name === 'thread.search'),
-      ).toBeDefined();
+      expect(invokerCalls.find((c) => c.name === 'thread.search')).toBeDefined();
     });
     // thread.list MUST NOT be called once search mode is active.
-    expect(
-      invokerCalls.find((c) => c.name === 'thread.list'),
-    ).toBeUndefined();
+    expect(invokerCalls.find((c) => c.name === 'thread.list')).toBeUndefined();
     await waitFor(() => {
-      expect(
-        screen.getByRole('list', { name: 'Threads' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: 'Threads' })).toBeInTheDocument();
     });
   });
 
@@ -598,9 +612,7 @@ describe('ThreadList — search mode', () => {
       </JotaiProvider>,
     );
     await waitFor(() => {
-      expect(
-        screen.getByText(/no results for "nonexistent"/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/no results for "nonexistent"/i)).toBeInTheDocument();
     });
   });
 });
@@ -654,10 +666,12 @@ describe('ThreadList — per-row Delete outside Trash (PR 31)', () => {
 // ──────────────────────────────────────────────────────────────────────
 
 describe('ThreadList — Trash UI (PR 30)', () => {
-  function renderTrash(opts: {
-    listIds?: () => Promise<{ emailIds: string[] }>;
-    purge?: () => Promise<{ deletedCount: number }>;
-  } = {}) {
+  function renderTrash(
+    opts: {
+      listIds?: () => Promise<{ emailIds: string[] }>;
+      purge?: () => Promise<{ deletedCount: number }>;
+    } = {},
+  ) {
     const listIds = opts.listIds ?? (async () => ({ emailIds: ['em-1', 'em-2'] }));
     const purge = opts.purge ?? (async () => ({ deletedCount: 2 }));
     const calls: Array<{ name: string; input: unknown }> = [];
@@ -1118,12 +1132,7 @@ describe('multi-select checkbox', () => {
      *  assert it was NOT set by a checkbox click. */
     function ThreadOpenProbe() {
       const selectedThread = useAtomValue(selectedThreadIdAtom);
-      return (
-        <div
-          data-testid="thread-open-probe"
-          data-selected-thread={selectedThread ?? ''}
-        />
-      );
+      return <div data-testid="thread-open-probe" data-selected-thread={selectedThread ?? ''} />;
     }
 
     const invoker = mockInvoker({
@@ -1148,10 +1157,7 @@ describe('multi-select checkbox', () => {
     await new Promise((r) => setTimeout(r, 10));
     // selectedThreadIdAtom must remain unset — a checkbox click selects
     // the row for bulk actions, it does NOT open the thread view.
-    expect(screen.getByTestId('thread-open-probe')).toHaveAttribute(
-      'data-selected-thread',
-      '',
-    );
+    expect(screen.getByTestId('thread-open-probe')).toHaveAttribute('data-selected-thread', '');
     // The checkbox itself must be checked (multi-select state updated).
     expect(checkbox).toBeChecked();
   });
@@ -1225,8 +1231,7 @@ describe('bulk actions dispatch', () => {
   it('resolves selected threads and marks them read in one mail.modify', async () => {
     const modifyCalls: unknown[] = [];
     const resolveThreadEmailIds = vi.fn(
-      async (ids: readonly string[]) =>
-        new Map(ids.map((id) => [id, [`${id}-e1`, `${id}-e2`]])),
+      async (ids: readonly string[]) => new Map(ids.map((id) => [id, [`${id}-e1`, `${id}-e2`]])),
     );
     renderThreadList({
       invokerOverrides: {
@@ -1249,7 +1254,10 @@ describe('bulk actions dispatch', () => {
 
     await waitFor(() => expect(modifyCalls).toHaveLength(1));
     expect(resolveThreadEmailIds).toHaveBeenCalledTimes(1);
-    const call = modifyCalls[0] as { emailIds: string[]; patch: { keywords?: Record<string, unknown> } };
+    const call = modifyCalls[0] as {
+      emailIds: string[];
+      patch: { keywords?: Record<string, unknown> };
+    };
     expect(call.emailIds.length).toBe(4); // 2 threads × 2 emails
     expect(call.patch.keywords).toMatchObject({ $seen: true });
   });
@@ -1267,9 +1275,7 @@ describe('bulk actions dispatch', () => {
     fireEvent.click(boxes[0]!);
     const bulkBar2 = screen.getByRole('region', { name: /bulk actions/i });
     fireEvent.click(within(bulkBar2).getByRole('button', { name: /mark read/i }));
-    await waitFor(() =>
-      expect(screen.queryByText(/1 selected/i)).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByText(/1 selected/i)).not.toBeInTheDocument());
   });
 
   it('does NOT clear the selection when the bulk action invoke rejects', async () => {
@@ -1317,9 +1323,7 @@ describe('bulk actions dispatch', () => {
     const bulkBar = screen.getByRole('region', { name: /bulk actions/i });
     fireEvent.click(within(bulkBar).getByRole('button', { name: /mark read/i }));
     // Selection should be cleared even though invoke was skipped.
-    await waitFor(() =>
-      expect(screen.queryByText(/1 selected/i)).not.toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.queryByText(/1 selected/i)).not.toBeInTheDocument());
     // Mutator invoke must NOT have been called.
     expect(invokeCalls).toHaveLength(0);
   });
@@ -1365,18 +1369,21 @@ describe('bulk actions dispatch', () => {
     // Render with a labels prop so the BulkActionBar shows the Label menu.
     const invokeCalls: Array<{ name: string; input: unknown }> = [];
     const LABELS = [{ key: 'label_work', name: 'Work', color: '#ff6b35', order: 1 }];
-    const invoker = mockInvoker({
-      'thread.list': async () => FIXTURES,
-      'mailbox.list': async () => [{ id: 'Mb01' }],
-      'thread.get': async () => ({ thread: { id: '', emailIds: [] }, emails: [] }),
-      'label.apply': async (input) => {
-        invokeCalls.push({ name: 'label.apply', input });
-        return { modifiedCount: 1 };
+    const invoker = mockInvoker(
+      {
+        'thread.list': async () => FIXTURES,
+        'mailbox.list': async () => [{ id: 'Mb01' }],
+        'thread.get': async () => ({ thread: { id: '', emailIds: [] }, emails: [] }),
+        'label.apply': async (input) => {
+          invokeCalls.push({ name: 'label.apply', input });
+          return { modifiedCount: 1 };
+        },
       },
-    }, {
-      resolveThreadEmailIds: async (ids: readonly string[]) =>
-        new Map(ids.map((id) => [id, [`${id}-e1`]])),
-    });
+      {
+        resolveThreadEmailIds: async (ids: readonly string[]) =>
+          new Map(ids.map((id) => [id, [`${id}-e1`]])),
+      },
+    );
     render(
       <JotaiProvider>
         <IarsmaProvider value={invoker}>
@@ -1398,7 +1405,9 @@ describe('bulk actions dispatch', () => {
     await waitFor(() => expect(invokeCalls.find((c) => c.name === 'label.apply')).toBeDefined());
     const lc = invokeCalls.find((c) => c.name === 'label.apply')!;
     expect((lc.input as { emailIds: string[]; add: string[] }).add).toEqual(['label_work']);
-    expect((lc.input as { emailIds: string[]; add: string[] }).emailIds).toEqual([`${FIXTURES.threads[0]!.id}-e1`]);
+    expect((lc.input as { emailIds: string[]; add: string[] }).emailIds).toEqual([
+      `${FIXTURES.threads[0]!.id}-e1`,
+    ]);
   });
 
   it('bulk Delete issues one mail.delete with emailIds', async () => {

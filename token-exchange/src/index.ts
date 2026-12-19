@@ -57,9 +57,10 @@ async function main(): Promise<void> {
   });
 
   await app.listen({ port: config.port, host: config.host });
-  const discoveryNote = discovery === null
-    ? 'discovery=disabled (set IARSMA_WEBMAIL_MCP_URL to enable)'
-    : 'discovery=enabled at /.well-known/iarsma';
+  const discoveryNote =
+    discovery === null
+      ? 'discovery=disabled (set IARSMA_WEBMAIL_MCP_URL to enable)'
+      : 'discovery=enabled at /.well-known/iarsma';
   app.log.info(
     `[token-exchange] listening on ${config.host}:${config.port}, ` +
       `client_id=${config.clientId}, allowed_redirects=${config.allowedRedirectUris.length}, ` +
@@ -88,12 +89,12 @@ export {
   loadDiscoveryPayload,
 } from './discovery.js';
 export type { DiscoveryPayload } from './discovery.js';
-export { createExchanger, ExchangeError, parseTokenResponse, discoverTokenEndpoint } from './exchange.js';
-export type {
-  Exchanger,
-  ExchangerConfig,
-  ExchangeRequest,
-  ExchangeResponse,
+export {
+  createExchanger,
+  ExchangeError,
+  parseTokenResponse,
+  discoverTokenEndpoint,
 } from './exchange.js';
+export type { Exchanger, ExchangerConfig, ExchangeRequest, ExchangeResponse } from './exchange.js';
 export { buildServer } from './server.js';
 export type { ServerOptions } from './server.js';

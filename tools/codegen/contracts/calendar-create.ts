@@ -19,10 +19,21 @@ export const calendarCreate = capability({
     calendarId: z.string().describe('Server-issued id of the created calendar.'),
   }),
   errors: [
-    { code: 'calendar_name_invalid', description: 'Name is blank or contains forbidden characters.' },
+    {
+      code: 'calendar_name_invalid',
+      description: 'Name is blank or contains forbidden characters.',
+    },
   ],
   examples: [
-    { title: 'Create a colored calendar', input: { name: 'Work', color: '#ff6b35' }, output: { calendarId: 'cal-abc123' } },
-    { title: 'Create a plain calendar', input: { name: 'Personal' }, output: { calendarId: 'cal-def456' } },
+    {
+      title: 'Create a colored calendar',
+      input: { name: 'Work', color: '#ff6b35' },
+      output: { calendarId: 'cal-abc123' },
+    },
+    {
+      title: 'Create a plain calendar',
+      input: { name: 'Personal' },
+      output: { calendarId: 'cal-def456' },
+    },
   ],
 });

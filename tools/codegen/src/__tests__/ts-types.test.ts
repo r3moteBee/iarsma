@@ -43,9 +43,7 @@ describe('typeNodeToTypeScript — composites', () => {
   });
 
   it('renders empty record as Record<string, never>', () => {
-    expect(typeNodeToTypeScript({ kind: 'record', fields: [] })).toBe(
-      'Record<string, never>',
-    );
+    expect(typeNodeToTypeScript({ kind: 'record', fields: [] })).toBe('Record<string, never>');
   });
 
   it('renders record with required and optional fields', () => {
@@ -67,7 +65,12 @@ describe('typeNodeToTypeScript — composites', () => {
     const node: TypeNode = {
       kind: 'record',
       fields: [
-        { name: 'username', type: { kind: 'string' }, optional: false, description: 'Account email.' },
+        {
+          name: 'username',
+          type: { kind: 'string' },
+          optional: false,
+          description: 'Account email.',
+        },
       ],
     };
     const result = typeNodeToTypeScript(node);
@@ -104,7 +107,10 @@ describe('typeNodeToTypeScript — composites', () => {
       cases: [
         {
           tag: 'a',
-          payload: { kind: 'record', fields: [{ name: 'value', type: { kind: 'string' }, optional: false }] },
+          payload: {
+            kind: 'record',
+            fields: [{ name: 'value', type: { kind: 'string' }, optional: false }],
+          },
         },
         { tag: 'b', payload: null },
       ],
@@ -122,9 +128,7 @@ describe('typeNodeToTypeScript — composites', () => {
           name: 'outer',
           type: {
             kind: 'record',
-            fields: [
-              { name: 'inner', type: { kind: 'string' }, optional: false },
-            ],
+            fields: [{ name: 'inner', type: { kind: 'string' }, optional: false }],
           },
           optional: false,
         },

@@ -174,9 +174,9 @@ describe('loggingInvoker — error semantics', () => {
       log,
       getIdentity: () => ALICE,
     });
-    await expect(
-      wrapped.invoke('thread.list', { mailboxId: 'mb1' }),
-    ).rejects.toThrow('upstream blew up');
+    await expect(wrapped.invoke('thread.list', { mailboxId: 'mb1' })).rejects.toThrow(
+      'upstream blew up',
+    );
     expect(await store.count()).toBe(0);
   });
 
@@ -346,11 +346,7 @@ describe('loggingInvoker — chain integrity', () => {
     expect(all[0]!.prevHashHex).toBe('');
     expect(all[1]!.prevHashHex).toBe(all[0]!.hashHex);
     expect(all[2]!.prevHashHex).toBe(all[1]!.hashHex);
-    expect(all.map((e) => e.data.action)).toEqual([
-      'mailbox.list',
-      'thread.list',
-      'thread.get',
-    ]);
+    expect(all.map((e) => e.data.action)).toEqual(['mailbox.list', 'thread.list', 'thread.get']);
     // Full verify: link integrity + hash recomputation across the chain.
     expect(await log.verify()).toBeNull();
   });

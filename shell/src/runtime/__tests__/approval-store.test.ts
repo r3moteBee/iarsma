@@ -7,10 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  inMemoryApprovalStore,
-  type CreateApprovalInput,
-} from '../approval-store.js';
+import { inMemoryApprovalStore, type CreateApprovalInput } from '../approval-store.js';
 
 const sampleInput: CreateApprovalInput = {
   schemaVersion: 1,

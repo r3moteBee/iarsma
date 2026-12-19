@@ -26,10 +26,7 @@ import {
   SessionGetConfigError as JmapConfigError,
 } from './session-get.js';
 
-export {
-  JmapConfigError as ThreadListConfigError,
-  loadSessionGetDeps as loadThreadListDeps,
-};
+export { JmapConfigError as ThreadListConfigError, loadSessionGetDeps as loadThreadListDeps };
 export type ThreadListDeps = JmapDeps;
 
 export type EmailAddress = {
@@ -65,10 +62,7 @@ export type ThreadList = {
   readonly total?: number;
 };
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -160,9 +154,7 @@ export function createThreadListHandler(deps: ThreadListDeps): ToolHandler {
     try {
       raw = jmapClientEmail.parseEmailQueryResponse(text);
     } catch (e) {
-      throw new Error(
-        `JMAP Email/query response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP Email/query response could not be parsed: ${describe(e)}`);
     }
 
     return {
@@ -234,18 +226,14 @@ async function tryFetch(
   try {
     return await fetchImpl(url, init);
   } catch (e) {
-    throw new Error(
-      `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
 function requireOk(response: Response, label: string): void {
   if (response.ok) return;
   const code =
-    response.status === 401 || response.status === 403
-      ? 'unauthorized'
-      : 'jmap_http_error';
+    response.status === 401 || response.status === 403 ? 'unauthorized' : 'jmap_http_error';
   const err = new Error(`${label} returned ${response.status} ${response.statusText}`);
   (err as Error & { code?: string }).code = code;
   throw err;

@@ -16,7 +16,14 @@ import styles from './bottom-nav.module.css';
 
 function MailIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="2" y="4" width="20" height="16" rx="2" />
       <path d="M22 7l-10 7L2 7" />
     </svg>
@@ -25,7 +32,14 @@ function MailIcon() {
 
 function CalendarIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <line x1="16" y1="2" x2="16" y2="6" />
       <line x1="8" y1="2" x2="8" y2="6" />
@@ -36,7 +50,14 @@ function CalendarIcon() {
 
 function ContactsIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
       <circle cx="9" cy="7" r="4" />
       <path d="M23 21v-2a4 4 0 00-3-3.87" />
@@ -47,7 +68,14 @@ function ContactsIcon() {
 
 function ApprovalsIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M9 11l3 3L22 4" />
       <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
     </svg>
@@ -56,7 +84,14 @@ function ApprovalsIcon() {
 
 function ActivityIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
     </svg>
   );
@@ -64,7 +99,14 @@ function ActivityIcon() {
 
 function OutboxIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M22 2L11 13" />
       <path d="M22 2L15 22 11 13 2 9 22 2z" />
     </svg>
@@ -73,7 +115,14 @@ function OutboxIcon() {
 
 function SettingsIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
     </svg>
@@ -82,7 +131,14 @@ function SettingsIcon() {
 
 function MoreIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle cx="12" cy="12" r="1" />
       <circle cx="12" cy="5" r="1" />
       <circle cx="12" cy="19" r="1" />
@@ -92,7 +148,14 @@ function MoreIcon() {
 
 function SignOutIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" />
       <polyline points="16 17 21 12 16 7" />
       <line x1="21" y1="12" x2="9" y2="12" />
@@ -144,7 +207,10 @@ export function BottomNav({
   ];
 
   const isSecondaryActive =
-    activeView === 'activity' || activeView === 'settings' || activeView === 'outbox' || activeView === 'agents';
+    activeView === 'activity' ||
+    activeView === 'settings' ||
+    activeView === 'outbox' ||
+    activeView === 'agents';
 
   return (
     <>
@@ -169,14 +235,19 @@ export function BottomNav({
             type="button"
             className={styles.sheetItem}
             role="menuitem"
-            onClick={() => { onNavigate('outbox'); setMoreOpen(false); }}
+            onClick={() => {
+              onNavigate('outbox');
+              setMoreOpen(false);
+            }}
             aria-label={
               outboxCount !== undefined && outboxCount > 0
                 ? `Outbox (${outboxCount} pending)`
                 : 'Outbox'
             }
           >
-            <span className={styles.navIcon}><OutboxIcon /></span>
+            <span className={styles.navIcon}>
+              <OutboxIcon />
+            </span>
             Outbox
             {outboxCount !== undefined && outboxCount > 0 ? (
               <span className={styles.badge}>{outboxCount > 99 ? '99+' : outboxCount}</span>
@@ -187,36 +258,56 @@ export function BottomNav({
           type="button"
           className={styles.sheetItem}
           role="menuitem"
-          onClick={() => { onNavigate('agents'); setMoreOpen(false); }}
+          onClick={() => {
+            onNavigate('agents');
+            setMoreOpen(false);
+          }}
         >
-          <span className={styles.navIcon}><ActivityIcon /></span>
+          <span className={styles.navIcon}>
+            <ActivityIcon />
+          </span>
           Agents
         </button>
         <button
           type="button"
           className={styles.sheetItem}
           role="menuitem"
-          onClick={() => { onNavigate('activity'); setMoreOpen(false); }}
+          onClick={() => {
+            onNavigate('activity');
+            setMoreOpen(false);
+          }}
         >
-          <span className={styles.navIcon}><ActivityIcon /></span>
+          <span className={styles.navIcon}>
+            <ActivityIcon />
+          </span>
           Activity
         </button>
         <button
           type="button"
           className={styles.sheetItem}
           role="menuitem"
-          onClick={() => { onNavigate('settings'); setMoreOpen(false); }}
+          onClick={() => {
+            onNavigate('settings');
+            setMoreOpen(false);
+          }}
         >
-          <span className={styles.navIcon}><SettingsIcon /></span>
+          <span className={styles.navIcon}>
+            <SettingsIcon />
+          </span>
           Settings
         </button>
         <button
           type="button"
           className={`${styles.sheetItem} ${styles.sheetItemDanger}`}
           role="menuitem"
-          onClick={() => { onSignOut(); setMoreOpen(false); }}
+          onClick={() => {
+            onSignOut();
+            setMoreOpen(false);
+          }}
         >
-          <span className={styles.navIcon}><SignOutIcon /></span>
+          <span className={styles.navIcon}>
+            <SignOutIcon />
+          </span>
           Sign out
         </button>
       </div>
@@ -227,21 +318,28 @@ export function BottomNav({
           // "Mail" badges read as "unread"; everything else reads as "pending".
           const badgeWord = view === 'mail' ? 'unread' : 'pending';
           return (
-          <button
-            key={view}
-            type="button"
-            className={`${styles.navButton} ${activeView === view ? styles.navButtonActive : ''}`}
-            onClick={() => { onNavigate(view); setMoreOpen(false); }}
-            aria-current={activeView === view ? 'page' : undefined}
-            aria-label={badge !== undefined && badge > 0 ? `${label} (${badge} ${badgeWord})` : label}
-            data-testid={`bottom-nav-${view}`}
-          >
-            <span className={styles.navIcon}><Icon /></span>
-            {label}
-            {badge !== undefined && badge > 0 && (
-              <span className={styles.badge}>{badge > 99 ? '99+' : badge}</span>
-            )}
-          </button>
+            <button
+              key={view}
+              type="button"
+              className={`${styles.navButton} ${activeView === view ? styles.navButtonActive : ''}`}
+              onClick={() => {
+                onNavigate(view);
+                setMoreOpen(false);
+              }}
+              aria-current={activeView === view ? 'page' : undefined}
+              aria-label={
+                badge !== undefined && badge > 0 ? `${label} (${badge} ${badgeWord})` : label
+              }
+              data-testid={`bottom-nav-${view}`}
+            >
+              <span className={styles.navIcon}>
+                <Icon />
+              </span>
+              {label}
+              {badge !== undefined && badge > 0 && (
+                <span className={styles.badge}>{badge > 99 ? '99+' : badge}</span>
+              )}
+            </button>
           );
         })}
         <button
@@ -252,7 +350,9 @@ export function BottomNav({
           aria-expanded={moreOpen}
           data-testid="bottom-nav-more"
         >
-          <span className={styles.navIcon}><MoreIcon /></span>
+          <span className={styles.navIcon}>
+            <MoreIcon />
+          </span>
           More
         </button>
       </nav>

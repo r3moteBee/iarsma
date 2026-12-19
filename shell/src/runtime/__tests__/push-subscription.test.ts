@@ -119,23 +119,17 @@ describe('buildPushUrl — RFC 6570 expansion', () => {
       'https://srv/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}',
     );
     expect(out).not.toContain('{');
-    expect(out).toBe(
-      'https://srv/jmap/eventsource/?types=*&closeafter=state&ping=30',
-    );
+    expect(out).toBe('https://srv/jmap/eventsource/?types=*&closeafter=state&ping=30');
   });
 
   it('appends params when the URL has no template placeholders', () => {
     const out = buildPushUrl('https://srv/jmap/eventsource/');
-    expect(out).toBe(
-      'https://srv/jmap/eventsource/?types=*&closeafter=state&ping=30',
-    );
+    expect(out).toBe('https://srv/jmap/eventsource/?types=*&closeafter=state&ping=30');
   });
 
   it('uses `&` separator when a legacy URL already has a query', () => {
     const out = buildPushUrl('https://srv/jmap/eventsource/?token=abc');
-    expect(out).toBe(
-      'https://srv/jmap/eventsource/?token=abc&types=*&closeafter=state&ping=30',
-    );
+    expect(out).toBe('https://srv/jmap/eventsource/?token=abc&types=*&closeafter=state&ping=30');
   });
 
   it('never produces duplicate `types=` params from a templated URL', () => {

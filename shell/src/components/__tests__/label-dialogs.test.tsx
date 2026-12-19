@@ -79,9 +79,7 @@ describe('CreateLabelDialog', () => {
   });
 
   it('resets name to empty when dialog reopens', () => {
-    const { rerender } = render(
-      <CreateLabelDialog open onClose={() => {}} onSubmit={vi.fn()} />,
-    );
+    const { rerender } = render(<CreateLabelDialog open onClose={() => {}} onSubmit={vi.fn()} />);
     const input = screen.getByLabelText(/label name/i);
     fireEvent.change(input, { target: { value: 'Test' } });
     // Close and reopen
@@ -95,27 +93,13 @@ describe('CreateLabelDialog', () => {
 
 describe('RenameLabelDialog', () => {
   it('prefills the input with the current name', () => {
-    render(
-      <RenameLabelDialog
-        open
-        onClose={() => {}}
-        onSubmit={vi.fn()}
-        currentName="Work"
-      />,
-    );
+    render(<RenameLabelDialog open onClose={() => {}} onSubmit={vi.fn()} currentName="Work" />);
     expect(screen.getByLabelText(/new name/i)).toHaveValue('Work');
   });
 
   it('calls onSubmit with the new name', () => {
     const onSubmit = vi.fn();
-    render(
-      <RenameLabelDialog
-        open
-        onClose={() => {}}
-        onSubmit={onSubmit}
-        currentName="Work"
-      />,
-    );
+    render(<RenameLabelDialog open onClose={() => {}} onSubmit={onSubmit} currentName="Work" />);
     const input = screen.getByLabelText(/new name/i);
     fireEvent.change(input, { target: { value: 'Work 2025' } });
     fireEvent.click(screen.getByRole('button', { name: /rename/i }));
@@ -137,14 +121,7 @@ describe('RenameLabelDialog', () => {
 
   it('calls onClose when Cancel is clicked', () => {
     const onClose = vi.fn();
-    render(
-      <RenameLabelDialog
-        open
-        onClose={onClose}
-        onSubmit={vi.fn()}
-        currentName="Work"
-      />,
-    );
+    render(<RenameLabelDialog open onClose={onClose} onSubmit={vi.fn()} currentName="Work" />);
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -156,12 +133,7 @@ describe('RecolorLabelDialog', () => {
   it('calls onSubmit with the selected color', () => {
     const onSubmit = vi.fn();
     render(
-      <RecolorLabelDialog
-        open
-        onClose={() => {}}
-        onSubmit={onSubmit}
-        currentColor="#ff6b35"
-      />,
+      <RecolorLabelDialog open onClose={() => {}} onSubmit={onSubmit} currentColor="#ff6b35" />,
     );
     // Select blue
     fireEvent.click(screen.getByRole('button', { name: /color #3b82f6/i }));
@@ -171,12 +143,7 @@ describe('RecolorLabelDialog', () => {
 
   it('preselects the currentColor swatch (aria-pressed=true)', () => {
     render(
-      <RecolorLabelDialog
-        open
-        onClose={() => {}}
-        onSubmit={vi.fn()}
-        currentColor="#3b82f6"
-      />,
+      <RecolorLabelDialog open onClose={() => {}} onSubmit={vi.fn()} currentColor="#3b82f6" />,
     );
     const blueBtn = screen.getByRole('button', { name: /color #3b82f6/i });
     expect(blueBtn).toHaveAttribute('aria-pressed', 'true');
@@ -197,14 +164,7 @@ describe('RecolorLabelDialog', () => {
 
   it('calls onClose when Cancel is clicked', () => {
     const onClose = vi.fn();
-    render(
-      <RecolorLabelDialog
-        open
-        onClose={onClose}
-        onSubmit={vi.fn()}
-        currentColor="#ff6b35"
-      />,
-    );
+    render(<RecolorLabelDialog open onClose={onClose} onSubmit={vi.fn()} currentColor="#ff6b35" />);
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -214,41 +174,21 @@ describe('RecolorLabelDialog', () => {
 
 describe('DeleteLabelDialog', () => {
   it('shows the affected message count in the confirmation text', () => {
-    render(
-      <DeleteLabelDialog
-        open
-        onClose={() => {}}
-        onConfirm={vi.fn()}
-        affectedCount={5}
-      />,
-    );
+    render(<DeleteLabelDialog open onClose={() => {}} onConfirm={vi.fn()} affectedCount={5} />);
     expect(
       screen.getByText(/this will remove the label from 5 message\(s\)\./i),
     ).toBeInTheDocument();
   });
 
   it('shows "0 message(s)" when dry-run reports zero tagged messages', () => {
-    render(
-      <DeleteLabelDialog
-        open
-        onClose={() => {}}
-        onConfirm={vi.fn()}
-        affectedCount={0}
-      />,
-    );
+    render(<DeleteLabelDialog open onClose={() => {}} onConfirm={vi.fn()} affectedCount={0} />);
     expect(
       screen.getByText(/this will remove the label from 0 message\(s\)\./i),
     ).toBeInTheDocument();
   });
 
   it('shows neutral line when affectedCount is undefined (dry-run error path)', () => {
-    render(
-      <DeleteLabelDialog
-        open
-        onClose={() => {}}
-        onConfirm={vi.fn()}
-      />,
-    );
+    render(<DeleteLabelDialog open onClose={() => {}} onConfirm={vi.fn()} />);
     expect(
       screen.getByText(/this will delete the label and remove it from any tagged messages\./i),
     ).toBeInTheDocument();
@@ -257,28 +197,14 @@ describe('DeleteLabelDialog', () => {
 
   it('calls onConfirm when Delete button is clicked', () => {
     const onConfirm = vi.fn();
-    render(
-      <DeleteLabelDialog
-        open
-        onClose={() => {}}
-        onConfirm={onConfirm}
-        affectedCount={3}
-      />,
-    );
+    render(<DeleteLabelDialog open onClose={() => {}} onConfirm={onConfirm} affectedCount={3} />);
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
   it('calls onClose when Cancel is clicked', () => {
     const onClose = vi.fn();
-    render(
-      <DeleteLabelDialog
-        open
-        onClose={onClose}
-        onConfirm={vi.fn()}
-        affectedCount={0}
-      />,
-    );
+    render(<DeleteLabelDialog open onClose={onClose} onConfirm={vi.fn()} affectedCount={0} />);
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });

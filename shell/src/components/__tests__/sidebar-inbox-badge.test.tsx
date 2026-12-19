@@ -46,20 +46,8 @@ describe('Sidebar — Mail unread badge (PR 37)', () => {
   });
 
   it('Outbox badge still works alongside the Mail badge (independent prop)', () => {
-    render(
-      <Sidebar
-        {...BASE_PROPS}
-        inboxUnreadCount={4}
-        outboxCount={2}
-      />,
-    );
-    expect(screen.getByTestId('nav-mail')).toHaveAttribute(
-      'aria-label',
-      'Mail (4 unread)',
-    );
-    expect(screen.getByTestId('nav-outbox')).toHaveAttribute(
-      'aria-label',
-      'Outbox (2 pending)',
-    );
+    render(<Sidebar {...BASE_PROPS} inboxUnreadCount={4} outboxCount={2} />);
+    expect(screen.getByTestId('nav-mail')).toHaveAttribute('aria-label', 'Mail (4 unread)');
+    expect(screen.getByTestId('nav-outbox')).toHaveAttribute('aria-label', 'Outbox (2 pending)');
   });
 });

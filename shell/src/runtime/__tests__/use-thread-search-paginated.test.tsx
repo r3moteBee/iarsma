@@ -76,10 +76,9 @@ describe('useThreadSearchPaginated — first page', () => {
         };
       },
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: 'hit' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: 'hit' }), {
+      wrapper: wrap(invoker),
+    });
     await waitFor(() => expect(result.current.threads.length).toBe(1));
     expect(calls[0]).toEqual({ position: 0, limit: 50 });
     expect(result.current.total).toBe(1);
@@ -89,10 +88,9 @@ describe('useThreadSearchPaginated — first page', () => {
     const invoker = mockInvoker({
       'thread.search': async () => ({ threads: [], position: 0 }),
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: '' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: '' }), {
+      wrapper: wrap(invoker),
+    });
     expect(result.current.threads).toEqual([]);
     expect(result.current.isLoading).toBe(false);
   });
@@ -101,10 +99,9 @@ describe('useThreadSearchPaginated — first page', () => {
     const invoker = mockInvoker({
       'thread.search': async () => ({ threads: [], position: 0 }),
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: '   ' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: '   ' }), {
+      wrapper: wrap(invoker),
+    });
     expect(result.current.threads).toEqual([]);
   });
 });
@@ -113,16 +110,12 @@ describe('useThreadSearchPaginated — loadMore', () => {
   it('appends the next page rather than replacing it', async () => {
     const responses = [
       {
-        threads: Array.from({ length: 50 }, (_, i) =>
-          makeThread(`T${i}`, `subj ${i}`),
-        ),
+        threads: Array.from({ length: 50 }, (_, i) => makeThread(`T${i}`, `subj ${i}`)),
         position: 0,
         total: 75,
       },
       {
-        threads: Array.from({ length: 25 }, (_, i) =>
-          makeThread(`T${i + 50}`, `subj ${i + 50}`),
-        ),
+        threads: Array.from({ length: 25 }, (_, i) => makeThread(`T${i + 50}`, `subj ${i + 50}`)),
         position: 50,
         total: 75,
       },
@@ -131,10 +124,9 @@ describe('useThreadSearchPaginated — loadMore', () => {
     const invoker = mockInvoker({
       'thread.search': async () => responses[idx++],
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: 'hit' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: 'hit' }), {
+      wrapper: wrap(invoker),
+    });
     await waitFor(() => expect(result.current.threads.length).toBe(50));
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.threads.length).toBe(75));
@@ -156,10 +148,9 @@ describe('useThreadSearchPaginated — loadMore', () => {
         };
       },
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: 'hit' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: 'hit' }), {
+      wrapper: wrap(invoker),
+    });
     await waitFor(() => expect(result.current.threads.length).toBe(50));
     expect(result.current.hasMore).toBe(true);
     act(() => result.current.loadMore());
@@ -170,15 +161,11 @@ describe('useThreadSearchPaginated — loadMore', () => {
   it('hasMore flips false on a short page even with no total', async () => {
     const responses = [
       {
-        threads: Array.from({ length: 50 }, (_, i) =>
-          makeThread(`T${i}`, ''),
-        ),
+        threads: Array.from({ length: 50 }, (_, i) => makeThread(`T${i}`, '')),
         position: 0,
       },
       {
-        threads: Array.from({ length: 10 }, (_, i) =>
-          makeThread(`T${i + 50}`, ''),
-        ),
+        threads: Array.from({ length: 10 }, (_, i) => makeThread(`T${i + 50}`, '')),
         position: 50,
       },
     ];
@@ -186,10 +173,9 @@ describe('useThreadSearchPaginated — loadMore', () => {
     const invoker = mockInvoker({
       'thread.search': async () => responses[idx++],
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: 'q' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: 'q' }), {
+      wrapper: wrap(invoker),
+    });
     await waitFor(() => expect(result.current.threads.length).toBe(50));
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.threads.length).toBe(60));
@@ -214,10 +200,9 @@ describe('useThreadSearchPaginated — loadMore', () => {
         };
       },
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: 'q' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: 'q' }), {
+      wrapper: wrap(invoker),
+    });
     // Wait for the loading flag to become true (the first invoke has
     // hit the in-flight delay).
     await waitFor(() => expect(result.current.isLoading).toBe(true));
@@ -242,10 +227,10 @@ describe('useThreadSearchPaginated — query change resets', () => {
         };
       },
     });
-    const { result, rerender } = renderHook(
-      ({ q }) => useThreadSearchPaginated({ query: q }),
-      { wrapper: wrap(invoker), initialProps: { q: 'foo' } },
-    );
+    const { result, rerender } = renderHook(({ q }) => useThreadSearchPaginated({ query: q }), {
+      wrapper: wrap(invoker),
+      initialProps: { q: 'foo' },
+    });
     await waitFor(() => expect(result.current.threads.length).toBe(1));
     expect(queryArg).toBe('foo');
     rerender({ q: 'bar' });
@@ -262,9 +247,7 @@ describe('useThreadSearchPaginated — errors', () => {
         call++;
         if (call === 1) {
           return {
-            threads: Array.from({ length: 50 }, (_, i) =>
-              makeThread(`T${i}`, ''),
-            ),
+            threads: Array.from({ length: 50 }, (_, i) => makeThread(`T${i}`, '')),
             position: 0,
             total: 200,
           };
@@ -272,10 +255,9 @@ describe('useThreadSearchPaginated — errors', () => {
         throw new Error('boom');
       },
     });
-    const { result } = renderHook(
-      () => useThreadSearchPaginated({ query: 'q' }),
-      { wrapper: wrap(invoker) },
-    );
+    const { result } = renderHook(() => useThreadSearchPaginated({ query: 'q' }), {
+      wrapper: wrap(invoker),
+    });
     await waitFor(() => expect(result.current.threads.length).toBe(50));
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.error).toBeDefined());

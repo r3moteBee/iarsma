@@ -119,7 +119,9 @@
   border-radius: var(--radius-sm);
   color: var(--text-2);
   font-size: var(--text-md);
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
   position: relative;
 }
 
@@ -228,7 +230,9 @@
   border-radius: var(--radius-sm);
   font-size: 11px;
   line-height: 1;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .mailSectionToggle:hover {
@@ -254,7 +258,9 @@
   border-radius: var(--radius-sm);
   color: var(--text-2);
   font-size: var(--text-sm);
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .mailboxItem:hover {
@@ -341,7 +347,9 @@
   height: 28px;
   border-radius: var(--radius-sm);
   color: var(--text-3);
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 .themeButton:hover {

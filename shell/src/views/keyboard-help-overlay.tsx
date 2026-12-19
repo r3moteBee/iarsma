@@ -34,9 +34,7 @@ export function KeyboardHelpOverlay() {
   useEffect(() => {
     if (!open) return;
     previouslyFocusedRef.current =
-      typeof document !== 'undefined'
-        ? (document.activeElement as HTMLElement | null)
-        : null;
+      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
     dialogRef.current?.focus();
     return () => {
       previouslyFocusedRef.current?.focus();
@@ -115,15 +113,11 @@ export function KeyboardHelpOverlay() {
           </button>
         </header>
         {scopes.map((scope) => (
-          <BindingGroup
-            key={scope}
-            scope={scope}
-            bindings={grouped.get(scope) ?? []}
-          />
+          <BindingGroup key={scope} scope={scope} bindings={grouped.get(scope) ?? []} />
         ))}
         <p style={{ marginTop: '1em', color: 'var(--text-2)', fontSize: '0.9em' }}>
-          See <code>docs/keyboard.md</code> for the full reference, including
-          reserved bindings for future capabilities.
+          See <code>docs/keyboard.md</code> for the full reference, including reserved bindings for
+          future capabilities.
         </p>
       </div>
     </div>
@@ -136,35 +130,26 @@ function BindingGroup(props: {
 }) {
   return (
     <section aria-labelledby={`kbd-group-${props.scope}`}>
-      <h3
-        id={`kbd-group-${props.scope}`}
-        style={{ margin: '0.75em 0 0.25em', fontSize: '1em' }}
-      >
+      <h3 id={`kbd-group-${props.scope}`} style={{ margin: '0.75em 0 0.25em', fontSize: '1em' }}>
         {SCOPE_LABELS[props.scope]}
       </h3>
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <tbody>
           {props.bindings.map((b) => (
-            <tr
-              key={`${b.keys}|${b.action}`}
-              style={{ borderTop: '1px solid var(--border)' }}
-            >
+            <tr key={`${b.keys}|${b.action}`} style={{ borderTop: '1px solid var(--border)' }}>
               <th
                 scope="row"
                 style={{
                   textAlign: 'left',
                   width: '12em',
                   padding: '0.25em 0',
-                  fontFamily:
-                    'ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace',
+                  fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace',
                   fontWeight: 'normal',
                 }}
               >
                 <kbd>{b.keys}</kbd>
               </th>
-              <td style={{ padding: '0.25em 0', color: 'var(--text-1)' }}>
-                {b.action}
-              </td>
+              <td style={{ padding: '0.25em 0', color: 'var(--text-1)' }}>{b.action}</td>
             </tr>
           ))}
         </tbody>

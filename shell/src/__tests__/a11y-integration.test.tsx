@@ -195,8 +195,7 @@ function SignedInHarness() {
         >
           <h2 id="signedin-heading">Signed in</h2>
           <span>
-            alice@example.net (
-            <button type="button">Sign out</button>)
+            alice@example.net (<button type="button">Sign out</button>)
           </span>
         </header>
         <aside aria-label="Mailbox sidebar">
@@ -250,16 +249,10 @@ describe('a11y — signed-in shell integration', () => {
     // Exactly one main landmark.
     expect(screen.getAllByRole('main')).toHaveLength(1);
     // The mailbox column is an `<aside>` (complementary landmark).
-    expect(
-      screen.getByRole('complementary', { name: 'Mailbox sidebar' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Mailbox sidebar' })).toBeInTheDocument();
     // The two right columns are `<section aria-label>` (region role).
-    expect(
-      screen.getByRole('region', { name: 'Selected mailbox' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('region', { name: 'Selected thread' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Selected mailbox' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Selected thread' })).toBeInTheDocument();
   });
 
   it('uses a single h1 + monotonic heading order', async () => {

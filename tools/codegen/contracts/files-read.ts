@@ -24,10 +24,7 @@ export const filesRead = capability({
     'The returned `sha` is the current blob SHA — feed it to `files.propose_write` ' +
     'so the eventual commit can detect concurrent edits.',
   input: z.object({
-    path: z
-      .string()
-      .min(1)
-      .describe('File path relative to repo root.'),
+    path: z.string().min(1).describe('File path relative to repo root.'),
   }),
   output: z.object({
     path: z.string(),
@@ -35,9 +32,7 @@ export const filesRead = capability({
     size: z.number().int(),
     content: z
       .string()
-      .describe(
-        'File content. UTF-8 string for text files; base64 (no whitespace) for binaries.',
-      ),
+      .describe('File content. UTF-8 string for text files; base64 (no whitespace) for binaries.'),
     encoding: z
       .enum(['utf-8', 'base64'])
       .describe(

@@ -24,11 +24,22 @@ export const mailboxDelete = capability({
   }),
   dryRun: {
     preview: z.object({
-      affectedCount: z.number().int().describe('Messages that would move to Trash before the folder is destroyed.'),
+      affectedCount: z
+        .number()
+        .int()
+        .describe('Messages that would move to Trash before the folder is destroyed.'),
     }),
   },
   examples: [
-    { title: 'Delete an empty folder', input: { mailboxId: 'Mb-100' }, output: { deleted: true, movedToTrash: 0 } },
-    { title: 'Delete a folder with mail', input: { mailboxId: 'Mb-99' }, output: { deleted: true, movedToTrash: 12 } },
+    {
+      title: 'Delete an empty folder',
+      input: { mailboxId: 'Mb-100' },
+      output: { deleted: true, movedToTrash: 0 },
+    },
+    {
+      title: 'Delete a folder with mail',
+      input: { mailboxId: 'Mb-99' },
+      output: { deleted: true, movedToTrash: 12 },
+    },
   ],
 });

@@ -52,17 +52,13 @@ const SEND_INPUT: MailSendInput = {
   from: { name: 'Brent', email: 'brent@example.net' },
   to: [{ name: 'Alice', email: 'alice@example.net' }],
   subject: 'project plan',
-  bodyText: 'Hi Alice — here\'s the schedule.',
+  bodyText: "Hi Alice — here's the schedule.",
 };
 
 function makeRoutedFetch(): ReturnType<typeof vi.fn<typeof fetch>> {
   return vi.fn<typeof fetch>(async (input) => {
     const url =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.endsWith('/.well-known/jmap')) {
       return new Response(SESSION_FIXTURE, { status: 200, statusText: 'OK' });
     }
@@ -99,11 +95,9 @@ describe('jmapInvoker — mail.send', () => {
       getAuthToken: () => 'tok',
       fetch: fetchSpy,
     });
-    const preview = (await invoker.invoke<MailSendInput, unknown>(
-      'mail.send',
-      SEND_INPUT,
-      { dryRun: true },
-    )) as SendPreview;
+    const preview = (await invoker.invoke<MailSendInput, unknown>('mail.send', SEND_INPUT, {
+      dryRun: true,
+    })) as SendPreview;
 
     expect(preview.subject).toBe('project plan');
     expect(preview.recipients.to[0]?.email).toBe('alice@example.net');
@@ -154,7 +148,7 @@ describe('jmapInvoker — mail.send', () => {
       'mail.send',
       {
         ...noText,
-        bodyHtml: '<p>Hi <b>Alice</b> — here\'s the <i>schedule</i>.</p>',
+        bodyHtml: "<p>Hi <b>Alice</b> — here's the <i>schedule</i>.</p>",
       },
       { dryRun: true },
     )) as SendPreview;
@@ -189,11 +183,7 @@ describe('jmapInvoker — mail.send', () => {
       getAuthToken: () => 'tok',
       fetch: fetchSpy,
     });
-    const result = (await invoker.invoke<MailSendInput, unknown>(
-      'mail.send',
-      SEND_INPUT,
-      {},
-    )) as {
+    const result = (await invoker.invoke<MailSendInput, unknown>('mail.send', SEND_INPUT, {})) as {
       emailId: string;
       submissionId: string;
       sendAt?: string;

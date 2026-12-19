@@ -116,24 +116,18 @@ describe('serializeRoute', () => {
 
   it('serializes mail levels of selection', () => {
     expect(serializeRoute({ kind: 'mail' })).toBe('mail');
-    expect(serializeRoute({ kind: 'mail', mailboxId: 'Mb-inbox' })).toBe(
-      'mail/Mb-inbox',
+    expect(serializeRoute({ kind: 'mail', mailboxId: 'Mb-inbox' })).toBe('mail/Mb-inbox');
+    expect(serializeRoute({ kind: 'mail', mailboxId: 'Mb-inbox', threadId: 'T-001' })).toBe(
+      'mail/Mb-inbox/T-001',
     );
-    expect(
-      serializeRoute({ kind: 'mail', mailboxId: 'Mb-inbox', threadId: 'T-001' }),
-    ).toBe('mail/Mb-inbox/T-001');
   });
 
   it('attaches ?q=… when present', () => {
-    expect(serializeRoute({ kind: 'mail', query: 'hello world' })).toBe(
-      'mail?q=hello%20world',
-    );
+    expect(serializeRoute({ kind: 'mail', query: 'hello world' })).toBe('mail?q=hello%20world');
   });
 
   it('preserves the callback raw path', () => {
-    expect(serializeRoute({ kind: 'callback', raw: 'auth/callback' })).toBe(
-      'auth/callback',
-    );
+    expect(serializeRoute({ kind: 'callback', raw: 'auth/callback' })).toBe('auth/callback');
   });
 
   it('roundtrips parse → serialize → parse', () => {
@@ -153,21 +147,24 @@ describe('serializeRoute', () => {
 
 describe('routeFor / viewAndSelectionFor', () => {
   it('rolls activeView + selection into a Route', () => {
-    expect(
-      routeFor('mail', { mailboxId: 'Mb-inbox', threadId: 'T1', searchQuery: '' }),
-    ).toEqual({ kind: 'mail', mailboxId: 'Mb-inbox', threadId: 'T1' });
+    expect(routeFor('mail', { mailboxId: 'Mb-inbox', threadId: 'T1', searchQuery: '' })).toEqual({
+      kind: 'mail',
+      mailboxId: 'Mb-inbox',
+      threadId: 'T1',
+    });
   });
 
   it('omits the threadId when no mailbox is selected', () => {
-    expect(
-      routeFor('mail', { mailboxId: null, threadId: 'T1', searchQuery: '' }),
-    ).toEqual({ kind: 'mail' });
+    expect(routeFor('mail', { mailboxId: null, threadId: 'T1', searchQuery: '' })).toEqual({
+      kind: 'mail',
+    });
   });
 
   it('lifts a search query into the mail route', () => {
-    expect(
-      routeFor('mail', { mailboxId: null, threadId: null, searchQuery: 'invoice' }),
-    ).toEqual({ kind: 'mail', query: 'invoice' });
+    expect(routeFor('mail', { mailboxId: null, threadId: null, searchQuery: 'invoice' })).toEqual({
+      kind: 'mail',
+      query: 'invoice',
+    });
   });
 
   it('maps each non-mail ActiveView to its Route kind', () => {
@@ -181,9 +178,9 @@ describe('routeFor / viewAndSelectionFor', () => {
       'outbox',
       'settings',
     ] as const) {
-      expect(
-        routeFor(v, { mailboxId: null, threadId: null, searchQuery: '' }),
-      ).toEqual({ kind: v });
+      expect(routeFor(v, { mailboxId: null, threadId: null, searchQuery: '' })).toEqual({
+        kind: v,
+      });
     }
   });
 

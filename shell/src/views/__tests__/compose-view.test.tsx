@@ -16,14 +16,7 @@
  *   - axe-core baseline on the open modal.
  */
 
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider as JotaiProvider, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -216,9 +209,7 @@ function makeInvoker(
             : {}),
         });
         if (dryRun) {
-          return overrides.sendPreview !== undefined
-            ? overrides.sendPreview()
-            : SEND_PREVIEW;
+          return overrides.sendPreview !== undefined ? overrides.sendPreview() : SEND_PREVIEW;
         }
         return overrides.sendCommit !== undefined ? overrides.sendCommit() : SEND_OK;
       },
@@ -283,9 +274,7 @@ describe('ComposeView — open state', () => {
     expect(within(dialog).getByLabelText('Cc')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Bcc')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Subject')).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('textbox', { name: 'Message body' }),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: 'Message body' })).toBeInTheDocument();
   });
 
   it('Send button is disabled with no recipients', () => {
@@ -372,13 +361,9 @@ describe('ComposeView — send flow', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send…' }));
     await waitFor(() => {
-      expect(
-        screen.getByRole('dialog', { name: /send this message/i }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: /send this message/i })).toBeInTheDocument();
     });
-    const sentDryRun = calls.find(
-      (c) => c.name === 'mail.send' && c.dryRun,
-    );
+    const sentDryRun = calls.find((c) => c.name === 'mail.send' && c.dryRun);
     expect(sentDryRun).toBeDefined();
     expect(screen.getByText('alice@example.net')).toBeInTheDocument();
     expect(screen.getByText('Body content')).toBeInTheDocument();
@@ -397,14 +382,10 @@ describe('ComposeView — send flow', () => {
     });
     fireEvent.click(sendButtons[0]!);
     await waitFor(() => {
-      expect(
-        calls.find((c) => c.name === 'mail.send' && !c.dryRun),
-      ).toBeDefined();
+      expect(calls.find((c) => c.name === 'mail.send' && !c.dryRun)).toBeDefined();
     });
     await waitFor(() => {
-      expect(
-        screen.queryByRole('dialog', { name: /new message/i }),
-      ).toBeNull();
+      expect(screen.queryByRole('dialog', { name: /new message/i })).toBeNull();
     });
   });
 
@@ -416,13 +397,9 @@ describe('ComposeView — send flow', () => {
     const previewDialog = screen.getByRole('dialog', {
       name: /send this message/i,
     });
-    fireEvent.click(
-      within(previewDialog).getAllByRole('button', { name: 'Send' })[0]!,
-    );
+    fireEvent.click(within(previewDialog).getAllByRole('button', { name: 'Send' })[0]!);
     await waitFor(() => {
-      const commit = calls.find(
-        (c) => c.name === 'mail.send' && !c.dryRun,
-      );
+      const commit = calls.find((c) => c.name === 'mail.send' && !c.dryRun);
       expect(commit).toBeDefined();
       // 96-hex-char SHA-384 (the helper returns lowercase hex).
       expect(commit!.previewHashHex).toMatch(/^[0-9a-f]{96}$/);
@@ -439,13 +416,9 @@ describe('ComposeView — send flow', () => {
     });
     fireEvent.click(within(previewDialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => {
-      expect(
-        screen.queryByRole('dialog', { name: /send this message/i }),
-      ).toBeNull();
+      expect(screen.queryByRole('dialog', { name: /send this message/i })).toBeNull();
     });
-    expect(
-      screen.getByRole('dialog', { name: /new message/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /new message/i })).toBeInTheDocument();
     expect(calls.find((c) => c.name === 'mail.send' && !c.dryRun)).toBeUndefined();
   });
 });
@@ -461,9 +434,7 @@ describe('ComposeView — dismissal', () => {
     const dialog = screen.getByRole('dialog', { name: /new message/i });
     fireEvent(dialog, new Event('cancel'));
     await waitFor(() => {
-      expect(
-        screen.queryByRole('dialog', { name: /new message/i }),
-      ).toBeNull();
+      expect(screen.queryByRole('dialog', { name: /new message/i })).toBeNull();
     });
   });
 
@@ -475,9 +446,7 @@ describe('ComposeView — dismissal', () => {
     });
     fireEvent.click(cancelButtons[0]!);
     await waitFor(() => {
-      expect(
-        screen.queryByRole('dialog', { name: /new message/i }),
-      ).toBeNull();
+      expect(screen.queryByRole('dialog', { name: /new message/i })).toBeNull();
     });
   });
 });
@@ -486,17 +455,13 @@ describe('ComposeView — identity selector', () => {
   it('shows the single identity as static text (no dropdown when only one)', async () => {
     renderComposer();
     await waitFor(() => {
-      expect(
-        screen.getByText('Brent <brent@example.net>'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('Brent <brent@example.net>')).toBeInTheDocument();
     });
     // PR 47 — To/Cc/Bcc now expose role=combobox for autocomplete,
     // so just asserting "no combobox at all" no longer captures
     // intent. Narrow to the From-identity select specifically by
     // its label.
-    expect(
-      screen.queryByLabelText('From', { selector: 'select' }),
-    ).toBeNull();
+    expect(screen.queryByLabelText('From', { selector: 'select' })).toBeNull();
   });
 
   it('renders a dropdown when there are multiple identities, defaulting to the first', async () => {
@@ -541,19 +506,13 @@ describe('ComposeView — identity selector', () => {
       expect(screen.getByRole('button', { name: 'Send…' })).toBeEnabled();
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send…' }));
-    await waitFor(() =>
-      screen.getByRole('dialog', { name: /send this message/i }),
-    );
+    await waitFor(() => screen.getByRole('dialog', { name: /send this message/i }));
     const previewDialog = screen.getByRole('dialog', {
       name: /send this message/i,
     });
-    fireEvent.click(
-      within(previewDialog).getAllByRole('button', { name: 'Send' })[0]!,
-    );
+    fireEvent.click(within(previewDialog).getAllByRole('button', { name: 'Send' })[0]!);
     await waitFor(() => {
-      const commit = calls.find(
-        (c) => c.name === 'mail.send' && !c.dryRun,
-      );
+      const commit = calls.find((c) => c.name === 'mail.send' && !c.dryRun);
       expect(commit).toBeDefined();
       expect((commit!.input as { identityId: string }).identityId).toBe('I-2');
     });
@@ -567,9 +526,7 @@ describe('ComposeView — identity selector', () => {
     // Wait long enough for identity.list to resolve (synchronously
     // returns []). Send still gates on selectedIdentity !== null.
     await waitFor(() => {
-      expect(
-        screen.getByText(/no sending identities configured/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/no sending identities configured/i)).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: 'Send…' })).toBeDisabled();
   });
@@ -622,27 +579,21 @@ describe('ComposeView — attachments', () => {
       },
     });
     await waitFor(() => screen.getByText('doc.pdf'));
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Send…' })).toBeEnabled(),
-    );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send…' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Send…' }));
-    await waitFor(() =>
-      screen.getByRole('dialog', { name: /send this message/i }),
-    );
+    await waitFor(() => screen.getByRole('dialog', { name: /send this message/i }));
     const previewDialog = screen.getByRole('dialog', {
       name: /send this message/i,
     });
-    fireEvent.click(
-      within(previewDialog).getAllByRole('button', { name: 'Send' })[0]!,
-    );
+    fireEvent.click(within(previewDialog).getAllByRole('button', { name: 'Send' })[0]!);
     await waitFor(() => {
-      const commit = calls.find(
-        (c) => c.name === 'mail.send' && !c.dryRun,
-      );
+      const commit = calls.find((c) => c.name === 'mail.send' && !c.dryRun);
       expect(commit).toBeDefined();
-      const attachments = (commit!.input as {
-        attachments?: Array<{ blobId: string; name: string }>;
-      }).attachments;
+      const attachments = (
+        commit!.input as {
+          attachments?: Array<{ blobId: string; name: string }>;
+        }
+      ).attachments;
       expect(attachments).toBeDefined();
       expect(attachments![0]).toMatchObject({ name: 'doc.pdf' });
     });
@@ -713,8 +664,6 @@ describe('ComposeView — skippable send (U-10)', () => {
     await waitFor(() => {
       expect(calls.some((c) => c.name === 'mail.send' && !c.dryRun)).toBe(true);
     });
-    expect(
-      screen.queryByRole('dialog', { name: /send this message/i }),
-    ).toBeNull();
+    expect(screen.queryByRole('dialog', { name: /send this message/i })).toBeNull();
   });
 });

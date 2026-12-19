@@ -8,18 +8,9 @@ type CardProps = {
   readonly role?: string;
 };
 
-export function Card({
-  children,
-  className,
-  onClick,
-  role,
-}: CardProps) {
+export function Card({ children, className, onClick, role }: CardProps) {
   const isClickable = onClick !== undefined;
-  const classes = [
-    styles['root'],
-    isClickable ? styles['clickable'] : undefined,
-    className,
-  ]
+  const classes = [styles['root'], isClickable ? styles['clickable'] : undefined, className]
     .filter(Boolean)
     .join(' ');
 

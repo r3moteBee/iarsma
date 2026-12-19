@@ -16,7 +16,8 @@ import type { ToolError } from '../types.js';
 const SAMPLE_SESSION: Session = {
   username: 'user@example.net',
   apiUrl: 'https://sw-mail.example.net/jmap/',
-  downloadUrl: 'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
+  downloadUrl:
+    'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
   uploadUrl: 'https://sw-mail.example.net/jmap/upload/{accountId}/',
   eventSourceUrl:
     'https://sw-mail.example.net/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}',
@@ -26,10 +27,7 @@ const SAMPLE_SESSION: Session = {
 
 type FetchSpy = ReturnType<typeof makeFetchSpy>;
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
@@ -66,10 +64,7 @@ describe('buildCalendarListRequest', () => {
   it('produces correct JMAP Calendar/get request', () => {
     const body = buildCalendarListRequest({ accountId: 'c' });
     const parsed = JSON.parse(body);
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0][0]).toBe('Calendar/get');
     expect(parsed.methodCalls[0][1]).toMatchObject({
@@ -159,10 +154,7 @@ describe('fetchCalendarList', () => {
     expect(url).toBe(SAMPLE_SESSION.apiUrl);
     expect(init?.method).toBe('POST');
     const body = JSON.parse(String(init?.body));
-    expect(body.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(body.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(body.methodCalls[0][0]).toBe('Calendar/get');
     expect(body.methodCalls[0][1].accountId).toBe('c');
   });
@@ -261,10 +253,7 @@ describe('buildEventListRequest', () => {
       before: '2026-05-31T00:00:00Z',
     });
     const parsed = JSON.parse(body);
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(parsed.methodCalls).toHaveLength(2);
     expect(parsed.methodCalls[0][0]).toBe('CalendarEvent/query');
     expect(parsed.methodCalls[0][1].filter).toEqual({
@@ -462,10 +451,7 @@ describe('fetchEventList', () => {
     expect(url).toBe(SAMPLE_SESSION.apiUrl);
     expect(init?.method).toBe('POST');
     const body = JSON.parse(String(init?.body));
-    expect(body.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(body.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(body.methodCalls[0][0]).toBe('CalendarEvent/query');
     expect(body.methodCalls[0][1].filter).toEqual({
       after: '2026-05-24T00:00:00Z',
@@ -541,10 +527,7 @@ describe('buildEventGetRequest', () => {
   it('produces correct CalendarEvent/get request for a single event', () => {
     const body = buildEventGetRequest({ accountId: 'c', eventId: 'Ev01' });
     const parsed = JSON.parse(body);
-    expect(parsed.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(parsed.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(parsed.methodCalls).toHaveLength(1);
     expect(parsed.methodCalls[0][0]).toBe('CalendarEvent/get');
     expect(parsed.methodCalls[0][1]).toMatchObject({
@@ -607,9 +590,7 @@ describe('parseEventGetResponse', () => {
 
   it('throws not_found when list is empty', () => {
     const body = JSON.stringify({
-      methodResponses: [
-        ['CalendarEvent/get', { list: [], notFound: [] }, '0'],
-      ],
+      methodResponses: [['CalendarEvent/get', { list: [], notFound: [] }, '0']],
     });
     try {
       parseEventGetResponse(body);
@@ -648,10 +629,7 @@ describe('fetchEventGet', () => {
     expect(url).toBe(SAMPLE_SESSION.apiUrl);
     expect(init?.method).toBe('POST');
     const body = JSON.parse(String(init?.body));
-    expect(body.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:calendars',
-    ]);
+    expect(body.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:calendars']);
     expect(body.methodCalls[0][0]).toBe('CalendarEvent/get');
     expect(body.methodCalls[0][1].ids).toEqual(['Ev01']);
   });

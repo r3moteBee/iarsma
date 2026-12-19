@@ -73,30 +73,10 @@ tauri-build:
 # cargo-component emits to target/wasm32-wasip1/ — the outer artifacts are
 # Component Model components despite the wasip1 inner core modules (D-038).
 #
-# Auto-discovers every workspace component under `components/<name>/`
-# (C2 from the pre-Phase-1 audit). New components are picked up
-# automatically — this recipe stays in lockstep with the Cargo workspace
-# without a separate list to maintain. Placeholder WIT (`world
-# placeholder { }`) transpiles to near-empty bindings without error; the
-# bindings light up when the WIT is filled in.
+# Delegates to the script CI and the release workflow run, so the pinned
+# jco version and the component auto-discovery live in one place.
 wasm:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    COMPONENTS=()
-    for dir in components/*/; do
-        COMPONENTS+=("$(basename "$dir")")
-    done
-    for c in "${COMPONENTS[@]}"; do
-        cargo component build -p "$c" --release
-        out="wasm-bindings/$c"
-        rm -rf "$out"
-        mkdir -p "$out"
-        wasm_underscored="${c//-/_}"
-        jco transpile "target/wasm32-wasip1/release/${wasm_underscored}.wasm" \
-            -o "$out" \
-            --name "$wasm_underscored"
-        echo "✓ $c transpiled to $out/"
-    done
+    bash .github/scripts/build-wasm.sh
 
 # Produce iarsma.zip from the shell's dist/. Idempotent: rebuilds wasm
 # bindings, codegen artifacts, and the Vite bundle from scratch so the

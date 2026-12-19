@@ -75,6 +75,7 @@ export type EventFormData = {
   readonly date: string; // YYYY-MM-DD
   readonly startTime: string; // HH:MM
   readonly duration: string; // ISO duration "PT30M", "PT1H", "PT2H", "P1D"
+  readonly calendarId?: string;
   readonly description?: string;
   readonly location?: string;
   /** PR 54 — when present and non-empty, the host wraps these into
@@ -150,8 +151,29 @@ function formatDateId(date: Date): string {
 }
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const DAY_NAMES_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
+const DAY_NAMES_FULL = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
 
 function getMonthDays(year: number, month: number): Date[] {
   const firstDay = new Date(year, month, 1);
@@ -294,20 +316,26 @@ export function CalendarView({
   }, []);
 
   // Open new-event form for a specific date (from day cell click)
-  const handleDayCellCreate = useCallback((day: Date) => {
-    const dateStr = formatDateId(day);
-    openNewEventForm(dateStr);
-    onCreateEvent?.(day);
-  }, [openNewEventForm, onCreateEvent]);
+  const handleDayCellCreate = useCallback(
+    (day: Date) => {
+      const dateStr = formatDateId(day);
+      openNewEventForm(dateStr);
+      onCreateEvent?.(day);
+    },
+    [openNewEventForm, onCreateEvent],
+  );
 
   // Handle clicking an event — open detail view
-  const handleEventClick = useCallback((eventId: string) => {
-    const evt = events.find((e) => e.id === eventId);
-    if (evt !== undefined) {
-      setDialogMode({ kind: 'detail', event: evt });
-    }
-    onEventClick?.(eventId);
-  }, [events, onEventClick]);
+  const handleEventClick = useCallback(
+    (eventId: string) => {
+      const evt = events.find((e) => e.id === eventId);
+      if (evt !== undefined) {
+        setDialogMode({ kind: 'detail', event: evt });
+      }
+      onEventClick?.(eventId);
+    },
+    [events, onEventClick],
+  );
 
   const closeDialog = useCallback(() => {
     setDialogMode({ kind: 'closed' });
@@ -318,9 +346,13 @@ export function CalendarView({
     if (view === 'month') {
       onDateChange(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
     } else if (view === 'week') {
-      onDateChange(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 7));
+      onDateChange(
+        new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 7),
+      );
     } else {
-      onDateChange(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 1));
+      onDateChange(
+        new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() - 1),
+      );
     }
   }, [view, currentDate, onDateChange]);
 
@@ -328,9 +360,13 @@ export function CalendarView({
     if (view === 'month') {
       onDateChange(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
     } else if (view === 'week') {
-      onDateChange(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 7));
+      onDateChange(
+        new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 7),
+      );
     } else {
-      onDateChange(new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 1));
+      onDateChange(
+        new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate() + 1),
+      );
     }
   }, [view, currentDate, onDateChange]);
 
@@ -347,7 +383,12 @@ export function CalendarView({
     const onKey = (e: KeyboardEvent) => {
       // Don't capture if focus is in an input or dialog is open
       const target = e.target;
-      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      )
+        return;
 
       switch (e.key) {
         case 'ArrowLeft':
@@ -392,7 +433,9 @@ export function CalendarView({
        *  nav; right = SegmentedControl + New Event (primary). Reads
        *  cleaner and matches the mail reading-pane bar. */}
       <div className={styles.header}>
-        <h2 id="calendar-heading" className="sr-only">Calendar</h2>
+        <h2 id="calendar-heading" className="sr-only">
+          Calendar
+        </h2>
 
         {/* Left cluster: label + nav */}
         <div className={styles.headerLeft}>
@@ -436,7 +479,7 @@ export function CalendarView({
             onChange={onViewChange}
             size="sm"
           />
-          {(onSaveEvent !== undefined || onUpdateEvent !== undefined) ? (
+          {onSaveEvent !== undefined || onUpdateEvent !== undefined ? (
             <Button
               variant="primary"
               size="sm"
@@ -498,6 +541,7 @@ export function CalendarView({
           {...(dialogMode.editEvent !== undefined ? { editEvent: dialogMode.editEvent } : {})}
           {...(dialogMode.prefillDate !== undefined ? { prefillDate: dialogMode.prefillDate } : {})}
           saving={saving}
+          calendars={calendars ?? []}
           onSave={async (data) => {
             setSaving(true);
             try {
@@ -520,12 +564,20 @@ export function CalendarView({
           open
           event={dialogMode.event}
           onClose={closeDialog}
-          onEdit={onUpdateEvent !== undefined ? () => {
-            setDialogMode({ kind: 'form', editEvent: dialogMode.event });
-          } : undefined}
-          onDelete={onDeleteEvent !== undefined ? () => {
-            setDialogMode({ kind: 'deleteConfirm', event: dialogMode.event });
-          } : undefined}
+          onEdit={
+            onUpdateEvent !== undefined
+              ? () => {
+                  setDialogMode({ kind: 'form', editEvent: dialogMode.event });
+                }
+              : undefined
+          }
+          onDelete={
+            onDeleteEvent !== undefined
+              ? () => {
+                  setDialogMode({ kind: 'deleteConfirm', event: dialogMode.event });
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -716,7 +768,11 @@ function MonthView({
                     key={evt.id}
                     className={styles.eventDot}
                     data-testid="event-dot"
-                    style={evt.calendarColor !== undefined ? { background: evt.calendarColor } : undefined}
+                    style={
+                      evt.calendarColor !== undefined
+                        ? { background: evt.calendarColor }
+                        : undefined
+                    }
                     onClick={(e) => {
                       e.stopPropagation();
                       onEventClick?.(evt.id);
@@ -799,9 +855,7 @@ function WeekView({
   const now = useNowTick();
   const todayIndex = weekDays.findIndex((d) => isSameDay(d, now));
 
-  const hasAllDay = weekDays.some(
-    (day) => getAllDayEventsForDay(events, day).length > 0,
-  );
+  const hasAllDay = weekDays.some((day) => getAllDayEventsForDay(events, day).length > 0);
 
   return (
     <div className={styles.weekGrid} role="region" aria-label="Week calendar grid">
@@ -897,12 +951,7 @@ function WeekRow({
             }}
           >
             {slotEvents.map((evt) => (
-              <EventBlock
-                key={evt.id}
-                event={evt}
-                slotHour={hour}
-                onClick={onEventClick}
-              />
+              <EventBlock key={evt.id} event={evt} slotHour={hour} onClick={onEventClick} />
             ))}
             {onCreateEvent !== undefined ? (
               <button
@@ -912,7 +961,12 @@ function WeekRow({
                 data-testid="slot-add"
                 onClick={(e) => {
                   e.stopPropagation();
-                  const eventDate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour);
+                  const eventDate = new Date(
+                    day.getFullYear(),
+                    day.getMonth(),
+                    day.getDate(),
+                    hour,
+                  );
                   onCreateEvent(eventDate);
                 }}
               >
@@ -1021,26 +1075,23 @@ function DayRow({
   const isNowSlot = isToday && now.getHours() === hour;
   return (
     <>
-      <div
-        className={styles.dayTimeLabel}
-        ref={hour === SCROLL_ANCHOR_HOUR ? labelRef : undefined}
-      >
+      <div className={styles.dayTimeLabel} ref={hour === SCROLL_ANCHOR_HOUR ? labelRef : undefined}>
         {formatHour(hour)}
       </div>
       <div
         className={styles.daySlot}
         onDoubleClick={() => {
-          const eventDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), hour);
+          const eventDate = new Date(
+            currentDate.getFullYear(),
+            currentDate.getMonth(),
+            currentDate.getDate(),
+            hour,
+          );
           onCreateEvent?.(eventDate);
         }}
       >
         {slotEvents.map((evt) => (
-          <EventBlock
-            key={evt.id}
-            event={evt}
-            slotHour={hour}
-            onClick={onEventClick}
-          />
+          <EventBlock key={evt.id} event={evt} slotHour={hour} onClick={onEventClick} />
         ))}
         {onCreateEvent !== undefined ? (
           <button
@@ -1050,7 +1101,12 @@ function DayRow({
             data-testid="slot-add"
             onClick={(e) => {
               e.stopPropagation();
-              const eventDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate(), hour);
+              const eventDate = new Date(
+                currentDate.getFullYear(),
+                currentDate.getMonth(),
+                currentDate.getDate(),
+                hour,
+              );
               onCreateEvent(eventDate);
             }}
           >
@@ -1112,9 +1168,7 @@ function EventBlock({
   if (event.status === 'tentative') tagBits.push('tentative');
   if (event.status === 'cancelled') tagBits.push('cancelled');
   if (isAgent) tagBits.push('booked by agent');
-  const ariaLabel = tagBits.length > 0
-    ? `${event.title} (${tagBits.join(', ')})`
-    : event.title;
+  const ariaLabel = tagBits.length > 0 ? `${event.title} (${tagBits.join(', ')})` : event.title;
 
   return (
     <div
@@ -1134,11 +1188,7 @@ function EventBlock({
       aria-label={ariaLabel}
     >
       {isAgent ? (
-        <span
-          className={styles.eventBlockAgentDot}
-          aria-hidden="true"
-          title="Booked by agent"
-        >
+        <span className={styles.eventBlockAgentDot} aria-hidden="true" title="Booked by agent">
           ✦
         </span>
       ) : null}
@@ -1166,10 +1216,7 @@ function CalendarRail({
 }) {
   const hidden = new Set(hiddenIds);
   return (
-    <aside
-      className={styles.rail}
-      aria-label="Calendars"
-    >
+    <aside className={styles.rail} aria-label="Calendars">
       <div className={styles.railHeadingRow}>
         <h3 className={styles.railHeading}>Calendars</h3>
         {onCreateCalendar !== undefined ? (
@@ -1221,12 +1268,7 @@ function CalendarRail({
                 <span className={styles.railName}>{c.name}</span>
               </label>
               {showMenu ? (
-                <MenuButton
-                  label={`${c.name} actions`}
-                  size="sm"
-                  align="end"
-                  items={menuItems}
-                />
+                <MenuButton label={`${c.name} actions`} size="sm" align="end" items={menuItems} />
               ) : null}
             </li>
           );
@@ -1310,6 +1352,7 @@ function EventFormDialog({
   prefillDate,
   saving,
   onSave,
+  calendars = [],
 }: {
   readonly open: boolean;
   readonly onClose: () => void;
@@ -1317,29 +1360,33 @@ function EventFormDialog({
   readonly prefillDate?: string;
   readonly saving: boolean;
   readonly onSave: (data: EventFormData) => Promise<void>;
+  readonly calendars: readonly CalendarInfo[];
 }) {
   // Derive initial values from editEvent or defaults
-  const initialDate = editEvent !== undefined
-    ? editEvent.start.slice(0, 10)
-    : prefillDate ?? formatDateId(new Date());
+  const initialDate =
+    editEvent !== undefined
+      ? editEvent.start.slice(0, 10)
+      : (prefillDate ?? formatDateId(new Date()));
 
-  const initialTime = editEvent !== undefined
-    ? editEvent.start.slice(11, 16) || '09:00'
-    : '09:00';
+  const initialTime = editEvent !== undefined ? editEvent.start.slice(11, 16) || '09:00' : '09:00';
 
   const initialDuration = editEvent?.duration ?? 'PT1H';
+
+  const defaultCalendarId = calendars.find((c) => c.isDefault)?.id ?? calendars[0]?.id ?? '';
+  const initialCalendarId = editEvent?.calendarId ?? defaultCalendarId;
 
   const [title, setTitle] = useState(editEvent?.title ?? '');
   const [date, setDate] = useState(initialDate);
   const [startTime, setStartTime] = useState(initialTime);
   const [duration, setDuration] = useState(initialDuration);
+  const [calendarId, setCalendarId] = useState(initialCalendarId);
   const [description, setDescription] = useState(editEvent?.description ?? '');
   const [location, setLocation] = useState(editEvent?.location ?? '');
   // PR 54 — attendees field. Seeds from `editEvent.participants` after
   // dropping the organizer entry (the host re-injects the organizer on
   // save, derived from the current identity).
-  const [attendees, setAttendees] = useState<readonly EventFormAttendee[]>(
-    () => seedAttendees(editEvent?.participants),
+  const [attendees, setAttendees] = useState<readonly EventFormAttendee[]>(() =>
+    seedAttendees(editEvent?.participants),
   );
 
   const isEditing = editEvent !== undefined;
@@ -1353,6 +1400,7 @@ function EventFormDialog({
       date,
       startTime,
       duration,
+      ...(calendarId !== '' ? { calendarId } : {}),
       ...(description.trim() !== '' ? { description: description.trim() } : {}),
       ...(location.trim() !== '' ? { location: location.trim() } : {}),
       // Always pass `attendees` — empty array communicates "clear
@@ -1385,6 +1433,25 @@ function EventFormDialog({
       }
     >
       <div className={styles.eventForm}>
+        {calendars.length > 0 ? (
+          <div className={styles.formField}>
+            <label htmlFor="event-calendar" className={styles.formLabel}>
+              Calendar
+            </label>
+            <select
+              id="event-calendar"
+              className={styles.formSelect}
+              value={calendarId}
+              onChange={(e) => setCalendarId(e.target.value)}
+            >
+              {calendars.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         <div className={styles.formField}>
           <label htmlFor="event-title" className={styles.formLabel}>
             Title <span aria-hidden="true">*</span>
@@ -1498,13 +1565,20 @@ function EventFormDialog({
 export function buildEventParticipants(
   attendees: readonly EventFormAttendee[] | undefined,
   organizer: { readonly email: string; readonly name?: string } | undefined,
-): readonly {
-  readonly email: string;
-  readonly name?: string;
-  readonly roles: Readonly<Record<string, boolean>>;
-  readonly participationStatus?: 'needs-action' | 'accepted' | 'declined' | 'tentative' | 'delegated';
-  readonly expectReply?: boolean;
-}[] | undefined {
+):
+  | readonly {
+      readonly email: string;
+      readonly name?: string;
+      readonly roles: Readonly<Record<string, boolean>>;
+      readonly participationStatus?:
+        | 'needs-action'
+        | 'accepted'
+        | 'declined'
+        | 'tentative'
+        | 'delegated';
+      readonly expectReply?: boolean;
+    }[]
+  | undefined {
   const list = attendees ?? [];
   if (list.length === 0 && organizer === undefined) return undefined;
   const out: {
@@ -1529,10 +1603,7 @@ export function buildEventParticipants(
     out.push({
       email: a.email,
       ...(a.name !== undefined ? { name: a.name } : {}),
-      roles:
-        a.optional === true
-          ? { attendee: true, optional: true }
-          : { attendee: true },
+      roles: a.optional === true ? { attendee: true, optional: true } : { attendee: true },
       participationStatus: 'needs-action',
       expectReply: true,
     });
@@ -1601,9 +1672,7 @@ function AttendeesField({
   const toggleOptional = useCallback(
     (email: string) => {
       onChange(
-        attendees.map((a) =>
-          a.email === email ? { ...a, optional: a.optional !== true } : a,
-        ),
+        attendees.map((a) => (a.email === email ? { ...a, optional: a.optional !== true } : a)),
       );
     },
     [attendees, onChange],
@@ -1615,10 +1684,7 @@ function AttendeesField({
         Attendees
       </label>
       {attendees.length > 0 ? (
-        <ul
-          className={styles.attendeeList}
-          aria-label="Invited attendees"
-        >
+        <ul className={styles.attendeeList} aria-label="Invited attendees">
           {attendees.map((a) => (
             <li key={a.email} className={styles.attendeeChip}>
               <span className={styles.attendeeEmail}>{a.email}</span>
@@ -1663,11 +1729,7 @@ function AttendeesField({
             if (e.key === 'Enter' || e.key === ',') {
               e.preventDefault();
               commit();
-            } else if (
-              e.key === 'Backspace' &&
-              draft === '' &&
-              attendees.length > 0
-            ) {
+            } else if (e.key === 'Backspace' && draft === '' && attendees.length > 0) {
               // Backspace in an empty input removes the last chip,
               // matching mail-client convention.
               const last = attendees[attendees.length - 1];
@@ -1766,24 +1828,16 @@ function EventDetailDialog({
                 return (
                   <li key={p.email} className={styles.participantRow}>
                     <span className={styles.participantName}>
-                      {p.name !== undefined && p.name !== ''
-                        ? `${p.name} <${p.email}>`
-                        : p.email}
+                      {p.name !== undefined && p.name !== '' ? `${p.name} <${p.email}>` : p.email}
                     </span>
                     <ParticipantStatusBadge status={status} />
                     {p.roles?.optional === true ? (
-                      <span
-                        className={styles.participantOptional}
-                        title="Optional attendee"
-                      >
+                      <span className={styles.participantOptional} title="Optional attendee">
                         optional
                       </span>
                     ) : null}
                     {p.roles?.owner === true ? (
-                      <span
-                        className={styles.participantOrganizer}
-                        title="Organizer"
-                      >
+                      <span className={styles.participantOrganizer} title="Organizer">
                         organizer
                       </span>
                     ) : null}

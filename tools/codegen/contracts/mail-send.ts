@@ -40,14 +40,12 @@ const AttachmentRef = z.object({
     .string()
     .optional()
     .describe(
-      "`attachment` (default) or `inline` for cid-referenced images. Phase 2 item 7 supports `attachment` only; inline rewriting is reserved.",
+      '`attachment` (default) or `inline` for cid-referenced images. Phase 2 item 7 supports `attachment` only; inline rewriting is reserved.',
     ),
   cid: z
     .string()
     .optional()
-    .describe(
-      'Content-ID for inline references. Required when `disposition: inline`.',
-    ),
+    .describe('Content-ID for inline references. Required when `disposition: inline`.'),
 });
 
 const Recipients = z.object({
@@ -85,7 +83,7 @@ export const mailSend = capability({
         'JMAP Identity id (from `Identity/get`). Determines the sending identity the relay binds to; the value MUST be registered server-side. Phase 2 item 6 surfaces selection in the UI.',
       ),
     from: EmailAddress.describe(
-      'Sender — typically the identity\'s email; can differ when an alias is allowed by the identity. The server validates the relationship at submission.',
+      "Sender — typically the identity's email; can differ when an alias is allowed by the identity. The server validates the relationship at submission.",
     ),
     to: z.array(EmailAddress).min(1).describe('At least one visible recipient.'),
     cc: z.array(EmailAddress).optional(),
@@ -128,13 +126,12 @@ export const mailSend = capability({
     emailId: z.string().describe('JMAP Email id of the sent message.'),
     blobId: z.string().describe('Blob id of the underlying RFC 822.'),
     threadId: z.string(),
-    size: z
-      .number()
-      .int()
-      .describe('Size of the encoded message in bytes.'),
+    size: z.number().int().describe('Size of the encoded message in bytes.'),
     submissionId: z
       .string()
-      .describe('JMAP EmailSubmission id — handle for retrieving status or cancelling a delayed send.'),
+      .describe(
+        'JMAP EmailSubmission id — handle for retrieving status or cancelling a delayed send.',
+      ),
     sendAt: z
       .string()
       .optional()
@@ -169,11 +166,10 @@ export const mailSend = capability({
         .describe(
           'ISO 8601 timestamp the message would be sent at. Equal to `sendAt` if supplied, else "now" stamped at preview construction.',
         ),
-      estimatedSize: z
-        .number()
-        .int()
-        .describe('Rough RFC 822 envelope size estimate in bytes.'),
-      identityId: z.string().describe('Echoed back so the UI can label the preview "Sending as <identity>".'),
+      estimatedSize: z.number().int().describe('Rough RFC 822 envelope size estimate in bytes.'),
+      identityId: z
+        .string()
+        .describe('Echoed back so the UI can label the preview "Sending as <identity>".'),
     }),
   },
   examples: [
@@ -185,7 +181,7 @@ export const mailSend = capability({
         from: { name: 'Brent', email: 'brent@example.net' },
         to: [{ name: 'Alice', email: 'alice@example.net' }],
         subject: 'project plan',
-        bodyText: 'Hi Alice — here\'s the schedule.',
+        bodyText: "Hi Alice — here's the schedule.",
       },
       output: {
         emailId: 'E-001',

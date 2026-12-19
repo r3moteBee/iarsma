@@ -6,7 +6,7 @@
  * timer; no JMAP call is made, and no action-log entry is appended.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { createSendBuffer, type SendBuffer } from '../send-buffer.js';
 import type { MailSendInput, MailSendResult } from '../jmap-client.js';
 
@@ -21,7 +21,7 @@ const PARAMS: MailSendInput = {
 
 describe('SendBuffer', () => {
   let buffer: SendBuffer;
-  let fire: ReturnType<typeof vi.fn>;
+  let fire: Mock<(p: MailSendInput) => Promise<MailSendResult>>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -114,11 +114,9 @@ describe('SendBuffer', () => {
     });
 
     it('does NOT purge the draft when the send fails', async () => {
-      const failingFire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(
-        async () => {
-          throw new Error('jmap exploded');
-        },
-      );
+      const failingFire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(async () => {
+        throw new Error('jmap exploded');
+      });
       const purge = vi.fn<(id: string) => Promise<void>>(async () => {});
       const buffer2 = createSendBuffer({
         onFire: failingFire,

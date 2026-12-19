@@ -38,7 +38,9 @@ describe('openbrainMemoryBackend.captureThought', () => {
 
     const [url, init] = (
       fetchSpy as unknown as {
-        mock: { calls: [string, { method: string; headers: Record<string, string>; body: string }][] };
+        mock: {
+          calls: [string, { method: string; headers: Record<string, string>; body: string }][];
+        };
       }
     ).mock.calls[0]!;
     expect(url).toBe('https://ob1.example/mcp');
@@ -65,7 +67,9 @@ describe('openbrainMemoryBackend.captureThought', () => {
   });
 
   it('translates 401 to a typed unauthorized error', async () => {
-    const fetchSpy = vi.fn(async () => new Response('nope', { status: 401, statusText: 'Unauthorized' })) as unknown as typeof fetch;
+    const fetchSpy = vi.fn(
+      async () => new Response('nope', { status: 401, statusText: 'Unauthorized' }),
+    ) as unknown as typeof fetch;
     const backend = openbrainMemoryBackend({
       baseUrl: 'https://ob1.example/mcp',
       getAuthToken: () => 't',
@@ -101,7 +105,8 @@ describe('openbrainMemoryBackend.searchThoughts', () => {
     expect(matches[0]?.createdAt).toBe('2026-05-01T00:00:00Z');
 
     const body = JSON.parse(
-      (fetchSpy as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls[0]![1].body,
+      (fetchSpy as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls[0]![1]
+        .body,
     ) as { params: { name: string; arguments: Record<string, unknown> } };
     expect(body.params.name).toBe('search_thoughts');
     expect(body.params.arguments['match_count']).toBe(5);
@@ -120,15 +125,16 @@ describe('openbrainMemoryBackend.searchThoughts', () => {
   });
 
   it('surfaces a JSON-RPC error from OB1', async () => {
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          jsonrpc: '2.0',
-          id: 1,
-          error: { code: -32600, message: 'invalid filter' },
-        }),
-        { status: 200, statusText: 'OK' },
-      ),
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            error: { code: -32600, message: 'invalid filter' },
+          }),
+          { status: 200, statusText: 'OK' },
+        ),
     ) as unknown as typeof fetch;
     const backend = openbrainMemoryBackend({
       baseUrl: 'https://ob1.example/mcp',
