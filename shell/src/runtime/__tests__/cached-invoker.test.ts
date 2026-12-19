@@ -16,10 +16,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cachedInvoker } from '../cached-invoker.js';
-import {
-  inMemoryCacheStorage,
-  type CacheStorage,
-} from '../cache-storage.js';
+import { inMemoryCacheStorage, type CacheStorage } from '../cache-storage.js';
 import type { Invoker } from '../invoker.js';
 
 function inner(handlers: Record<string, () => unknown>): {
@@ -345,9 +342,7 @@ describe('cachedInvoker — revalidation errors', () => {
     await flush();
     expect(onRevalidationError).toHaveBeenCalledTimes(1);
     expect(onRevalidationError.mock.calls[0]?.[0]).toBe('thread.list');
-    expect((onRevalidationError.mock.calls[0]?.[1] as Error).message).toBe(
-      'boom',
-    );
+    expect((onRevalidationError.mock.calls[0]?.[1] as Error).message).toBe('boom');
   });
 
   it('cache-miss errors propagate to the caller', async () => {
@@ -357,9 +352,9 @@ describe('cachedInvoker — revalidation errors', () => {
       },
     });
     const wrapped = cachedInvoker({ inner: invoker, store: cache });
-    await expect(
-      wrapped.invoke('thread.list', { mailboxId: 'mb1' }),
-    ).rejects.toThrow('miss-time error');
+    await expect(wrapped.invoke('thread.list', { mailboxId: 'mb1' })).rejects.toThrow(
+      'miss-time error',
+    );
   });
 
   // PR 58 regression — when the caller passes `bypassCache: true`,
@@ -382,15 +377,9 @@ describe('cachedInvoker — revalidation errors', () => {
 
     // Subsequent call with bypassCache: counter increments again, and
     // the FRESH value is what we receive (not the cached `t1`).
-    const r2 = await wrapped.invoke(
-      'thread.list',
-      { mailboxId: 'mb1' },
-      { bypassCache: true },
-    );
+    const r2 = await wrapped.invoke('thread.list', { mailboxId: 'mb1' }, { bypassCache: true });
     expect((r2 as { threads: { id: string }[] }).threads[0]!.id).not.toBe('t1');
-    expect((r2 as { threads: { id: string }[] }).threads[0]!.id).toBe(
-      `t${counter}`,
-    );
+    expect((r2 as { threads: { id: string }[] }).threads[0]!.id).toBe(`t${counter}`);
     // Cache write-through: the bypass-fetched value is now in the
     // cache. A non-bypass call returns it synchronously.
     const r3 = await wrapped.invoke('thread.list', { mailboxId: 'mb1' });
@@ -447,7 +436,10 @@ describe('cachedInvoker — account isolation (getOwner)', () => {
     expect(await wrapped.invoke('mailbox.list', {})).toEqual([{ id: 'anon' }]);
     expect(calls).toHaveLength(1);
     // Nothing written for the owner-less call.
-    expect(await cache.get('mailboxes', '{}')).toEqual({ owner: 'alice-sub', value: [{ id: 'alice' }] });
+    expect(await cache.get('mailboxes', '{}')).toEqual({
+      owner: 'alice-sub',
+      value: [{ id: 'alice' }],
+    });
   });
 
   it('does not share an in-flight fetch across owners', async () => {

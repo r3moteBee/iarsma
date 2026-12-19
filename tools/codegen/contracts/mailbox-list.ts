@@ -34,10 +34,7 @@ const MailboxRights = z.object({
 const Mailbox = z.object({
   id: z.string().describe('Server-issued stable identifier.'),
   name: z.string().describe('Display name.'),
-  parentId: z
-    .string()
-    .optional()
-    .describe('Parent mailbox id, or absent for top-level mailboxes.'),
+  parentId: z.string().optional().describe('Parent mailbox id, or absent for top-level mailboxes.'),
   role: z
     .string()
     .optional()

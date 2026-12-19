@@ -13,8 +13,8 @@
     "test": "vitest run",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b --noEmit",
-    "fmt": "prettier --write src",
-    "fmt:check": "prettier --check src"
+    "fmt": "prettier --ignore-path ../.gitignore --write src",
+    "fmt:check": "prettier --ignore-path ../.gitignore --check src"
   },
   "dependencies": {
     "@iarsma/wasm-bindings": "workspace:*",

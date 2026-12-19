@@ -28,10 +28,7 @@
  */
 
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-} from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
   AGENT_CONTEXT_URN,
   agentContextCapability,
@@ -96,9 +93,8 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
     // List-time scope filtering: when an identity is available, only return
     // tools the agent's scopes permit. In dev mode (no identity), return all.
     const agentScopes = opts.getAgentScopes?.();
-    const filtered = agentScopes !== undefined
-      ? filterToolsByScope(allTools, agentScopes)
-      : allTools;
+    const filtered =
+      agentScopes !== undefined ? filterToolsByScope(allTools, agentScopes) : allTools;
 
     return {
       tools: filtered.map((t) => ({
@@ -128,13 +124,14 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
     const authInfo = extra.authInfo as
       | { scopes?: ScopeSet; stalwartApiKey?: string; id?: string; name?: string }
       | undefined;
-    const scopes = authInfo?.scopes !== undefined
-      ? authInfo.scopes
-      : makeScopeSet(
-          Array.isArray(args['_iarsmaScopes'])
-            ? (args['_iarsmaScopes'] as unknown[]).map(String)
-            : [],
-        );
+    const scopes =
+      authInfo?.scopes !== undefined
+        ? authInfo.scopes
+        : makeScopeSet(
+            Array.isArray(args['_iarsmaScopes'])
+              ? (args['_iarsmaScopes'] as unknown[]).map(String)
+              : [],
+          );
     const cleanInput = stripIarsmaArgs(args);
     const dryRun =
       envelopeDryRun !== undefined
@@ -143,17 +140,12 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
           ? dryRunArg
           : false;
 
-    const result = await dispatcher.invoke(
-      req.params.name,
-      cleanInput,
-      scopes,
-      {
-        dryRun,
-        ...(authInfo?.stalwartApiKey !== undefined ? { bearerToken: authInfo.stalwartApiKey } : {}),
-        ...(authInfo?.id !== undefined ? { agentId: authInfo.id } : {}),
-        ...(authInfo?.name !== undefined ? { agentName: authInfo.name } : {}),
-      },
-    );
+    const result = await dispatcher.invoke(req.params.name, cleanInput, scopes, {
+      dryRun,
+      ...(authInfo?.stalwartApiKey !== undefined ? { bearerToken: authInfo.stalwartApiKey } : {}),
+      ...(authInfo?.id !== undefined ? { agentId: authInfo.id } : {}),
+      ...(authInfo?.name !== undefined ? { agentName: authInfo.name } : {}),
+    });
 
     switch (result.kind) {
       case 'ok':
@@ -162,22 +154,16 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
         };
       case 'preview':
         return {
-          content: [
-            { type: 'text', text: JSON.stringify({ preview: result.preview }) },
-          ],
+          content: [{ type: 'text', text: JSON.stringify({ preview: result.preview }) }],
         };
       case 'denied':
         return {
-          content: [
-            { type: 'text', text: `denied: ${result.code} — ${result.message}` },
-          ],
+          content: [{ type: 'text', text: `denied: ${result.code} — ${result.message}` }],
           isError: true,
         };
       case 'error':
         return {
-          content: [
-            { type: 'text', text: `error: ${result.code} — ${result.message}` },
-          ],
+          content: [{ type: 'text', text: `error: ${result.code} — ${result.message}` }],
           isError: true,
         };
       case 'require_approval':
@@ -214,9 +200,10 @@ export { AGENT_CONTEXT_URN };
  * plain object AND `mode` to be one of the two enum values. Stray top-level
  * keys named `mode` or `params` on a non-envelope tool won't trip it.
  */
-export function normalizeEnvelope(
-  raw: Record<string, unknown>,
-): { readonly args: Record<string, unknown>; readonly envelopeDryRun?: boolean } {
+export function normalizeEnvelope(raw: Record<string, unknown>): {
+  readonly args: Record<string, unknown>;
+  readonly envelopeDryRun?: boolean;
+} {
   const mode = raw['mode'];
   const params = raw['params'];
   const isEnvelope =

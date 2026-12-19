@@ -79,11 +79,7 @@ function wrappedDestructiveInput(input: TypeNode, name: string): JSONSchema {
  * Wrap a destructive capability's output in the discriminated preview/commit
  * union. The two cases are tagged by `mode`, mirroring the input envelope.
  */
-function wrappedDestructiveOutput(
-  output: TypeNode,
-  preview: TypeNode,
-  name: string,
-): JSONSchema {
+function wrappedDestructiveOutput(output: TypeNode, preview: TypeNode, name: string): JSONSchema {
   return {
     title: `${name}.output`,
     oneOf: [
@@ -104,8 +100,8 @@ function wrappedDestructiveOutput(
           logEntryRef: {
             type: 'string',
             description:
-              "Hex-encoded SHA-384 hash of the action-log entry recorded for this commit. " +
-              "Use the action-log read APIs to fetch full provenance details.",
+              'Hex-encoded SHA-384 hash of the action-log entry recorded for this commit. ' +
+              'Use the action-log read APIs to fetch full provenance details.',
           },
         },
         required: ['mode', 'result', 'logEntryRef'],

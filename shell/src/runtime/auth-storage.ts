@@ -167,9 +167,7 @@ export function inMemoryAuthStorage(): AuthStorage {
 export function sessionAuthStorage(): AuthStorage {
   const ss = (() => {
     try {
-      return typeof window !== 'undefined' && window.sessionStorage
-        ? window.sessionStorage
-        : null;
+      return typeof window !== 'undefined' && window.sessionStorage ? window.sessionStorage : null;
     } catch {
       return null;
     }
@@ -281,9 +279,7 @@ export type IndexedDbAuthStorageOptions = {
  * D-050) keyed by their slot in the same DB. Domain-separated AAD
  * prevents accidental cross-purpose decryption.
  */
-export function indexedDbAuthStorage(
-  opts: IndexedDbAuthStorageOptions = {},
-): AuthStorage {
+export function indexedDbAuthStorage(opts: IndexedDbAuthStorageOptions = {}): AuthStorage {
   const factory: IDBFactory | null =
     opts.idbFactory ?? (typeof indexedDB !== 'undefined' ? indexedDB : null);
   if (factory === null) {
@@ -434,25 +430,17 @@ function idbGet<T>(db: IDBDatabase, store: string, key: IDBValidKey): Promise<T 
     const tx = db.transaction(store, 'readonly');
     const req = tx.objectStore(store).get(key);
     req.onsuccess = () => resolve((req.result as T | undefined) ?? null);
-    req.onerror = () =>
-      reject(req.error ?? new Error(`idb get ${store}/${String(key)} failed`));
+    req.onerror = () => reject(req.error ?? new Error(`idb get ${store}/${String(key)} failed`));
   });
 }
 
-function idbPut(
-  db: IDBDatabase,
-  store: string,
-  key: IDBValidKey,
-  value: unknown,
-): Promise<void> {
+function idbPut(db: IDBDatabase, store: string, key: IDBValidKey, value: unknown): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readwrite');
     tx.objectStore(store).put(value, key);
     tx.oncomplete = () => resolve();
-    tx.onerror = () =>
-      reject(tx.error ?? new Error(`idb put ${store}/${String(key)} failed`));
-    tx.onabort = () =>
-      reject(tx.error ?? new Error(`idb put ${store}/${String(key)} aborted`));
+    tx.onerror = () => reject(tx.error ?? new Error(`idb put ${store}/${String(key)} failed`));
+    tx.onabort = () => reject(tx.error ?? new Error(`idb put ${store}/${String(key)} aborted`));
   });
 }
 
@@ -461,8 +449,7 @@ function idbDelete(db: IDBDatabase, store: string, key: IDBValidKey): Promise<vo
     const tx = db.transaction(store, 'readwrite');
     tx.objectStore(store).delete(key);
     tx.oncomplete = () => resolve();
-    tx.onerror = () =>
-      reject(tx.error ?? new Error(`idb delete ${store}/${String(key)} failed`));
+    tx.onerror = () => reject(tx.error ?? new Error(`idb delete ${store}/${String(key)} failed`));
   });
 }
 

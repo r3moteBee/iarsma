@@ -258,9 +258,7 @@ export function usePushSubscription(opts: UsePushSubscriptionOptions): void {
       if (cancelled) return;
       if (token === null) {
         // eslint-disable-next-line no-console
-        console.warn(
-          '[iarsma] push-subscription: no auth token; skipping SSE open',
-        );
+        console.warn('[iarsma] push-subscription: no auth token; skipping SSE open');
         return;
       }
       abort = new AbortController();

@@ -39,7 +39,13 @@ function jsonStr(val: unknown): string {
  * Build a Calendar/get response with the given list of calendars.
  */
 function calendarGetResponse(
-  calendars: Array<{ id: string; name: string; color?: string; isDefault?: boolean; isVisible?: boolean }>,
+  calendars: Array<{
+    id: string;
+    name: string;
+    color?: string;
+    isDefault?: boolean;
+    isVisible?: boolean;
+  }>,
 ): string {
   return jsonStr({
     methodResponses: [
@@ -128,9 +134,10 @@ function calendarSetDestroyOk(calendarId: string): string {
  */
 const SESSION_API_URL = 'https://sw-mail.example.net/jmap/';
 
-function makeFetch(opts: {
-  apiBodies: string[];
-}): { fetch: ReturnType<typeof vi.fn<typeof fetch>>; apiCalls: string[] } {
+function makeFetch(opts: { apiBodies: string[] }): {
+  fetch: ReturnType<typeof vi.fn<typeof fetch>>;
+  apiCalls: string[];
+} {
   const apiCalls: string[] = [];
   let apiIdx = 0;
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
@@ -176,7 +183,9 @@ describe('jmapInvoker — calendar.create', () => {
       apiBodies: [calendarSetCreateOk('cal-1')],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('calendar.create', { name: 'Work' }) as { calendarId: string };
+    const result = (await inv.invoke('calendar.create', { name: 'Work' })) as {
+      calendarId: string;
+    };
     expect(result.calendarId).toBe('cal-1');
     expect(apiCalls).toHaveLength(1);
     const body = JSON.parse(apiCalls[0]!);
@@ -191,7 +200,10 @@ describe('jmapInvoker — calendar.create', () => {
       apiBodies: [calendarSetCreateOk('cal-2')],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('calendar.create', { name: 'Personal', color: '#ff6b35' }) as { calendarId: string };
+    const result = (await inv.invoke('calendar.create', {
+      name: 'Personal',
+      color: '#ff6b35',
+    })) as { calendarId: string };
     expect(result.calendarId).toBe('cal-2');
     const body = JSON.parse(apiCalls[0]!);
     const [, args] = body.methodCalls[0];
@@ -213,7 +225,10 @@ describe('jmapInvoker — calendar.update', () => {
       ],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('calendar.update', { calendarId: 'cal-1', name: 'Work Renamed' });
+    const result = await inv.invoke('calendar.update', {
+      calendarId: 'cal-1',
+      name: 'Work Renamed',
+    });
     expect(result).toEqual({ updated: true });
     // apiCalls[0] is Calendar/get; apiCalls[1] is Calendar/set update
     const body = JSON.parse(apiCalls[1]!);
@@ -279,26 +294,28 @@ describe('jmapInvoker — calendar.delete', () => {
   it('dryRun=true returns { isDefault: true } for the default calendar', async () => {
     const { fetch: fetchMock } = makeFetch({
       apiBodies: [
-        calendarGetResponse([
-          { id: 'cal-default', name: 'Default Calendar', isDefault: true },
-        ]),
+        calendarGetResponse([{ id: 'cal-default', name: 'Default Calendar', isDefault: true }]),
       ],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('calendar.delete', { calendarId: 'cal-default' }, { dryRun: true });
+    const result = await inv.invoke(
+      'calendar.delete',
+      { calendarId: 'cal-default' },
+      { dryRun: true },
+    );
     expect(result).toEqual({ isDefault: true });
   });
 
   it('dryRun=true returns { isDefault: false } when calendar id not found in list', async () => {
     const { fetch: fetchMock } = makeFetch({
-      apiBodies: [
-        calendarGetResponse([
-          { id: 'cal-other', name: 'Other', isDefault: false },
-        ]),
-      ],
+      apiBodies: [calendarGetResponse([{ id: 'cal-other', name: 'Other', isDefault: false }])],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('calendar.delete', { calendarId: 'cal-missing' }, { dryRun: true });
+    const result = await inv.invoke(
+      'calendar.delete',
+      { calendarId: 'cal-missing' },
+      { dryRun: true },
+    );
     expect(result).toEqual({ isDefault: false });
   });
 
@@ -312,7 +329,10 @@ describe('jmapInvoker — calendar.delete', () => {
       ],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('calendar.delete', { calendarId: 'cal-1', removeEvents: false });
+    const result = await inv.invoke('calendar.delete', {
+      calendarId: 'cal-1',
+      removeEvents: false,
+    });
     expect(result).toEqual({ deleted: true });
     // apiCalls[0] is the Calendar/get; apiCalls[1] is the Calendar/set destroy
     const body = JSON.parse(apiCalls[1]!);
@@ -345,9 +365,7 @@ describe('jmapInvoker — calendar.delete', () => {
     const { fetch: fetchMock, apiCalls } = makeFetch({
       apiBodies: [
         // Only Calendar/get is expected — no destroy should follow
-        calendarGetResponse([
-          { id: 'cal-default', name: 'Default Calendar', isDefault: true },
-        ]),
+        calendarGetResponse([{ id: 'cal-default', name: 'Default Calendar', isDefault: true }]),
       ],
     });
     const inv = makeInvoker(fetchMock);
@@ -362,9 +380,7 @@ describe('jmapInvoker — calendar.delete', () => {
     const { fetch: fetchMock, apiCalls } = makeFetch({
       apiBodies: [
         // Only Calendar/get is expected — no destroy should follow
-        calendarGetResponse([
-          { id: 'cal-other', name: 'Other', isDefault: false },
-        ]),
+        calendarGetResponse([{ id: 'cal-other', name: 'Other', isDefault: false }]),
       ],
     });
     const inv = makeInvoker(fetchMock);

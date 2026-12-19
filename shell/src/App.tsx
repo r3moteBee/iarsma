@@ -20,7 +20,14 @@ import { useLabelList } from './generated/capabilities/label-list.js';
 import { useSessionGet } from './generated/capabilities/session-get.js';
 import { useBreakpoint } from './hooks/use-media-query.js';
 import { keyboardHelpOpenAtom } from './keyboard-state.js';
-import { mailLayoutAtom, mailboxListDataAtom, pendingDeleteUndoAtom, searchQueryAtom, selectedMailboxIdAtom, type MailLayout as MailLayoutType } from './mail-state.js';
+import {
+  mailLayoutAtom,
+  mailboxListDataAtom,
+  pendingDeleteUndoAtom,
+  searchQueryAtom,
+  selectedMailboxIdAtom,
+  type MailLayout as MailLayoutType,
+} from './mail-state.js';
 import { resolveMoveUndo } from './runtime/move-undo.js';
 import { activeViewAtom } from './nav-state.js';
 import type { ActiveView } from './nav-state.js';
@@ -32,7 +39,10 @@ import {
   useInvoker,
   type Invoker,
 } from './runtime/index.js';
-import { inMemoryAgentMetadataStore, indexedDbAgentMetadataStore } from './runtime/agent-metadata-store.js';
+import {
+  inMemoryAgentMetadataStore,
+  indexedDbAgentMetadataStore,
+} from './runtime/agent-metadata-store.js';
 import { announceUnreadDelta, updateTabTitle } from './runtime/new-mail-notify.js';
 import { toCalendarViewEvent } from './runtime/calendar-transform.js';
 import { localTokenIssuer } from './runtime/local-token-issuer.js';
@@ -53,10 +63,7 @@ import { SendBufferProvider, useOutboxCount } from './runtime/send-buffer-contex
 import type { MailSendInput, MailSendResult, Session } from './runtime/jmap-client.js';
 import type { LabelDef } from './runtime/label-registry.js';
 import { DEFAULT_LABEL_COLOR } from './runtime/label-registry.js';
-import {
-  pushGenerationAtom,
-  usePushSubscription,
-} from './runtime/push-subscription.js';
+import { pushGenerationAtom, usePushSubscription } from './runtime/push-subscription.js';
 import { BottomNav } from './components/bottom-nav.js';
 import { SegmentedControl, type SegmentedOption } from './components/segmented-control.js';
 import { Sidebar } from './components/sidebar.js';
@@ -67,9 +74,18 @@ import { ContactsView } from './views/contacts-view.js';
 import { AgentDashboardView } from './views/agent-dashboard-view.js';
 import { AgentSettingsView } from './views/agent-settings-view.js';
 import { useAgentDashboard } from './runtime/use-agent-dashboard.js';
-import { FilesView, type FileTreeNode, type FileContent as FilesViewContent, type CommitHistoryEntry } from './views/files-view.js';
+import {
+  FilesView,
+  type FileTreeNode,
+  type FileContent as FilesViewContent,
+  type CommitHistoryEntry,
+} from './views/files-view.js';
 import { githubClient, type GitHubConfig } from './runtime/github-client.js';
-import { indexedDbGitHubConfigStore, inMemoryGitHubConfigStore, type GitHubStoredConfig } from './runtime/github-config-store.js';
+import {
+  indexedDbGitHubConfigStore,
+  inMemoryGitHubConfigStore,
+  type GitHubStoredConfig,
+} from './runtime/github-config-store.js';
 import { ActivityView } from './views/activity-view.js';
 import { OutboxView } from './views/outbox-view.js';
 import { activityFiltersAtom, useActivityLog } from './runtime/use-activity-log.js';
@@ -83,8 +99,17 @@ import { CalendarView, buildEventParticipants } from './views/calendar-view.js';
 import { CalendarDialog, DeleteCalendarDialog } from './components/calendar-dialogs.js';
 import { resolveCalendarDeleteState } from './runtime/calendar-delete-helpers.js';
 import { CommandPalette, type CommandItem } from './components/command-palette.js';
-import { CreateFolderDialog, RenameFolderDialog, DeleteFolderDialog } from './components/folder-dialogs.js';
-import { CreateLabelDialog, RenameLabelDialog, RecolorLabelDialog, DeleteLabelDialog } from './components/label-dialogs.js';
+import {
+  CreateFolderDialog,
+  RenameFolderDialog,
+  DeleteFolderDialog,
+} from './components/folder-dialogs.js';
+import {
+  CreateLabelDialog,
+  RenameLabelDialog,
+  RecolorLabelDialog,
+  DeleteLabelDialog,
+} from './components/label-dialogs.js';
 import { SendToast } from './components/send-toast.js';
 import { DeleteToast } from './components/delete-toast.js';
 import { KeyboardHelpOverlay } from './views/keyboard-help-overlay.js';
@@ -130,7 +155,6 @@ type Phase =
   | { kind: 'config_error'; message: string }
   | { kind: 'callback'; url: URL }
   | { kind: 'ready' };
-
 
 export function App() {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
@@ -226,11 +250,7 @@ export function App() {
   return (
     <JotaiProvider>
       {phase.kind === 'callback' ? (
-        <CallbackView
-          config={cfg}
-          url={phase.url}
-          onDone={() => setPhase({ kind: 'ready' })}
-        />
+        <CallbackView config={cfg} url={phase.url} onDone={() => setPhase({ kind: 'ready' })} />
       ) : (
         <ConnectedApp config={cfg} />
       )}
@@ -288,8 +308,7 @@ function ConnectedApp({ config }: { readonly config: ShellConfig }) {
         onUndoRegistered: (info) => {
           if (info.callerClass !== 'ui') return;
           if (info.tool === 'mail.delete') {
-            const emailIds =
-              (info.params as { emailIds?: readonly string[] }).emailIds ?? [];
+            const emailIds = (info.params as { emailIds?: readonly string[] }).emailIds ?? [];
             setPendingDeleteUndo({
               seq: info.seq,
               count: emailIds.length,
@@ -381,9 +400,7 @@ function Shell({ config }: { readonly config: ShellConfig }) {
     );
   }
 
-  return (
-    <SignedInShell config={config} resolvedTheme={resolvedTheme} />
-  );
+  return <SignedInShell config={config} resolvedTheme={resolvedTheme} />;
 }
 
 /**
@@ -559,17 +576,12 @@ function SignedInShell({
   // iTIP REQUEST. When tokens.email isn't set yet (first paint), we
   // skip the organizer entry — the user has to wait for auth before
   // they can invite anyone.
-  const organizerIdentity = useMemo(
-    () => {
-      const email = tokens?.email;
-      if (email === undefined) return undefined;
-      const name = session.data?.username;
-      return name !== undefined
-        ? { email, name }
-        : { email };
-    },
-    [tokens?.email, session.data?.username],
-  );
+  const organizerIdentity = useMemo(() => {
+    const email = tokens?.email;
+    if (email === undefined) return undefined;
+    const name = session.data?.username;
+    return name !== undefined ? { email, name } : { email };
+  }, [tokens?.email, session.data?.username]);
 
   // PR 29 — JMAP push (RFC 8620 §7) replaces the manual-refresh model.
   // Opens an EventSource to the server's eventSourceUrl; on any
@@ -622,9 +634,7 @@ function SignedInShell({
   const setMailboxListData = useSetAtom(mailboxListDataAtom);
   useEffect(() => {
     if (mailboxListResult.data === undefined) return;
-    setMailboxListData(
-      mailboxListResult.data.map((m) => ({ id: m.id, name: m.name })),
-    );
+    setMailboxListData(mailboxListResult.data.map((m) => ({ id: m.id, name: m.name })));
   }, [mailboxListResult.data, setMailboxListData]);
 
   // Task 8 — load the label registry once at the shell level and thread
@@ -685,9 +695,7 @@ function SignedInShell({
   const handleCreateFolder = useCallback(
     (parentId?: string) => {
       const parentName =
-        parentId !== undefined
-          ? sidebarMailboxes?.find((m) => m.id === parentId)?.name
-          : undefined;
+        parentId !== undefined ? sidebarMailboxes?.find((m) => m.id === parentId)?.name : undefined;
       setFolderDialogError(undefined);
       const state: FolderDialog =
         parentId !== undefined
@@ -702,15 +710,21 @@ function SignedInShell({
     [sidebarMailboxes],
   );
 
-  const handleMailboxSelect = useCallback((id: string) => {
-    setSelectedMailboxId(id);
-    setLabelFilterKey(null);
-  }, [setSelectedMailboxId]);
+  const handleMailboxSelect = useCallback(
+    (id: string) => {
+      setSelectedMailboxId(id);
+      setLabelFilterKey(null);
+    },
+    [setSelectedMailboxId],
+  );
 
-  const handleLabelSelect = useCallback((key: string) => {
-    setLabelFilterKey(key);
-    setSelectedMailboxId(null);
-  }, [setSelectedMailboxId]);
+  const handleLabelSelect = useCallback(
+    (key: string) => {
+      setLabelFilterKey(key);
+      setSelectedMailboxId(null);
+    },
+    [setSelectedMailboxId],
+  );
 
   // ── Label management dialog state ──────────────────────────────────
   type LabelDialog =
@@ -727,41 +741,50 @@ function SignedInShell({
     setLabelDialog({ kind: 'create' });
   }, []);
 
-  const handleRenameLabel = useCallback((key: string) => {
-    const label = labelDefs.find((l) => l.key === key);
-    if (label === undefined) return;
-    setLabelDialogError(undefined);
-    setLabelDialog({ kind: 'rename', key, currentName: label.name });
-  }, [labelDefs]);
+  const handleRenameLabel = useCallback(
+    (key: string) => {
+      const label = labelDefs.find((l) => l.key === key);
+      if (label === undefined) return;
+      setLabelDialogError(undefined);
+      setLabelDialog({ kind: 'rename', key, currentName: label.name });
+    },
+    [labelDefs],
+  );
 
-  const handleRecolorLabel = useCallback((key: string) => {
-    const label = labelDefs.find((l) => l.key === key);
-    if (label === undefined) return;
-    setLabelDialogError(undefined);
-    setLabelDialog({ kind: 'recolor', key, currentColor: label.color });
-  }, [labelDefs]);
+  const handleRecolorLabel = useCallback(
+    (key: string) => {
+      const label = labelDefs.find((l) => l.key === key);
+      if (label === undefined) return;
+      setLabelDialogError(undefined);
+      setLabelDialog({ kind: 'recolor', key, currentColor: label.color });
+    },
+    [labelDefs],
+  );
 
-  const handleDeleteLabel = useCallback((key: string) => {
-    void (async () => {
-      try {
-        const preview = await invoker.invoke<{ key: string }, { affectedCount: number }>(
-          'label.delete',
-          { key },
-          { dryRun: true },
-        ) as { affectedCount: number };
-        setLabelDialogError(undefined);
-        setLabelDialog({
-          kind: 'delete',
-          key,
-          affectedCount: preview.affectedCount,
-        });
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        setLabelDialogError(msg);
-        setLabelDialog({ kind: 'delete', key });
-      }
-    })();
-  }, [invoker]);
+  const handleDeleteLabel = useCallback(
+    (key: string) => {
+      void (async () => {
+        try {
+          const preview = (await invoker.invoke<{ key: string }, { affectedCount: number }>(
+            'label.delete',
+            { key },
+            { dryRun: true },
+          )) as { affectedCount: number };
+          setLabelDialogError(undefined);
+          setLabelDialog({
+            kind: 'delete',
+            key,
+            affectedCount: preview.affectedCount,
+          });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          setLabelDialogError(msg);
+          setLabelDialog({ kind: 'delete', key });
+        }
+      })();
+    },
+    [invoker],
+  );
 
   const handleRenameFolder = useCallback((id: string, currentName: string) => {
     setFolderDialogError(undefined);
@@ -802,14 +825,16 @@ function SignedInShell({
   // Calendar data fetching
   type CalendarEntry = { id: string; name: string; color?: string; isDefault?: boolean };
   const [calendars, setCalendars] = useState<ReadonlyArray<CalendarEntry>>([]);
-  const [calendarEvents, setCalendarEvents] = useState<ReadonlyArray<{
-    id: string;
-    title: string;
-    start: string;
-    duration?: string;
-    calendarColor?: string;
-    calendarId?: string;
-  }>>([]);
+  const [calendarEvents, setCalendarEvents] = useState<
+    ReadonlyArray<{
+      id: string;
+      title: string;
+      start: string;
+      duration?: string;
+      calendarColor?: string;
+      calendarId?: string;
+    }>
+  >([]);
 
   // Extract calendar.list fetch into a stable callback so mutations can
   // call it directly without re-running the full calendar effect.
@@ -823,7 +848,10 @@ function SignedInShell({
     let cancelled = false;
     (async () => {
       try {
-        const list = await invoker.invoke<unknown, ReadonlyArray<CalendarEntry>>('calendar.list', {});
+        const list = await invoker.invoke<unknown, ReadonlyArray<CalendarEntry>>(
+          'calendar.list',
+          {},
+        );
         if (!cancelled) setCalendars(list as ReadonlyArray<CalendarEntry>);
 
         const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
@@ -836,18 +864,26 @@ function SignedInShell({
           description?: string;
           locations?: Readonly<Record<string, { name?: string }>>;
           calendarIds?: Readonly<Record<string, boolean>>;
-          participants?: Readonly<Record<string, {
-            email: string;
-            name?: string;
-            roles?: Readonly<Record<string, boolean>>;
-            participationStatus?: string;
-            expectReply?: boolean;
-          }>>;
+          participants?: Readonly<
+            Record<
+              string,
+              {
+                email: string;
+                name?: string;
+                roles?: Readonly<Record<string, boolean>>;
+                participationStatus?: string;
+                expectReply?: boolean;
+              }
+            >
+          >;
         };
-        const events = await invoker.invoke<unknown, { events: ReadonlyArray<EventListItem> }>('event.list', {
-          after: monthStart.toISOString(),
-          before: monthEnd.toISOString(),
-        });
+        const events = await invoker.invoke<unknown, { events: ReadonlyArray<EventListItem> }>(
+          'event.list',
+          {
+            after: monthStart.toISOString(),
+            before: monthEnd.toISOString(),
+          },
+        );
         if (!cancelled) {
           const e = events as { events: ReadonlyArray<EventListItem> };
           // Map JMAP's calendarIds:{cal-1:true} → flat calendarId for the
@@ -857,9 +893,7 @@ function SignedInShell({
           const colorByCalId = new Map<string, string | undefined>(
             calList.map((c) => [c.id, c.color]),
           );
-          const mapped = (e.events ?? []).map((evt) =>
-            toCalendarViewEvent(evt, colorByCalId),
-          );
+          const mapped = (e.events ?? []).map((evt) => toCalendarViewEvent(evt, colorByCalId));
           setCalendarEvents(mapped);
         }
       } catch (err) {
@@ -867,7 +901,9 @@ function SignedInShell({
         console.error('[iarsma] calendar fetch failed:', err);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [activeView, calendarDate, invoker, crudRefresh]);
 
   // ── Calendar management dialog state (Task 9) ───────────────────────
@@ -884,24 +920,30 @@ function SignedInShell({
     setCalendarDialog({ kind: 'create' });
   }, []);
 
-  const handleEditCalendar = useCallback((id: string) => {
-    const cal = calendars.find((c) => c.id === id);
-    if (cal === undefined) return;
-    setCalendarDialogError(undefined);
-    setCalendarDialog({
-      kind: 'edit',
-      calendarId: id,
-      name: cal.name,
-      color: cal.color ?? DEFAULT_LABEL_COLOR,
-    });
-  }, [calendars]);
+  const handleEditCalendar = useCallback(
+    (id: string) => {
+      const cal = calendars.find((c) => c.id === id);
+      if (cal === undefined) return;
+      setCalendarDialogError(undefined);
+      setCalendarDialog({
+        kind: 'edit',
+        calendarId: id,
+        name: cal.name,
+        color: cal.color ?? DEFAULT_LABEL_COLOR,
+      });
+    },
+    [calendars],
+  );
 
-  const handleDeleteCalendar = useCallback((id: string) => {
-    const cal = calendars.find((c) => c.id === id);
-    if (cal === undefined) return;
-    setCalendarDialogError(undefined);
-    setCalendarDialog({ kind: 'delete', calendarId: id, name: cal.name, mode: 'light' });
-  }, [calendars]);
+  const handleDeleteCalendar = useCallback(
+    (id: string) => {
+      const cal = calendars.find((c) => c.id === id);
+      if (cal === undefined) return;
+      setCalendarDialogError(undefined);
+      setCalendarDialog({ kind: 'delete', calendarId: id, name: cal.name, mode: 'light' });
+    },
+    [calendars],
+  );
 
   // Calendar visibility — hidden-set atom is persisted; events whose
   // calendarId is in the set are filtered out before reaching the view.
@@ -909,19 +951,19 @@ function SignedInShell({
   const visibleCalendarEvents = useMemo(() => {
     if (hiddenCalendarIds.length === 0) return calendarEvents;
     const hidden = new Set(hiddenCalendarIds);
-    return calendarEvents.filter(
-      (e) => e.calendarId === undefined || !hidden.has(e.calendarId),
-    );
+    return calendarEvents.filter((e) => e.calendarId === undefined || !hidden.has(e.calendarId));
   }, [calendarEvents, hiddenCalendarIds]);
 
   // Contacts data fetching
-  const [contacts, setContacts] = useState<ReadonlyArray<{
-    id: string;
-    name?: { full?: string; given?: string; surname?: string };
-    emails?: ReadonlyArray<{ address: string; label?: string }>;
-    phones?: ReadonlyArray<{ number: string; label?: string }>;
-    organizations?: ReadonlyArray<{ name?: string; title?: string }>;
-  }>>([]);
+  const [contacts, setContacts] = useState<
+    ReadonlyArray<{
+      id: string;
+      name?: { full?: string; given?: string; surname?: string };
+      emails?: ReadonlyArray<{ address: string; label?: string }>;
+      phones?: ReadonlyArray<{ number: string; label?: string }>;
+      organizations?: ReadonlyArray<{ name?: string; title?: string }>;
+    }>
+  >([]);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [contactSearch, setContactSearch] = useState('');
   const [addressBookId, setAddressBookId] = useState<string | null>(null);
@@ -932,7 +974,10 @@ function SignedInShell({
     (async () => {
       try {
         // Fetch address book ID directly (we don't have a capability for it).
-        const sessionResult = await invoker.invoke<unknown, { apiUrl: string; primaryAccountIdMail: string }>('session.get', {});
+        const sessionResult = await invoker.invoke<
+          unknown,
+          { apiUrl: string; primaryAccountIdMail: string }
+        >('session.get', {});
         const sess = sessionResult as { apiUrl: string; primaryAccountIdMail: string };
         const tok = tokens?.accessToken;
         if (tok !== undefined && tok !== null) {
@@ -940,7 +985,7 @@ function SignedInShell({
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer ${tok}`,
+              Authorization: `Bearer ${tok}`,
             },
             body: JSON.stringify({
               using: ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:contacts'],
@@ -948,7 +993,11 @@ function SignedInShell({
             }),
           });
           if (resp.ok) {
-            const data = await resp.json() as { methodResponses: Array<[string, { list: Array<{ id: string; isDefault?: boolean }> }, string]> };
+            const data = (await resp.json()) as {
+              methodResponses: Array<
+                [string, { list: Array<{ id: string; isDefault?: boolean }> }, string]
+              >;
+            };
             const books = data.methodResponses[0]?.[1]?.list ?? [];
             const defaultBook = books.find((b) => b.isDefault) ?? books[0];
             if (!cancelled && defaultBook !== undefined) {
@@ -957,12 +1006,12 @@ function SignedInShell({
           }
         }
 
-        const result = await invoker.invoke<unknown, { contacts: ReadonlyArray<typeof contacts[number]> }>(
-          'contact.list',
-          { query: contactSearch },
-        );
+        const result = await invoker.invoke<
+          unknown,
+          { contacts: ReadonlyArray<(typeof contacts)[number]> }
+        >('contact.list', { query: contactSearch });
         if (!cancelled) {
-          const r = result as { contacts: ReadonlyArray<typeof contacts[number]> };
+          const r = result as { contacts: ReadonlyArray<(typeof contacts)[number]> };
           setContacts(r.contacts ?? []);
         }
       } catch (err) {
@@ -970,7 +1019,9 @@ function SignedInShell({
         console.error('[iarsma] contacts fetch failed:', err);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [activeView, contactSearch, invoker, crudRefresh, tokens]);
 
   // Expose search input ref globally for `/` keybinding.
@@ -997,9 +1048,7 @@ function SignedInShell({
   // ─── GitHub Files state ─────────────────────────────────────────
   const githubConfigStore = useMemo(
     () =>
-      typeof indexedDB !== 'undefined'
-        ? indexedDbGitHubConfigStore()
-        : inMemoryGitHubConfigStore(),
+      typeof indexedDB !== 'undefined' ? indexedDbGitHubConfigStore() : inMemoryGitHubConfigStore(),
     [],
   );
   const [githubConfig, setGithubConfig] = useState<GitHubStoredConfig | null>(null);
@@ -1014,10 +1063,15 @@ function SignedInShell({
   // Load saved GitHub config on mount
   useEffect(() => {
     let cancelled = false;
-    githubConfigStore.load().then((cfg) => {
-      if (!cancelled && cfg !== null) setGithubConfig(cfg);
-    }).catch(() => {});
-    return () => { cancelled = true; };
+    githubConfigStore
+      .load()
+      .then((cfg) => {
+        if (!cancelled && cfg !== null) setGithubConfig(cfg);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [githubConfigStore]);
 
   // Refresh the approval list every time the user opens the Approvals view.
@@ -1026,14 +1080,17 @@ function SignedInShell({
   useEffect(() => {
     if (activeView !== 'approvals') return;
     let cancelled = false;
-    approvalStore.list({ status: 'pending' })
+    approvalStore
+      .list({ status: 'pending' })
       .then((list) => {
         if (!cancelled) setApprovals(list);
       })
       .catch(() => {
         if (!cancelled) setApprovals([]);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [activeView, approvalStore, crudRefresh]);
 
   const gh = useMemo(() => {
@@ -1052,38 +1109,48 @@ function SignedInShell({
     let cancelled = false;
     setFilesLoadingTree(true);
     setFilesError(null);
-    gh.list('').then((entries) => {
-      if (!cancelled) {
-        setFilesTree(entries);
-        if (entries.length === 0) {
-          setFilesError(`No files found at the root of ${githubConfig?.owner}/${githubConfig?.repo} on branch '${githubConfig?.branch}'. Verify the branch name (default branches are often 'main' or 'master') and that your token has access.`);
+    gh.list('')
+      .then((entries) => {
+        if (!cancelled) {
+          setFilesTree(entries);
+          if (entries.length === 0) {
+            setFilesError(
+              `No files found at the root of ${githubConfig?.owner}/${githubConfig?.repo} on branch '${githubConfig?.branch}'. Verify the branch name (default branches are often 'main' or 'master') and that your token has access.`,
+            );
+          }
         }
-      }
-    }).catch((err: unknown) => {
-      const msg = err instanceof Error ? err.message : String(err);
-      // eslint-disable-next-line no-console
-      console.error('[iarsma] files list failed:', err);
-      if (!cancelled) {
-        setFilesTree([]);
-        setFilesError(`Failed to load repo contents: ${msg}`);
-      }
-    }).finally(() => {
-      if (!cancelled) setFilesLoadingTree(false);
-    });
-    return () => { cancelled = true; };
+      })
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        // eslint-disable-next-line no-console
+        console.error('[iarsma] files list failed:', err);
+        if (!cancelled) {
+          setFilesTree([]);
+          setFilesError(`Failed to load repo contents: ${msg}`);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setFilesLoadingTree(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [activeView, gh, githubConfig]);
 
-  const handleFilesConnect = useCallback(async (cfg: GitHubConfig) => {
-    const stored: GitHubStoredConfig = {
-      token: cfg.token,
-      owner: cfg.owner,
-      repo: cfg.repo,
-      branch: cfg.branch ?? 'main',
-      connectedAt: new Date().toISOString(),
-    };
-    await githubConfigStore.save(stored);
-    setGithubConfig(stored);
-  }, [githubConfigStore]);
+  const handleFilesConnect = useCallback(
+    async (cfg: GitHubConfig) => {
+      const stored: GitHubStoredConfig = {
+        token: cfg.token,
+        owner: cfg.owner,
+        repo: cfg.repo,
+        branch: cfg.branch ?? 'main',
+        connectedAt: new Date().toISOString(),
+      };
+      await githubConfigStore.save(stored);
+      setGithubConfig(stored);
+    },
+    [githubConfigStore],
+  );
 
   const handleFilesDisconnect = useCallback(async () => {
     await githubConfigStore.clear();
@@ -1094,39 +1161,48 @@ function SignedInShell({
     setFilesHistory([]);
   }, [githubConfigStore]);
 
-  const handleFilesExpandDir = useCallback(async (path: string): Promise<readonly FileTreeNode[]> => {
-    if (gh === null) return [];
-    return gh.list(path);
-  }, [gh]);
+  const handleFilesExpandDir = useCallback(
+    async (path: string): Promise<readonly FileTreeNode[]> => {
+      if (gh === null) return [];
+      return gh.list(path);
+    },
+    [gh],
+  );
 
-  const handleFilesSelectPath = useCallback((path: string) => {
-    if (gh === null) return;
-    setFilesSelectedPath(path);
-    setFilesLoadingContent(true);
-    (async () => {
-      try {
-        const content = await gh.read(path);
-        setFilesSelectedContent(content);
-        const history = await gh.history(path, 20);
-        setFilesHistory(history);
-      } catch (err) {
-        // eslint-disable-next-line no-console
-        console.error('[iarsma] files read failed:', err);
-      } finally {
-        setFilesLoadingContent(false);
-      }
-    })();
-  }, [gh]);
+  const handleFilesSelectPath = useCallback(
+    (path: string) => {
+      if (gh === null) return;
+      setFilesSelectedPath(path);
+      setFilesLoadingContent(true);
+      (async () => {
+        try {
+          const content = await gh.read(path);
+          setFilesSelectedContent(content);
+          const history = await gh.history(path, 20);
+          setFilesHistory(history);
+        } catch (err) {
+          // eslint-disable-next-line no-console
+          console.error('[iarsma] files read failed:', err);
+        } finally {
+          setFilesLoadingContent(false);
+        }
+      })();
+    },
+    [gh],
+  );
 
-  const handleFilesSave = useCallback(async (path: string, newContent: string, sha: string, message: string) => {
-    if (gh === null) throw new Error('Not connected to GitHub');
-    await gh.write(path, newContent, message, sha);
-    // Refetch content + history
-    const fresh = await gh.read(path);
-    setFilesSelectedContent(fresh);
-    const history = await gh.history(path, 20);
-    setFilesHistory(history);
-  }, [gh]);
+  const handleFilesSave = useCallback(
+    async (path: string, newContent: string, sha: string, message: string) => {
+      if (gh === null) throw new Error('Not connected to GitHub');
+      await gh.write(path, newContent, message, sha);
+      // Refetch content + history
+      const fresh = await gh.read(path);
+      setFilesSelectedContent(fresh);
+      const history = await gh.history(path, 20);
+      setFilesHistory(history);
+    },
+    [gh],
+  );
 
   const userName = session.data?.username ?? tokens?.email;
 
@@ -1141,17 +1217,20 @@ function SignedInShell({
   // Command palette (⌘K / Ctrl-K). Items navigate the shell + cover the
   // commands the user most often reaches via clicks. The palette closes
   // itself before invoking each item's action, so navigation is single-tick.
-  const paletteItems = useMemo<readonly CommandItem[]>(() => [
-    { id: 'go-mail', label: 'Go to Mail', hint: 'Inbox', action: () => setActiveView('mail') },
-    { id: 'go-calendar', label: 'Go to Calendar', action: () => setActiveView('calendar') },
-    { id: 'go-contacts', label: 'Go to Contacts', action: () => setActiveView('contacts') },
-    { id: 'go-files', label: 'Go to Files', action: () => setActiveView('files') },
-    { id: 'go-approvals', label: 'Go to Approvals', action: () => setActiveView('approvals') },
-    { id: 'go-activity', label: 'Go to Activity', action: () => setActiveView('activity') },
-    { id: 'go-settings', label: 'Go to Settings', action: () => setActiveView('settings') },
-    { id: 'compose', label: 'Compose new message', hint: 'c', action: openCompose },
-    { id: 'sign-out', label: 'Sign out', action: onSignOut },
-  ], [setActiveView, openCompose, onSignOut]);
+  const paletteItems = useMemo<readonly CommandItem[]>(
+    () => [
+      { id: 'go-mail', label: 'Go to Mail', hint: 'Inbox', action: () => setActiveView('mail') },
+      { id: 'go-calendar', label: 'Go to Calendar', action: () => setActiveView('calendar') },
+      { id: 'go-contacts', label: 'Go to Contacts', action: () => setActiveView('contacts') },
+      { id: 'go-files', label: 'Go to Files', action: () => setActiveView('files') },
+      { id: 'go-approvals', label: 'Go to Approvals', action: () => setActiveView('approvals') },
+      { id: 'go-activity', label: 'Go to Activity', action: () => setActiveView('activity') },
+      { id: 'go-settings', label: 'Go to Settings', action: () => setActiveView('settings') },
+      { id: 'compose', label: 'Compose new message', hint: 'c', action: openCompose },
+      { id: 'sign-out', label: 'Sign out', action: onSignOut },
+    ],
+    [setActiveView, openCompose, onSignOut],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1182,9 +1261,7 @@ function SignedInShell({
         : inMemoryAgentMetadataStore(),
     [],
   );
-  const sessionData = session.data as
-    | { apiUrl: string; primaryAccountIdMail: string }
-    | undefined;
+  const sessionData = session.data as { apiUrl: string; primaryAccountIdMail: string } | undefined;
   const userToken = tokens?.accessToken ?? null;
   const issuer = useMemo(() => {
     if (sessionData === undefined || userToken === null) {
@@ -1206,10 +1283,16 @@ function SignedInShell({
   useEffect(() => {
     let cancelled = false;
     issuer.listTokens().then(
-      (list) => { if (!cancelled) setAgentTokens(list); },
-      () => { /* swallow — UI shows the empty state when nothing loads */ },
+      (list) => {
+        if (!cancelled) setAgentTokens(list);
+      },
+      () => {
+        /* swallow — UI shows the empty state when nothing loads */
+      },
     );
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [issuer]);
 
   const handleIssue = async (name: string, scopes: readonly string[], lifetimeSec: number) => {
@@ -1229,8 +1312,7 @@ function SignedInShell({
   // Phase 1's verified-prefix caching will move pagination server-side.
   const activity = useActivityLog({
     actorTokenName: useCallback(
-      (tokenId: string) =>
-        agentTokens.find((t) => t.tokenId === tokenId)?.name ?? tokenId,
+      (tokenId: string) => agentTokens.find((t) => t.tokenId === tokenId)?.name ?? tokenId,
       [agentTokens],
     ),
   });
@@ -1306,11 +1388,7 @@ function SignedInShell({
   }, [inboxUnreadCount]);
 
   return (
-    <main
-      className={layoutStyles.app}
-      aria-label="Iarsma — signed in"
-      data-theme={resolvedTheme}
-    >
+    <main className={layoutStyles.app} aria-label="Iarsma — signed in" data-theme={resolvedTheme}>
       {/* Desktop/Tablet: Sidebar */}
       {!isMobile && (
         <Sidebar
@@ -1341,25 +1419,24 @@ function SignedInShell({
         />
       )}
 
-
       {/* Tablet: Top bar with hamburger */}
-      {isTablet && (
-        <TopBar
-          title={VIEW_TITLES[activeView]}
-          onMenuToggle={toggleSidebar}
-        />
-      )}
+      {isTablet && <TopBar title={VIEW_TITLES[activeView]} onMenuToggle={toggleSidebar} />}
 
       {/* Mobile: Top bar with title */}
-      {isMobile && (
-        <TopBar title={VIEW_TITLES[activeView]} />
-      )}
+      {isMobile && <TopBar title={VIEW_TITLES[activeView]} />}
 
       {/* Main content area */}
       <div className={layoutStyles.content}>
         {/* Search bar (visible on all breakpoints when in mail view) */}
         {activeView === 'mail' && (
-          <div style={{ display: 'flex', gap: '0.5em', alignItems: 'center', padding: isDesktop ? 'var(--space-md)' : 'var(--space-sm)' }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.5em',
+              alignItems: 'center',
+              padding: isDesktop ? 'var(--space-md)' : 'var(--space-sm)',
+            }}
+          >
             <label htmlFor="thread-search-input" style={{ flex: '0 0 auto' }}>
               Search:
             </label>
@@ -1390,11 +1467,7 @@ function SignedInShell({
               }}
             />
             {searchQuery !== '' ? (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-              >
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search">
                 Clear
               </button>
             ) : null}
@@ -1411,199 +1484,227 @@ function SignedInShell({
           </div>
         )}
 
-        {activeView === 'mail' ? (
-          <MailLayout isLoading={session.isLoading} error={session.error} layout={mailLayout} labels={labelDefs} labelFilterKey={labelFilterKey} {...((): { selectedLabelName?: string } => { const n = labelFilterKey !== null ? labelDefs.find(l => l.key === labelFilterKey)?.name : undefined; return n !== undefined ? { selectedLabelName: n } : {}; })()} />
-        ) : activeView === 'calendar' ? (
-          <CalendarView
-            events={visibleCalendarEvents}
-            calendars={calendars}
-            hiddenCalendarIds={hiddenCalendarIds}
-            onToggleCalendar={(id) =>
-              setHiddenCalendarIds(toggleCalendarId(hiddenCalendarIds, id))
-            }
-            onCreateCalendar={handleCreateCalendar}
-            onEditCalendar={handleEditCalendar}
-            onDeleteCalendar={handleDeleteCalendar}
-            view={calendarView}
-            onViewChange={setCalendarView}
-            currentDate={calendarDate}
-            onDateChange={setCalendarDate}
-            onSaveEvent={async (data) => {
-              const targetCalendarId = data.calendarId ?? calendars[0]?.id;
-              if (targetCalendarId === undefined) {
-                throw new Error('No calendar available to create event in.');
+        {
+          activeView === 'mail' ? (
+            <MailLayout
+              isLoading={session.isLoading}
+              error={session.error}
+              layout={mailLayout}
+              labels={labelDefs}
+              labelFilterKey={labelFilterKey}
+              {...((): { selectedLabelName?: string } => {
+                const n =
+                  labelFilterKey !== null
+                    ? labelDefs.find((l) => l.key === labelFilterKey)?.name
+                    : undefined;
+                return n !== undefined ? { selectedLabelName: n } : {};
+              })()}
+            />
+          ) : activeView === 'calendar' ? (
+            <CalendarView
+              events={visibleCalendarEvents}
+              calendars={calendars}
+              hiddenCalendarIds={hiddenCalendarIds}
+              onToggleCalendar={(id) =>
+                setHiddenCalendarIds(toggleCalendarId(hiddenCalendarIds, id))
               }
-              const startIso = `${data.date}T${data.startTime}:00`;
-              const participants = buildEventParticipants(
-                data.attendees,
-                organizerIdentity,
-              );
-              await invoker.invoke('event.create', {
-                calendarId: targetCalendarId,
-                title: data.title,
-                start: startIso,
-                duration: data.duration,
-                ...(data.description !== undefined ? { description: data.description } : {}),
-                ...(data.location !== undefined ? { location: data.location } : {}),
-                ...(participants !== undefined ? { participants } : {}),
-              });
-              setCrudRefresh((n) => n + 1);
-            }}
-            onUpdateEvent={async (id, data) => {
-              const startIso = `${data.date}T${data.startTime}:00`;
-              const participants = buildEventParticipants(
-                data.attendees,
-                organizerIdentity,
-              );
-              await invoker.invoke('event.update', {
-                eventId: id,
-                ...(data.calendarId !== undefined ? { calendarId: data.calendarId } : {}),
-                title: data.title,
-                start: startIso,
-                duration: data.duration,
-                ...(data.description !== undefined ? { description: data.description } : {}),
-                ...(data.location !== undefined ? { location: data.location } : {}),
-                // Always send participants on update (even empty array)
-                // so the user removing the last attendee actually
-                // clears the field server-side.
-                ...(participants !== undefined ? { participants } : {}),
-              });
-              setCrudRefresh((n) => n + 1);
-            }}
-            onDeleteEvent={async (id) => {
-              await invoker.invoke('event.delete', { eventId: id });
-              setCrudRefresh((n) => n + 1);
-            }}
-          />
-        ) : activeView === 'contacts' ? (
-          <ContactsView
-            contacts={contacts}
-            selectedContact={
-              contacts.find((c) => c.id === selectedContactId) ?? null
-            }
-            onSelect={setSelectedContactId}
-            onSearch={setContactSearch}
-            searchQuery={contactSearch}
-            onCreateContact={async (data) => {
-              if (addressBookId === null) {
-                throw new Error('No address book available. Reload and try again.');
-              }
-              const nameObj: { full?: string; given?: string; surname?: string } = {};
-              if (data.givenName !== undefined) nameObj.given = data.givenName;
-              if (data.surname !== undefined) nameObj.surname = data.surname;
-              const emails = data.email !== undefined ? [{ address: data.email }] : undefined;
-              const phones = data.phone !== undefined ? [{ number: data.phone }] : undefined;
-              const orgs = (data.organization !== undefined || data.title !== undefined)
-                ? [{ ...(data.organization !== undefined ? { name: data.organization } : {}), ...(data.title !== undefined ? { title: data.title } : {}) }]
-                : undefined;
-              try {
-                await invoker.invoke('contact.create', {
-                  addressBookId,
+              onCreateCalendar={handleCreateCalendar}
+              onEditCalendar={handleEditCalendar}
+              onDeleteCalendar={handleDeleteCalendar}
+              view={calendarView}
+              onViewChange={setCalendarView}
+              currentDate={calendarDate}
+              onDateChange={setCalendarDate}
+              onSaveEvent={async (data) => {
+                const targetCalendarId = data.calendarId ?? calendars[0]?.id;
+                if (targetCalendarId === undefined) {
+                  throw new Error('No calendar available to create event in.');
+                }
+                const startIso = `${data.date}T${data.startTime}:00`;
+                const participants = buildEventParticipants(data.attendees, organizerIdentity);
+                await invoker.invoke('event.create', {
+                  calendarId: targetCalendarId,
+                  title: data.title,
+                  start: startIso,
+                  duration: data.duration,
+                  ...(data.description !== undefined ? { description: data.description } : {}),
+                  ...(data.location !== undefined ? { location: data.location } : {}),
+                  ...(participants !== undefined ? { participants } : {}),
+                });
+                setCrudRefresh((n) => n + 1);
+              }}
+              onUpdateEvent={async (id, data) => {
+                const startIso = `${data.date}T${data.startTime}:00`;
+                const participants = buildEventParticipants(data.attendees, organizerIdentity);
+                await invoker.invoke('event.update', {
+                  eventId: id,
+                  ...(data.calendarId !== undefined ? { calendarId: data.calendarId } : {}),
+                  title: data.title,
+                  start: startIso,
+                  duration: data.duration,
+                  ...(data.description !== undefined ? { description: data.description } : {}),
+                  ...(data.location !== undefined ? { location: data.location } : {}),
+                  // Always send participants on update (even empty array)
+                  // so the user removing the last attendee actually
+                  // clears the field server-side.
+                  ...(participants !== undefined ? { participants } : {}),
+                });
+                setCrudRefresh((n) => n + 1);
+              }}
+              onDeleteEvent={async (id) => {
+                await invoker.invoke('event.delete', { eventId: id });
+                setCrudRefresh((n) => n + 1);
+              }}
+            />
+          ) : activeView === 'contacts' ? (
+            <ContactsView
+              contacts={contacts}
+              selectedContact={contacts.find((c) => c.id === selectedContactId) ?? null}
+              onSelect={setSelectedContactId}
+              onSearch={setContactSearch}
+              searchQuery={contactSearch}
+              onCreateContact={async (data) => {
+                if (addressBookId === null) {
+                  throw new Error('No address book available. Reload and try again.');
+                }
+                const nameObj: { full?: string; given?: string; surname?: string } = {};
+                if (data.givenName !== undefined) nameObj.given = data.givenName;
+                if (data.surname !== undefined) nameObj.surname = data.surname;
+                const emails = data.email !== undefined ? [{ address: data.email }] : undefined;
+                const phones = data.phone !== undefined ? [{ number: data.phone }] : undefined;
+                const orgs =
+                  data.organization !== undefined || data.title !== undefined
+                    ? [
+                        {
+                          ...(data.organization !== undefined ? { name: data.organization } : {}),
+                          ...(data.title !== undefined ? { title: data.title } : {}),
+                        },
+                      ]
+                    : undefined;
+                try {
+                  await invoker.invoke('contact.create', {
+                    addressBookId,
+                    name: nameObj,
+                    ...(emails !== undefined ? { emails } : {}),
+                    ...(phones !== undefined ? { phones } : {}),
+                    ...(orgs !== undefined ? { organizations: orgs } : {}),
+                  });
+                  setCrudRefresh((n) => n + 1);
+                } catch (err) {
+                  // eslint-disable-next-line no-console
+                  console.error('[iarsma] contact create failed:', err);
+                  throw err;
+                }
+              }}
+              onUpdateContact={async (id, data) => {
+                const nameObj: { full?: string; given?: string; surname?: string } = {};
+                if (data.givenName !== undefined) nameObj.given = data.givenName;
+                if (data.surname !== undefined) nameObj.surname = data.surname;
+                const emails = data.email !== undefined ? [{ address: data.email }] : undefined;
+                const phones = data.phone !== undefined ? [{ number: data.phone }] : undefined;
+                await invoker.invoke('contact.update', {
+                  contactId: id,
                   name: nameObj,
                   ...(emails !== undefined ? { emails } : {}),
                   ...(phones !== undefined ? { phones } : {}),
-                  ...(orgs !== undefined ? { organizations: orgs } : {}),
                 });
                 setCrudRefresh((n) => n + 1);
-              } catch (err) {
-                // eslint-disable-next-line no-console
-                console.error('[iarsma] contact create failed:', err);
-                throw err;
+              }}
+              onDeleteContact={async (id) => {
+                await invoker.invoke('contact.delete', { contactId: id });
+                setSelectedContactId(null);
+                setCrudRefresh((n) => n + 1);
+              }}
+            />
+          ) : activeView === 'approvals' ? (
+            <ApprovalsView
+              approvals={approvals.map(toApprovalCard)}
+              onApprove={async (id) => {
+                const approval = approvals.find((a) => a.id === id);
+                if (approval === undefined) return;
+                await executeApprovedAction(approval, gh);
+                await approvalStore.approve(id);
+                setCrudRefresh((n) => n + 1);
+              }}
+              onDeny={async (id) => {
+                await approvalStore.deny(id);
+                setCrudRefresh((n) => n + 1);
+              }}
+            />
+          ) : activeView === 'outbox' ? (
+            <OutboxView />
+          ) : activeView === 'agents' ? (
+            <AgentDashboardView
+              aggregate={agentDashboard.aggregate}
+              agents={agentDashboard.agents}
+              onIssue={handleIssue}
+              onRevoke={handleRevoke}
+              onViewActivity={(agentName) => {
+                setActivityFilters((prev) => ({ ...prev, actor: agentName }));
+                setActiveView('activity');
+              }}
+            />
+          ) : activeView === 'activity' ? (
+            <ActivityView
+              entries={activity.entries}
+              isLoading={activity.isLoading}
+              integrityStatus={activity.integrityStatus}
+              {...(activity.integrityError !== undefined
+                ? { integrityError: activity.integrityError }
+                : {})}
+              onVerify={activity.onVerify}
+              filters={activity.filters}
+              onFilterChange={activity.onFilterChange}
+              page={activity.page}
+              pageSize={activity.pageSize}
+              totalEntries={activity.totalEntries}
+              onPageChange={activity.onPageChange}
+              undoableSeqs={new Set(activity.undoBySeq.keys())}
+              onUndo={handleUndo}
+            />
+          ) : activeView === 'files' ? (
+            <FilesView
+              config={
+                githubConfig !== null
+                  ? {
+                      owner: githubConfig.owner,
+                      repo: githubConfig.repo,
+                      branch: githubConfig.branch,
+                    }
+                  : null
               }
-            }}
-            onUpdateContact={async (id, data) => {
-              const nameObj: { full?: string; given?: string; surname?: string } = {};
-              if (data.givenName !== undefined) nameObj.given = data.givenName;
-              if (data.surname !== undefined) nameObj.surname = data.surname;
-              const emails = data.email !== undefined ? [{ address: data.email }] : undefined;
-              const phones = data.phone !== undefined ? [{ number: data.phone }] : undefined;
-              await invoker.invoke('contact.update', {
-                contactId: id,
-                name: nameObj,
-                ...(emails !== undefined ? { emails } : {}),
-                ...(phones !== undefined ? { phones } : {}),
-              });
-              setCrudRefresh((n) => n + 1);
-            }}
-            onDeleteContact={async (id) => {
-              await invoker.invoke('contact.delete', { contactId: id });
-              setSelectedContactId(null);
-              setCrudRefresh((n) => n + 1);
-            }}
-          />
-        ) : activeView === 'approvals' ? (
-          <ApprovalsView
-            approvals={approvals.map(toApprovalCard)}
-            onApprove={async (id) => {
-              const approval = approvals.find((a) => a.id === id);
-              if (approval === undefined) return;
-              await executeApprovedAction(approval, gh);
-              await approvalStore.approve(id);
-              setCrudRefresh((n) => n + 1);
-            }}
-            onDeny={async (id) => {
-              await approvalStore.deny(id);
-              setCrudRefresh((n) => n + 1);
-            }}
-          />
-        ) : activeView === 'outbox' ? (
-          <OutboxView />
-        ) : activeView === 'agents' ? (
-          <AgentDashboardView
-            aggregate={agentDashboard.aggregate}
-            agents={agentDashboard.agents}
-            onIssue={handleIssue}
-            onRevoke={handleRevoke}
-            onViewActivity={(agentName) => {
-              setActivityFilters((prev) => ({ ...prev, actor: agentName }));
-              setActiveView('activity');
-            }}
-          />
-        ) : activeView === 'activity' ? (
-          <ActivityView
-            entries={activity.entries}
-            isLoading={activity.isLoading}
-            integrityStatus={activity.integrityStatus}
-            {...(activity.integrityError !== undefined
-              ? { integrityError: activity.integrityError }
-              : {})}
-            onVerify={activity.onVerify}
-            filters={activity.filters}
-            onFilterChange={activity.onFilterChange}
-            page={activity.page}
-            pageSize={activity.pageSize}
-            totalEntries={activity.totalEntries}
-            onPageChange={activity.onPageChange}
-            undoableSeqs={new Set(activity.undoBySeq.keys())}
-            onUndo={handleUndo}
-          />
-        ) : activeView === 'files' ? (
-          <FilesView
-            config={githubConfig !== null ? { owner: githubConfig.owner, repo: githubConfig.repo, branch: githubConfig.branch } : null}
-            tree={filesTree}
-            selectedPath={filesSelectedPath}
-            selectedContent={filesSelectedContent}
-            history={filesHistory}
-            isLoadingTree={filesLoadingTree}
-            isLoadingContent={filesLoadingContent}
-            error={filesError}
-            onSelectPath={handleFilesSelectPath}
-            onExpandDir={handleFilesExpandDir}
-            onSave={handleFilesSave}
-            onDisconnect={handleFilesDisconnect}
-            onOpenSettings={() => setActiveView('settings')}
-          />
-        ) : activeView === 'settings' ? (
-          <AgentSettingsView
-            files={{
-              currentConfig: githubConfig !== null ? { owner: githubConfig.owner, repo: githubConfig.repo, branch: githubConfig.branch } : null,
-              onConnect: handleFilesConnect,
-              onDisconnect: handleFilesDisconnect,
-            }}
-            {...(userName !== undefined ? { userName } : {})}
-            onSignOut={onSignOut}
-          />
-        ) : null /* activeView is a closed union — every case is handled above */}
+              tree={filesTree}
+              selectedPath={filesSelectedPath}
+              selectedContent={filesSelectedContent}
+              history={filesHistory}
+              isLoadingTree={filesLoadingTree}
+              isLoadingContent={filesLoadingContent}
+              error={filesError}
+              onSelectPath={handleFilesSelectPath}
+              onExpandDir={handleFilesExpandDir}
+              onSave={handleFilesSave}
+              onDisconnect={handleFilesDisconnect}
+              onOpenSettings={() => setActiveView('settings')}
+            />
+          ) : activeView === 'settings' ? (
+            <AgentSettingsView
+              files={{
+                currentConfig:
+                  githubConfig !== null
+                    ? {
+                        owner: githubConfig.owner,
+                        repo: githubConfig.repo,
+                        branch: githubConfig.branch,
+                      }
+                    : null,
+                onConnect: handleFilesConnect,
+                onDisconnect: handleFilesDisconnect,
+              }}
+              {...(userName !== undefined ? { userName } : {})}
+              onSignOut={onSignOut}
+            />
+          ) : null /* activeView is a closed union — every case is handled above */
+        }
       </div>
 
       {/* Mobile: Bottom nav */}
@@ -1624,7 +1725,10 @@ function SignedInShell({
       {/* Folder management dialogs */}
       <CreateFolderDialog
         open={folderDialog.kind === 'create'}
-        onClose={() => { setFolderDialog({ kind: 'none' }); setFolderDialogError(undefined); }}
+        onClose={() => {
+          setFolderDialog({ kind: 'none' });
+          setFolderDialogError(undefined);
+        }}
         {...(folderDialog.kind === 'create' && folderDialog.parentId !== undefined
           ? { parentId: folderDialog.parentId }
           : {})}
@@ -1652,7 +1756,10 @@ function SignedInShell({
       />
       <RenameFolderDialog
         open={folderDialog.kind === 'rename'}
-        onClose={() => { setFolderDialog({ kind: 'none' }); setFolderDialogError(undefined); }}
+        onClose={() => {
+          setFolderDialog({ kind: 'none' });
+          setFolderDialogError(undefined);
+        }}
         currentName={folderDialog.kind === 'rename' ? folderDialog.currentName : ''}
         {...(folderDialogError !== undefined && folderDialog.kind === 'rename'
           ? { error: folderDialogError }
@@ -1674,7 +1781,10 @@ function SignedInShell({
       />
       <DeleteFolderDialog
         open={folderDialog.kind === 'delete'}
-        onClose={() => { setFolderDialog({ kind: 'none' }); setFolderDialogError(undefined); }}
+        onClose={() => {
+          setFolderDialog({ kind: 'none' });
+          setFolderDialogError(undefined);
+        }}
         affectedCount={folderDialog.kind === 'delete' ? folderDialog.affectedCount : 0}
         {...(folderDialogError !== undefined && folderDialog.kind === 'delete'
           ? { error: folderDialogError }
@@ -1697,8 +1807,13 @@ function SignedInShell({
       {/* Label management dialogs */}
       <CreateLabelDialog
         open={labelDialog.kind === 'create'}
-        onClose={() => { setLabelDialog({ kind: 'none' }); setLabelDialogError(undefined); }}
-        {...(labelDialogError !== undefined && labelDialog.kind === 'create' ? { error: labelDialogError } : {})}
+        onClose={() => {
+          setLabelDialog({ kind: 'none' });
+          setLabelDialogError(undefined);
+        }}
+        {...(labelDialogError !== undefined && labelDialog.kind === 'create'
+          ? { error: labelDialogError }
+          : {})}
         onSubmit={(name, color) => {
           void (async () => {
             try {
@@ -1714,9 +1829,14 @@ function SignedInShell({
       />
       <RenameLabelDialog
         open={labelDialog.kind === 'rename'}
-        onClose={() => { setLabelDialog({ kind: 'none' }); setLabelDialogError(undefined); }}
+        onClose={() => {
+          setLabelDialog({ kind: 'none' });
+          setLabelDialogError(undefined);
+        }}
         currentName={labelDialog.kind === 'rename' ? labelDialog.currentName : ''}
-        {...(labelDialogError !== undefined && labelDialog.kind === 'rename' ? { error: labelDialogError } : {})}
+        {...(labelDialogError !== undefined && labelDialog.kind === 'rename'
+          ? { error: labelDialogError }
+          : {})}
         onSubmit={(newName) => {
           if (labelDialog.kind !== 'rename') return;
           const key = labelDialog.key;
@@ -1734,9 +1854,16 @@ function SignedInShell({
       />
       <RecolorLabelDialog
         open={labelDialog.kind === 'recolor'}
-        onClose={() => { setLabelDialog({ kind: 'none' }); setLabelDialogError(undefined); }}
-        currentColor={labelDialog.kind === 'recolor' ? labelDialog.currentColor : DEFAULT_LABEL_COLOR}
-        {...(labelDialogError !== undefined && labelDialog.kind === 'recolor' ? { error: labelDialogError } : {})}
+        onClose={() => {
+          setLabelDialog({ kind: 'none' });
+          setLabelDialogError(undefined);
+        }}
+        currentColor={
+          labelDialog.kind === 'recolor' ? labelDialog.currentColor : DEFAULT_LABEL_COLOR
+        }
+        {...(labelDialogError !== undefined && labelDialog.kind === 'recolor'
+          ? { error: labelDialogError }
+          : {})}
         onSubmit={(color) => {
           if (labelDialog.kind !== 'recolor') return;
           const key = labelDialog.key;
@@ -1754,11 +1881,16 @@ function SignedInShell({
       />
       <DeleteLabelDialog
         open={labelDialog.kind === 'delete'}
-        onClose={() => { setLabelDialog({ kind: 'none' }); setLabelDialogError(undefined); }}
+        onClose={() => {
+          setLabelDialog({ kind: 'none' });
+          setLabelDialogError(undefined);
+        }}
         {...(labelDialog.kind === 'delete' && labelDialog.affectedCount !== undefined
           ? { affectedCount: labelDialog.affectedCount }
           : {})}
-        {...(labelDialogError !== undefined && labelDialog.kind === 'delete' ? { error: labelDialogError } : {})}
+        {...(labelDialogError !== undefined && labelDialog.kind === 'delete'
+          ? { error: labelDialogError }
+          : {})}
         onConfirm={() => {
           if (labelDialog.kind !== 'delete') return;
           const key = labelDialog.key;
@@ -1780,8 +1912,14 @@ function SignedInShell({
         mode={calendarDialog.kind === 'edit' ? 'edit' : 'create'}
         {...(calendarDialog.kind === 'edit' ? { initialName: calendarDialog.name } : {})}
         {...(calendarDialog.kind === 'edit' ? { initialColor: calendarDialog.color } : {})}
-        {...(calendarDialogError !== undefined && (calendarDialog.kind === 'create' || calendarDialog.kind === 'edit') ? { error: calendarDialogError } : {})}
-        onClose={() => { setCalendarDialog({ kind: 'none' }); setCalendarDialogError(undefined); }}
+        {...(calendarDialogError !== undefined &&
+        (calendarDialog.kind === 'create' || calendarDialog.kind === 'edit')
+          ? { error: calendarDialogError }
+          : {})}
+        onClose={() => {
+          setCalendarDialog({ kind: 'none' });
+          setCalendarDialogError(undefined);
+        }}
         onSubmit={(name, color) => {
           void (async () => {
             try {
@@ -1804,8 +1942,13 @@ function SignedInShell({
         open={calendarDialog.kind === 'delete'}
         calendarName={calendarDialog.kind === 'delete' ? calendarDialog.name : ''}
         mode={calendarDialog.kind === 'delete' ? calendarDialog.mode : 'light'}
-        {...(calendarDialogError !== undefined && calendarDialog.kind === 'delete' ? { error: calendarDialogError } : {})}
-        onClose={() => { setCalendarDialog({ kind: 'none' }); setCalendarDialogError(undefined); }}
+        {...(calendarDialogError !== undefined && calendarDialog.kind === 'delete'
+          ? { error: calendarDialogError }
+          : {})}
+        onClose={() => {
+          setCalendarDialog({ kind: 'none' });
+          setCalendarDialogError(undefined);
+        }}
         onConfirm={() => {
           if (calendarDialog.kind !== 'delete') return;
           const { calendarId, mode } = calendarDialog;
@@ -1824,7 +1967,10 @@ function SignedInShell({
               const msg = e instanceof Error ? e.message : String(e);
               // Check if the error is calendar_not_empty — escalate to typed mode.
               const isNotEmpty =
-                (e !== null && typeof e === 'object' && 'code' in e && (e as { code?: unknown }).code === 'calendar_not_empty') ||
+                (e !== null &&
+                  typeof e === 'object' &&
+                  'code' in e &&
+                  (e as { code?: unknown }).code === 'calendar_not_empty') ||
                 msg.toLowerCase().includes('not_empty') ||
                 msg.toLowerCase().includes('not empty');
               if (isNotEmpty && mode === 'light') {
@@ -1886,10 +2032,12 @@ function MailLayout({
         className={`${mailLayoutStyles['pane']} ${mailLayoutStyles['listPane']}`}
       >
         {isLoading ? <p>Loading session...</p> : null}
-        {error !== undefined ? (
-          <p role="alert">Session error: {error.message}</p>
-        ) : null}
-        <ThreadList labels={labels} labelFilterKey={labelFilterKey ?? null} {...(selectedLabelName !== undefined ? { selectedLabelName } : {})} />
+        {error !== undefined ? <p role="alert">Session error: {error.message}</p> : null}
+        <ThreadList
+          labels={labels}
+          labelFilterKey={labelFilterKey ?? null}
+          {...(selectedLabelName !== undefined ? { selectedLabelName } : {})}
+        />
       </section>
       <section
         aria-label="Selected thread"
@@ -1941,9 +2089,7 @@ function useGlobalKeyboardShortcuts(): void {
           if (active.length === 0) return;
           // Newest first — the user's intuition is "undo the thing
           // I just did".
-          const latest = [...active].sort(
-            (a, b) => b.forEntrySeq - a.forEntrySeq,
-          )[0]!;
+          const latest = [...active].sort((a, b) => b.forEntrySeq - a.forEntrySeq)[0]!;
           try {
             await invoker.invoke(latest.inverseAction, latest.inverseParams, {
               undoOfSeq: latest.forEntrySeq,
@@ -2000,7 +2146,6 @@ function isEditableElement(target: EventTarget | null): boolean {
   if (target.isContentEditable) return true;
   return false;
 }
-
 
 function CallbackView({
   config,

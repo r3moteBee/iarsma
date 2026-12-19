@@ -18,9 +18,7 @@ afterEach(() => {
 describe('PreviewCard — header', () => {
   it('renders the title alone when no actor is provided', () => {
     render(<PreviewCard title="Send this message?" />);
-    expect(
-      screen.getByRole('heading', { name: 'Send this message?' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Send this message?' })).toBeInTheDocument();
   });
 
   it('combines actor name and title in the header heading', () => {
@@ -61,12 +59,7 @@ describe('PreviewCard — details', () => {
   });
 
   it('renders the free-form body slot below the details', () => {
-    render(
-      <PreviewCard
-        title="Test"
-        body={<pre data-testid="body">body content here</pre>}
-      />,
-    );
+    render(<PreviewCard title="Test" body={<pre data-testid="body">body content here</pre>} />);
     expect(screen.getByTestId('body')).toHaveTextContent('body content here');
   });
 });
@@ -162,4 +155,3 @@ describe('PreviewCard — a11y', () => {
     expect(violations.map((v) => v.id)).toEqual([]);
   });
 });
-

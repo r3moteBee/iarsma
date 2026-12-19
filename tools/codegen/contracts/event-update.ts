@@ -38,7 +38,10 @@ export const eventUpdate = capability({
     duration: z.string().optional().describe('New ISO 8601 duration.'),
     description: z.string().optional().describe('New description.'),
     location: z.string().optional().describe('New single location name.'),
-    participants: z.array(Participant).optional().describe('Replacement participants; empty array clears.'),
+    participants: z
+      .array(Participant)
+      .optional()
+      .describe('Replacement participants; empty array clears.'),
   }),
   output: z.object({
     updated: z.boolean().describe('True when the event was updated.'),
@@ -48,7 +51,15 @@ export const eventUpdate = capability({
     { code: 'event_not_found', description: 'The eventId does not exist or is inaccessible.' },
   ],
   examples: [
-    { title: 'Move an event to another calendar', input: { eventId: 'ev-abc123', calendarId: 'cal-work' }, output: { updated: true } },
-    { title: 'Rename an event', input: { eventId: 'ev-abc123', title: 'Dentist (rescheduled)' }, output: { updated: true } },
+    {
+      title: 'Move an event to another calendar',
+      input: { eventId: 'ev-abc123', calendarId: 'cal-work' },
+      output: { updated: true },
+    },
+    {
+      title: 'Rename an event',
+      input: { eventId: 'ev-abc123', title: 'Dentist (rescheduled)' },
+      output: { updated: true },
+    },
   ],
 });

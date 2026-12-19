@@ -182,9 +182,7 @@ describe('run (integration with the project contracts)', () => {
   });
 
   it('produces an MCP tool registration JSON per capability', async () => {
-    const reg = JSON.parse(
-      await fs.readFile(path.join(tmp, 'tools', 'session-get.json'), 'utf-8'),
-    );
+    const reg = JSON.parse(await fs.readFile(path.join(tmp, 'tools', 'session-get.json'), 'utf-8'));
     expect(reg.name).toBe('session.get');
     expect(reg.version).toBe('0.0.1');
     expect(reg.stability).toBe('experimental');
@@ -210,10 +208,7 @@ describe('run (integration with the project contracts)', () => {
   });
 
   it('produces a markdown docs page per capability', async () => {
-    const md = await fs.readFile(
-      path.join(tmp, 'docs', 'session-get.md'),
-      'utf-8',
-    );
+    const md = await fs.readFile(path.join(tmp, 'docs', 'session-get.md'), 'utf-8');
     expect(md).toContain('# `session.get`');
     expect(md).toContain('**Scopes:** `session:read`');
     expect(md).toContain('## Input');

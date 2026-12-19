@@ -44,8 +44,8 @@ describe('LabelChip', () => {
     const { container } = render(<LabelChip label={LABEL} />);
     // The chip either has visible text or an aria-label that includes the name
     const hasVisibleText = container.textContent?.includes('Work');
-    const hasAriaLabel = Array.from(container.querySelectorAll('[aria-label]')).some(
-      (el) => el.getAttribute('aria-label')?.includes('Work'),
+    const hasAriaLabel = Array.from(container.querySelectorAll('[aria-label]')).some((el) =>
+      el.getAttribute('aria-label')?.includes('Work'),
     );
     expect(hasVisibleText || hasAriaLabel).toBe(true);
   });

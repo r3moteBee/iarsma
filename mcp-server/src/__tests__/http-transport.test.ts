@@ -15,11 +15,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { loadTools } from '../tool-loader.js';
 import { createIarsmaMcpServer } from '../server.js';
-import {
-  loadHttpTransportConfig,
-  startHttpTransport,
-  readApproval,
-} from '../http-transport.js';
+import { loadHttpTransportConfig, startHttpTransport, readApproval } from '../http-transport.js';
 import path from 'node:path';
 import { writeFileSync, rmSync } from 'node:fs';
 import { mkdtempSync } from 'node:fs';
@@ -183,7 +179,11 @@ function stubTokenStore(): TokenStore & {
     'agent-b-token': identity('agent-b'),
   };
   const entry: TokenEntry = {
-    secret: 's', name: 'n', scopes: [], tokenId: 'tid-1', stalwartKeyId: 'key-1',
+    secret: 's',
+    name: 'n',
+    scopes: [],
+    tokenId: 'tid-1',
+    stalwartKeyId: 'key-1',
   };
   return {
     resolve: async (bearer: string) => known[bearer] ?? null,
@@ -329,7 +329,11 @@ describe('startHttpTransport — session lifecycle', () => {
     h = await startHarness();
     const r = await fetch(`${h.baseUrl}/mcp`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json', authorization: 'Bearer agent-a-token' },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        authorization: 'Bearer agent-a-token',
+      },
       body: INIT_BODY,
     });
     expect(r.status).toBe(406);
@@ -394,7 +398,7 @@ describe('startHttpTransport — session lifecycle', () => {
     expect((await listTools(h, third)).status).toBe(200);
   });
 
-  it('the per-identity cap evicts the caller\'s own oldest session, not other tenants\'', async () => {
+  it("the per-identity cap evicts the caller's own oldest session, not other tenants'", async () => {
     h = await startHarness({ maxSessionsPerIdentity: 2, maxSessions: 10 });
     const bSession = await initialize(h, 'agent-b-token');
     const a1 = await initialize(h, 'agent-a-token');
@@ -481,7 +485,13 @@ describe('startHttpTransport — /agents endpoints', () => {
     }
     if (url === `${JMAP_BASE}/jmap/`) {
       return Response.json({
-        methodResponses: [['x:ApiKey/set', { created: { c0: { id: 'key-9', secret: 'stalwart-secret' } }, destroyed: ['key-1'] }, '0']],
+        methodResponses: [
+          [
+            'x:ApiKey/set',
+            { created: { c0: { id: 'key-9', secret: 'stalwart-secret' } }, destroyed: ['key-1'] },
+            '0',
+          ],
+        ],
       });
     }
     throw new Error(`unexpected fetch ${url}`);
@@ -499,8 +509,15 @@ describe('startHttpTransport — /agents endpoints', () => {
 
   it('management routes are 404 unless agent management is enabled (file-store mode)', async () => {
     h = await startHarness({ tokenStore: store });
-    for (const [method, p] of [['GET', '/agents'], ['DELETE', '/agents/tid-1'], ['POST', '/agents/register']] as const) {
-      const r = await fetch(`${h.baseUrl}${p}`, { method, headers: { authorization: 'Bearer anything' } });
+    for (const [method, p] of [
+      ['GET', '/agents'],
+      ['DELETE', '/agents/tid-1'],
+      ['POST', '/agents/register'],
+    ] as const) {
+      const r = await fetch(`${h.baseUrl}${p}`, {
+        method,
+        headers: { authorization: 'Bearer anything' },
+      });
       expect(r.status).toBe(404);
     }
     expect(store.remove).not.toHaveBeenCalled();
@@ -508,8 +525,15 @@ describe('startHttpTransport — /agents endpoints', () => {
   });
 
   it('rejects a bogus bearer on every management route', async () => {
-    h = await startHarness({ tokenStore: store, agentManagement: { jmapBaseUrl: JMAP_BASE, fetch: stalwartFetch } });
-    for (const [method, p] of [['GET', '/agents'], ['DELETE', '/agents/tid-1'], ['POST', '/agents/register']] as const) {
+    h = await startHarness({
+      tokenStore: store,
+      agentManagement: { jmapBaseUrl: JMAP_BASE, fetch: stalwartFetch },
+    });
+    for (const [method, p] of [
+      ['GET', '/agents'],
+      ['DELETE', '/agents/tid-1'],
+      ['POST', '/agents/register'],
+    ] as const) {
       const r = await fetch(`${h.baseUrl}${p}`, {
         method,
         headers: { authorization: 'Bearer bogus', 'content-type': 'application/json' },
@@ -524,16 +548,25 @@ describe('startHttpTransport — /agents endpoints', () => {
 
   it('503 when management is enabled without a JMAP base URL', async () => {
     h = await startHarness({ tokenStore: store, agentManagement: {} });
-    const r = await fetch(`${h.baseUrl}/agents`, { headers: { authorization: 'Bearer user-token' } });
+    const r = await fetch(`${h.baseUrl}/agents`, {
+      headers: { authorization: 'Bearer user-token' },
+    });
     expect(r.status).toBe(503);
   });
 
   it('register ignores a request-supplied jmapUrl and only talks to the configured Stalwart', async () => {
-    h = await startHarness({ tokenStore: store, agentManagement: { jmapBaseUrl: JMAP_BASE, fetch: stalwartFetch } });
+    h = await startHarness({
+      tokenStore: store,
+      agentManagement: { jmapBaseUrl: JMAP_BASE, fetch: stalwartFetch },
+    });
     const r = await fetch(`${h.baseUrl}/agents/register`, {
       method: 'POST',
       headers: { authorization: 'Bearer user-token', 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'bot', scopes: ['mail:read'], jmapUrl: 'https://attacker.example/steal' }),
+      body: JSON.stringify({
+        name: 'bot',
+        scopes: ['mail:read'],
+        jmapUrl: 'https://attacker.example/steal',
+      }),
     });
     expect(r.status).toBe(201);
     expect(fetchCalls.every((u) => u.startsWith(`${JMAP_BASE}/`))).toBe(true);
@@ -542,11 +575,17 @@ describe('startHttpTransport — /agents endpoints', () => {
   });
 
   it('DELETE ignores a jmapUrl query parameter', async () => {
-    h = await startHarness({ tokenStore: store, agentManagement: { jmapBaseUrl: JMAP_BASE, fetch: stalwartFetch } });
-    const r = await fetch(`${h.baseUrl}/agents/tid-1?jmapUrl=${encodeURIComponent('https://attacker.example/')}`, {
-      method: 'DELETE',
-      headers: { authorization: 'Bearer user-token' },
+    h = await startHarness({
+      tokenStore: store,
+      agentManagement: { jmapBaseUrl: JMAP_BASE, fetch: stalwartFetch },
     });
+    const r = await fetch(
+      `${h.baseUrl}/agents/tid-1?jmapUrl=${encodeURIComponent('https://attacker.example/')}`,
+      {
+        method: 'DELETE',
+        headers: { authorization: 'Bearer user-token' },
+      },
+    );
     expect(r.status).toBe(200);
     expect(store.remove).toHaveBeenCalledWith('tid-1');
     expect(fetchCalls.every((u) => u.startsWith(`${JMAP_BASE}/`))).toBe(true);
@@ -554,9 +593,13 @@ describe('startHttpTransport — /agents endpoints', () => {
 
   it('approval polling requires an agent bearer that resolves', async () => {
     h = await startHarness({ tokenStore: store });
-    const bad = await fetch(`${h.baseUrl}/agents/approvals/a-1`, { headers: { authorization: 'Bearer bogus' } });
+    const bad = await fetch(`${h.baseUrl}/agents/approvals/a-1`, {
+      headers: { authorization: 'Bearer bogus' },
+    });
     expect(bad.status).toBe(401);
-    const good = await fetch(`${h.baseUrl}/agents/approvals/a-1`, { headers: { authorization: 'Bearer agent-a-token' } });
+    const good = await fetch(`${h.baseUrl}/agents/approvals/a-1`, {
+      headers: { authorization: 'Bearer agent-a-token' },
+    });
     // Authenticated; no approvals file in the test env, so not found.
     expect(good.status).toBe(404);
   });
@@ -572,18 +615,27 @@ describe('startHttpTransport — CORS', () => {
 
   it('sends no Access-Control-Allow-Origin by default', async () => {
     h = await startHarness();
-    const r = await fetch(`${h.baseUrl}/mcp`, { method: 'OPTIONS', headers: { origin: 'https://evil.example' } });
+    const r = await fetch(`${h.baseUrl}/mcp`, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://evil.example' },
+    });
     expect(r.status).toBe(204);
     expect(r.headers.get('access-control-allow-origin')).toBeNull();
   });
 
   it('echoes only allowlisted origins', async () => {
     h = await startHarness({ corsOrigins: ['https://mail.example.test'] });
-    const ok = await fetch(`${h.baseUrl}/mcp`, { method: 'OPTIONS', headers: { origin: 'https://mail.example.test' } });
+    const ok = await fetch(`${h.baseUrl}/mcp`, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://mail.example.test' },
+    });
     expect(ok.headers.get('access-control-allow-origin')).toBe('https://mail.example.test');
     expect(ok.headers.get('access-control-allow-headers')).toContain('mcp-session-id');
     expect(ok.headers.get('access-control-expose-headers')).toBe('mcp-session-id');
-    const evil = await fetch(`${h.baseUrl}/mcp`, { method: 'OPTIONS', headers: { origin: 'https://evil.example' } });
+    const evil = await fetch(`${h.baseUrl}/mcp`, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://evil.example' },
+    });
     expect(evil.headers.get('access-control-allow-origin')).toBeNull();
   });
 });
@@ -608,18 +660,20 @@ describe('readApproval', () => {
 
   it('returns approved status with result', () => {
     const filePath = path.join(tmpDir, 'approvals.json');
-    writeFileSync(filePath, JSON.stringify([
-      { id: 'a-1', status: 'approved', result: { emailId: 'E-42' } },
-    ]));
+    writeFileSync(
+      filePath,
+      JSON.stringify([{ id: 'a-1', status: 'approved', result: { emailId: 'E-42' } }]),
+    );
     const result = readApproval('a-1', filePath);
     expect(result).toEqual({ status: 'approved', result: { emailId: 'E-42' } });
   });
 
   it('returns denied status with reason', () => {
     const filePath = path.join(tmpDir, 'approvals.json');
-    writeFileSync(filePath, JSON.stringify([
-      { id: 'a-1', status: 'denied', reason: 'User declined.' },
-    ]));
+    writeFileSync(
+      filePath,
+      JSON.stringify([{ id: 'a-1', status: 'denied', reason: 'User declined.' }]),
+    );
     const result = readApproval('a-1', filePath);
     expect(result).toEqual({ status: 'denied', reason: 'User declined.' });
   });

@@ -90,8 +90,7 @@ export function indexedDbGitHubConfigStore(
   opts?: IndexedDbGitHubConfigStoreOptions,
 ): GitHubConfigStore {
   const factory: IDBFactory | null =
-    opts?.idbFactory ??
-    (typeof indexedDB !== 'undefined' ? indexedDB : null);
+    opts?.idbFactory ?? (typeof indexedDB !== 'undefined' ? indexedDB : null);
   if (factory === null) {
     return inMemoryGitHubConfigStore();
   }
@@ -118,8 +117,7 @@ export function indexedDbGitHubConfigStore(
           db.createObjectStore(STORE_CONFIG);
         }
       };
-      req.onerror = () =>
-        reject(req.error ?? new Error('iarsma-github idb open failed'));
+      req.onerror = () => reject(req.error ?? new Error('iarsma-github idb open failed'));
       req.onsuccess = () => {
         const db = req.result;
         // When a future schema upgrade opens at a higher version,
@@ -156,33 +154,22 @@ export function indexedDbGitHubConfigStore(
 
   // ── IDB helpers (private to this module) ────────────────────────
 
-  function idbGet(
-    db: IDBDatabase,
-    key: string,
-  ): Promise<GitHubStoredConfig | null> {
+  function idbGet(db: IDBDatabase, key: string): Promise<GitHubStoredConfig | null> {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_CONFIG, 'readonly');
       const req = tx.objectStore(STORE_CONFIG).get(key);
-      req.onsuccess = () =>
-        resolve((req.result as GitHubStoredConfig | undefined) ?? null);
-      req.onerror = () =>
-        reject(req.error ?? new Error(`github config get ${key} failed`));
+      req.onsuccess = () => resolve((req.result as GitHubStoredConfig | undefined) ?? null);
+      req.onerror = () => reject(req.error ?? new Error(`github config get ${key} failed`));
     });
   }
 
-  function idbPut(
-    db: IDBDatabase,
-    key: string,
-    value: GitHubStoredConfig,
-  ): Promise<void> {
+  function idbPut(db: IDBDatabase, key: string, value: GitHubStoredConfig): Promise<void> {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_CONFIG, 'readwrite');
       tx.objectStore(STORE_CONFIG).put(value, key);
       tx.oncomplete = () => resolve();
-      tx.onerror = () =>
-        reject(tx.error ?? new Error(`github config put ${key} failed`));
-      tx.onabort = () =>
-        reject(tx.error ?? new Error(`github config put ${key} aborted`));
+      tx.onerror = () => reject(tx.error ?? new Error(`github config put ${key} failed`));
+      tx.onabort = () => reject(tx.error ?? new Error(`github config put ${key} aborted`));
     });
   }
 
@@ -191,10 +178,8 @@ export function indexedDbGitHubConfigStore(
       const tx = db.transaction(STORE_CONFIG, 'readwrite');
       tx.objectStore(STORE_CONFIG).delete(key);
       tx.oncomplete = () => resolve();
-      tx.onerror = () =>
-        reject(tx.error ?? new Error(`github config delete ${key} failed`));
-      tx.onabort = () =>
-        reject(tx.error ?? new Error(`github config delete ${key} aborted`));
+      tx.onerror = () => reject(tx.error ?? new Error(`github config delete ${key} failed`));
+      tx.onabort = () => reject(tx.error ?? new Error(`github config delete ${key} aborted`));
     });
   }
 

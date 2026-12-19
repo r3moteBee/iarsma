@@ -59,7 +59,10 @@ export const contactList = capability({
     'contact card records. JMAP methods: AddressBook/get → ContactCard/query → ' +
     'ContactCard/get (RFC 9553).',
   input: z.object({
-    query: z.string().optional().describe('Optional text filter to search contacts by name or email.'),
+    query: z
+      .string()
+      .optional()
+      .describe('Optional text filter to search contacts by name or email.'),
   }),
   output: ContactList,
   examples: [

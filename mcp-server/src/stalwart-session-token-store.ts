@@ -66,9 +66,7 @@ export type StalwartSessionTokenStoreOptions = {
 };
 
 /** All distinct scope strings the MCP server's tool registry uses. */
-const ALL_KNOWN_SCOPES: ScopeSet = makeScopeSet(
-  [...new Set(Object.values(TOOL_SCOPES))],
-);
+const ALL_KNOWN_SCOPES: ScopeSet = makeScopeSet([...new Set(Object.values(TOOL_SCOPES))]);
 
 /**
  * Outcome of one validation round-trip. `invalid` is a definitive
@@ -88,9 +86,7 @@ type StalwartSessionResponse = {
   readonly primaryAccounts?: Readonly<Record<string, string>>;
 };
 
-export function stalwartSessionTokenStore(
-  opts: StalwartSessionTokenStoreOptions,
-): TokenStore {
+export function stalwartSessionTokenStore(opts: StalwartSessionTokenStoreOptions): TokenStore {
   const {
     jmapBaseUrl,
     cacheTtlMs = 30_000,

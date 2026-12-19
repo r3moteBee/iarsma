@@ -325,14 +325,11 @@ const REFRESH_LOCK_NAME = 'iarsma.auth.refresh';
 /** Web Locks when available; otherwise (Node tests, old browsers) none. */
 function defaultRefreshLock(): RefreshLock {
   const locks =
-    typeof navigator !== 'undefined'
-      ? (navigator as { locks?: LockManager }).locks
-      : undefined;
+    typeof navigator !== 'undefined' ? (navigator as { locks?: LockManager }).locks : undefined;
   if (locks === undefined) return (fn) => fn();
   // lib.dom types `request` as Promise<Promise<T>> for an async callback;
   // at runtime it resolves with the callback's settled value.
-  return <T>(fn: () => Promise<T>) =>
-    locks.request(REFRESH_LOCK_NAME, fn) as unknown as Promise<T>;
+  return <T>(fn: () => Promise<T>) => locks.request(REFRESH_LOCK_NAME, fn) as unknown as Promise<T>;
 }
 
 /** In-flight refresh per storage instance (see module doc). */
@@ -476,10 +473,7 @@ function isDifferentAccount(a: StoredTokens, b: StoredTokens): boolean {
  * the token endpoint refused the grant (the refresh token is dead) and with
  * `refresh_failed` for anything that may succeed on retry.
  */
-export async function refreshTokens(
-  deps: OAuthDeps,
-  refreshToken: string,
-): Promise<StoredTokens> {
+export async function refreshTokens(deps: OAuthDeps, refreshToken: string): Promise<StoredTokens> {
   const storage = deps.storage ?? sessionAuthStorage();
   const now = deps.now ?? Date.now;
   const as = await discover(deps);
@@ -492,13 +486,7 @@ export async function refreshTokens(
 
   let response: Response;
   try {
-    response = await oauth.refreshTokenGrantRequest(
-      as,
-      c,
-      oauth.None(),
-      refreshToken,
-      fetchOpts,
-    );
+    response = await oauth.refreshTokenGrantRequest(as, c, oauth.None(), refreshToken, fetchOpts);
   } catch (e) {
     throw makeError('refresh_failed', `refresh fetch failed: ${describe(e)}`);
   }

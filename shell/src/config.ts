@@ -163,11 +163,7 @@ function tryLoadFromViteEnv(): ShellConfig | null {
   const issuer = env.VITE_OIDC_ISSUER;
   const clientId = env.VITE_OAUTH_CLIENT_ID;
   const redirectUri = env.VITE_OAUTH_REDIRECT_URI;
-  if (
-    issuer === undefined ||
-    clientId === undefined ||
-    redirectUri === undefined
-  ) {
+  if (issuer === undefined || clientId === undefined || redirectUri === undefined) {
     return null;
   }
   const jmapBaseUrl = env.VITE_JMAP_BASE_URL;

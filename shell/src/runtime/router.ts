@@ -148,9 +148,10 @@ export function serializeRoute(route: Route): string {
           segs.push(encodeURIComponent(route.threadId));
         }
       }
-      const search = route.query !== undefined && route.query.length > 0
-        ? `?q=${encodeURIComponent(route.query)}`
-        : '';
+      const search =
+        route.query !== undefined && route.query.length > 0
+          ? `?q=${encodeURIComponent(route.query)}`
+          : '';
       return segs.join('/') + search;
     }
     case 'callback':

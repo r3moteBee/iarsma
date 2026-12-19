@@ -8,11 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  DESTRUCTIVE_TOOLS,
-  affectedJsonFor,
-  isDestructive,
-} from '../provenance-policy.js';
+import { DESTRUCTIVE_TOOLS, affectedJsonFor, isDestructive } from '../provenance-policy.js';
 
 describe('DESTRUCTIVE_TOOLS', () => {
   it('lists exactly the destructive tools', () => {
@@ -43,9 +39,7 @@ describe('DESTRUCTIVE_TOOLS', () => {
 
 describe('affectedJsonFor — mail.delete', () => {
   it('returns an empty artifacts array (output only has deletedCount)', () => {
-    const result = JSON.parse(
-      affectedJsonFor('mail.delete', { deletedCount: 2 })!,
-    );
+    const result = JSON.parse(affectedJsonFor('mail.delete', { deletedCount: 2 })!);
     expect(result).toEqual([]);
   });
 
@@ -75,9 +69,7 @@ describe('affectedJsonFor — mail.draft', () => {
 
 describe('affectedJsonFor — mail.modify', () => {
   it('returns an empty artifacts array (output only has modifiedCount)', () => {
-    const result = JSON.parse(
-      affectedJsonFor('mail.modify', { modifiedCount: 3 })!,
-    );
+    const result = JSON.parse(affectedJsonFor('mail.modify', { modifiedCount: 3 })!);
     expect(result).toEqual([]);
   });
 

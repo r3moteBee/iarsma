@@ -25,9 +25,7 @@ afterEach(cleanup);
 describe('Sidebar — Help entry (P1.3)', () => {
   it('renders a persistent Help button', () => {
     render(<Sidebar {...BASE_PROPS} />);
-    expect(
-      screen.getByRole('button', { name: /help|shortcut/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /help|shortcut/i })).toBeInTheDocument();
   });
 
   it('invokes onOpenHelp when clicked', () => {

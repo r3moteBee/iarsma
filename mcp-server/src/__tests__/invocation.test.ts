@@ -60,11 +60,7 @@ describe('dispatcher', () => {
       tools,
       handlers: new Map([['session.get', handler]]),
     });
-    const r = await d.invoke(
-      'session.get',
-      { hello: 'world' },
-      makeScopeSet(['mail:read']),
-    );
+    const r = await d.invoke('session.get', { hello: 'world' }, makeScopeSet(['mail:read']));
     expect(r).toEqual({ kind: 'ok', output: { echo: { hello: 'world' } } });
   });
 

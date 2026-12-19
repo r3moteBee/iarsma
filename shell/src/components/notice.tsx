@@ -36,9 +36,7 @@ export function Notice({
   ariaLabel,
   className,
 }: NoticeProps) {
-  const classes = [styles['notice'], styles[variant], className]
-    .filter(Boolean)
-    .join(' ');
+  const classes = [styles['notice'], styles[variant], className].filter(Boolean).join(' ');
   // Errors interrupt; everything else is a status update. Either way,
   // screen readers get an aria-live announcement.
   const role = variant === 'error' ? 'alert' : 'status';

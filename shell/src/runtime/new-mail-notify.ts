@@ -41,10 +41,7 @@ export function announceNewMail(sender: string): void {
 export function announceUnreadDelta(delta: number): void {
   if (delta <= 0) return;
   const el = ensureLiveRegion();
-  el.textContent =
-    delta === 1
-      ? '1 new message in Inbox.'
-      : `${delta} new messages in Inbox.`;
+  el.textContent = delta === 1 ? '1 new message in Inbox.' : `${delta} new messages in Inbox.`;
 }
 
 export function updateTabTitle(unreadCount: number): void {

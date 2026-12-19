@@ -7,11 +7,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  CreateFolderDialog,
-  DeleteFolderDialog,
-  RenameFolderDialog,
-} from '../folder-dialogs.js';
+import { CreateFolderDialog, DeleteFolderDialog, RenameFolderDialog } from '../folder-dialogs.js';
 
 // jsdom does not implement HTMLDialogElement.showModal() natively.
 beforeEach(() => {
@@ -30,9 +26,7 @@ afterEach(cleanup);
 describe('CreateFolderDialog', () => {
   it('calls onSubmit with the entered name', () => {
     const onSubmit = vi.fn();
-    render(
-      <CreateFolderDialog open onClose={() => {}} onSubmit={onSubmit} />,
-    );
+    render(<CreateFolderDialog open onClose={() => {}} onSubmit={onSubmit} />);
     const input = screen.getByLabelText(/folder name/i);
     fireEvent.change(input, { target: { value: 'My Folder' } });
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
@@ -57,22 +51,13 @@ describe('CreateFolderDialog', () => {
   });
 
   it('shows the parent name when provided', () => {
-    render(
-      <CreateFolderDialog
-        open
-        onClose={() => {}}
-        onSubmit={vi.fn()}
-        parentName="Inbox"
-      />,
-    );
+    render(<CreateFolderDialog open onClose={() => {}} onSubmit={vi.fn()} parentName="Inbox" />);
     expect(screen.getByText(/inbox/i)).toBeInTheDocument();
   });
 
   it('does not call onSubmit when name is empty', () => {
     const onSubmit = vi.fn();
-    render(
-      <CreateFolderDialog open onClose={() => {}} onSubmit={onSubmit} />,
-    );
+    render(<CreateFolderDialog open onClose={() => {}} onSubmit={onSubmit} />);
     // Create button should be disabled when input is empty
     const createBtn = screen.getByRole('button', { name: /create/i });
     expect(createBtn).toBeDisabled();
@@ -89,28 +74,19 @@ describe('CreateFolderDialog', () => {
         error="A folder named 'My Folder' already exists."
       />,
     );
-    expect(
-      screen.getByRole('alert'),
-    ).toHaveTextContent("A folder named 'My Folder' already exists.");
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "A folder named 'My Folder' already exists.",
+    );
   });
 
   it('stays open when error prop is present', () => {
-    render(
-      <CreateFolderDialog
-        open
-        onClose={() => {}}
-        onSubmit={vi.fn()}
-        error="Server error"
-      />,
-    );
+    render(<CreateFolderDialog open onClose={() => {}} onSubmit={vi.fn()} error="Server error" />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('calls onClose when Cancel is clicked', () => {
     const onClose = vi.fn();
-    render(
-      <CreateFolderDialog open onClose={onClose} onSubmit={vi.fn()} />,
-    );
+    render(<CreateFolderDialog open onClose={onClose} onSubmit={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -121,12 +97,7 @@ describe('CreateFolderDialog', () => {
 describe('RenameFolderDialog', () => {
   it('prefills the input with the current name', () => {
     render(
-      <RenameFolderDialog
-        open
-        onClose={() => {}}
-        onSubmit={vi.fn()}
-        currentName="Projects"
-      />,
+      <RenameFolderDialog open onClose={() => {}} onSubmit={vi.fn()} currentName="Projects" />,
     );
     const input = screen.getByLabelText(/new name/i);
     expect(input).toHaveValue('Projects');
@@ -135,12 +106,7 @@ describe('RenameFolderDialog', () => {
   it('calls onSubmit with the new name', () => {
     const onSubmit = vi.fn();
     render(
-      <RenameFolderDialog
-        open
-        onClose={() => {}}
-        onSubmit={onSubmit}
-        currentName="Old Name"
-      />,
+      <RenameFolderDialog open onClose={() => {}} onSubmit={onSubmit} currentName="Old Name" />,
     );
     const input = screen.getByLabelText(/new name/i);
     fireEvent.change(input, { target: { value: 'New Name' } });
@@ -163,14 +129,7 @@ describe('RenameFolderDialog', () => {
 
   it('calls onClose when Cancel is clicked', () => {
     const onClose = vi.fn();
-    render(
-      <RenameFolderDialog
-        open
-        onClose={onClose}
-        onSubmit={vi.fn()}
-        currentName="Projects"
-      />,
-    );
+    render(<RenameFolderDialog open onClose={onClose} onSubmit={vi.fn()} currentName="Projects" />);
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -180,53 +139,27 @@ describe('RenameFolderDialog', () => {
 
 describe('DeleteFolderDialog', () => {
   it('shows the affected message count in the confirmation text', () => {
-    render(
-      <DeleteFolderDialog
-        open
-        onClose={() => {}}
-        onConfirm={vi.fn()}
-        affectedCount={7}
-      />,
-    );
-    expect(screen.getByText(/this will move 7 message\(s\) to trash, then delete the folder/i)).toBeInTheDocument();
+    render(<DeleteFolderDialog open onClose={() => {}} onConfirm={vi.fn()} affectedCount={7} />);
+    expect(
+      screen.getByText(/this will move 7 message\(s\) to trash, then delete the folder/i),
+    ).toBeInTheDocument();
   });
 
   it('shows "0 message(s)" when there are no affected messages', () => {
-    render(
-      <DeleteFolderDialog
-        open
-        onClose={() => {}}
-        onConfirm={vi.fn()}
-        affectedCount={0}
-      />,
-    );
+    render(<DeleteFolderDialog open onClose={() => {}} onConfirm={vi.fn()} affectedCount={0} />);
     expect(screen.getByText(/this will move 0 message\(s\) to trash/i)).toBeInTheDocument();
   });
 
   it('calls onConfirm when Delete button is clicked', () => {
     const onConfirm = vi.fn();
-    render(
-      <DeleteFolderDialog
-        open
-        onClose={() => {}}
-        onConfirm={onConfirm}
-        affectedCount={3}
-      />,
-    );
+    render(<DeleteFolderDialog open onClose={() => {}} onConfirm={onConfirm} affectedCount={3} />);
     fireEvent.click(screen.getByRole('button', { name: /delete/i }));
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 
   it('calls onClose when Cancel is clicked', () => {
     const onClose = vi.fn();
-    render(
-      <DeleteFolderDialog
-        open
-        onClose={onClose}
-        onConfirm={vi.fn()}
-        affectedCount={0}
-      />,
-    );
+    render(<DeleteFolderDialog open onClose={onClose} onConfirm={vi.fn()} affectedCount={0} />);
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onClose).toHaveBeenCalledOnce();
   });

@@ -85,10 +85,7 @@ describe('createMailboxListHandler — happy path', () => {
     expect(calls[1]?.[1]?.method).toBe('POST');
 
     const body = JSON.parse(String(calls[1]?.[1]?.body));
-    expect(body.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:mail',
-    ]);
+    expect(body.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail']);
     expect(body.methodCalls[0][0]).toBe('Mailbox/get');
     expect(body.methodCalls[0][1].accountId).toBe('c');
   });

@@ -51,14 +51,15 @@ const DRAFT_INPUT: MailDraftInput = {
   from: { name: 'Brent', email: 'brent@example.net' },
   to: [{ name: 'Alice', email: 'alice@example.net' }],
   subject: 'project plan',
-  bodyText: 'Hi Alice — here\'s the schedule.',
+  bodyText: "Hi Alice — here's the schedule.",
 };
 
 /** Fetch impl that hands back the session fixture for /.well-known/jmap
  *  and the Email/set fixture for the JMAP API URL. */
 function makeRoutedFetch(): ReturnType<typeof vi.fn<typeof fetch>> {
   return vi.fn<typeof fetch>(async (input) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+    const url =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.endsWith('/.well-known/jmap')) {
       return new Response(SESSION_FIXTURE, { status: 200, statusText: 'OK' });
     }
@@ -74,11 +75,9 @@ describe('jmapInvoker — mail.draft', () => {
       getAuthToken: () => 'tok',
       fetch: fetchSpy,
     });
-    const preview = (await invoker.invoke<MailDraftInput, unknown>(
-      'mail.draft',
-      DRAFT_INPUT,
-      { dryRun: true },
-    )) as {
+    const preview = (await invoker.invoke<MailDraftInput, unknown>('mail.draft', DRAFT_INPUT, {
+      dryRun: true,
+    })) as {
       proposedEmail: {
         mailboxId: string;
         keywords: string[];

@@ -26,9 +26,7 @@ export function Input({
   const inputId = externalId ?? generatedId;
   const errorId = `${inputId}-error`;
 
-  const wrapperClasses = [styles['wrapper'], className]
-    .filter(Boolean)
-    .join(' ');
+  const wrapperClasses = [styles['wrapper'], className].filter(Boolean).join(' ');
 
   return (
     <div className={wrapperClasses}>

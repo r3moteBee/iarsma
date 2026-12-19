@@ -126,12 +126,11 @@ export function ActivityView({
   const actions = uniqueActions(entries);
 
   return (
-    <section
-      aria-labelledby="activity-heading"
-      className={styles['container']}
-    >
+    <section aria-labelledby="activity-heading" className={styles['container']}>
       <div className={styles['header']}>
-        <h2 id="activity-heading" className={styles['heading']}>Activity</h2>
+        <h2 id="activity-heading" className={styles['heading']}>
+          Activity
+        </h2>
         <IntegrityBadge
           {...(integrityStatus !== undefined ? { status: integrityStatus } : {})}
           {...(integrityError !== undefined ? { error: integrityError } : {})}
@@ -163,7 +162,9 @@ export function ActivityView({
           >
             <option value="all">All</option>
             {actors.map((a) => (
-              <option key={a} value={a}>{a}</option>
+              <option key={a} value={a}>
+                {a}
+              </option>
             ))}
           </select>
         </div>
@@ -180,7 +181,9 @@ export function ActivityView({
           >
             <option value="all">All</option>
             {actions.map((a) => (
-              <option key={a} value={a}>{a}</option>
+              <option key={a} value={a}>
+                {a}
+              </option>
             ))}
           </select>
         </div>
@@ -225,7 +228,14 @@ export function ActivityView({
           <label htmlFor="activity-filter-reads" className={styles['filterLabel']}>
             Read-only ops
           </label>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4em', userSelect: 'none' }}>
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4em',
+              userSelect: 'none',
+            }}
+          >
             <input
               id="activity-filter-reads"
               type="checkbox"
@@ -276,7 +286,9 @@ export function ActivityView({
           >
             Previous
           </Button>
-          <span className={styles['pageInfo']}>Page {page} of {totalPages}</span>
+          <span className={styles['pageInfo']}>
+            Page {page} of {totalPages}
+          </span>
           <Button
             variant="secondary"
             size="sm"
@@ -306,7 +318,9 @@ function IntegrityBadge({
   if (status === 'verified') {
     return (
       <span className={styles['integrity']}>
-        <Badge variant="status" color="success">Verified</Badge>
+        <Badge variant="status" color="success">
+          Verified
+        </Badge>
       </span>
     );
   }
@@ -324,7 +338,9 @@ function IntegrityBadge({
   if (status === 'checking') {
     return (
       <span className={styles['integrity']}>
-        <Badge variant="status" color="warning">Checking…</Badge>
+        <Badge variant="status" color="warning">
+          Checking…
+        </Badge>
       </span>
     );
   }
@@ -429,9 +445,7 @@ function ActivityRow({
 function DetailPanel({ entry }: { readonly entry: ActivityEntry }) {
   const [showRaw, setShowRaw] = useState(false);
 
-  const paramEntries = isPlainObject(entry.params)
-    ? Object.entries(entry.params)
-    : null;
+  const paramEntries = isPlainObject(entry.params) ? Object.entries(entry.params) : null;
 
   return (
     <div className={styles['detail']}>
@@ -507,12 +521,7 @@ function HashRow({
       <span className={styles['hashLabel']}>{label}</span>
       <code className={styles['hashValue']}>{value === '' ? '(empty)' : value}</code>
       {copyable ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onCopy}
-          aria-label={`Copy ${label}`}
-        >
+        <Button variant="ghost" size="sm" onClick={onCopy} aria-label={`Copy ${label}`}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
       ) : null}

@@ -42,9 +42,9 @@ describe('extractIdentity', () => {
   });
 
   it('throws AuthError when bearer token is empty', () => {
-    expect(() =>
-      extractIdentity(headersFromObject({ authorization: 'Bearer ' })),
-    ).toThrow(AuthError);
+    expect(() => extractIdentity(headersFromObject({ authorization: 'Bearer ' }))).toThrow(
+      AuthError,
+    );
   });
 
   it('handles missing scope header by defaulting to empty scope set', () => {

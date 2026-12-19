@@ -37,15 +37,8 @@ export function SendToast() {
       {holds.map((h) => {
         const seconds = Math.max(0, Math.ceil(h.remainingMs / 1000));
         return (
-          <div
-            key={h.id}
-            className={styles['toast']}
-            role="status"
-            aria-live="polite"
-          >
-            <span className={styles['label']}>
-              Sending in {seconds}s
-            </span>
+          <div key={h.id} className={styles['toast']} role="status" aria-live="polite">
+            <span className={styles['label']}>Sending in {seconds}s</span>
             <Button
               variant="secondary"
               size="sm"

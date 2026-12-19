@@ -112,11 +112,11 @@ describe('buildInverse', () => {
     // false — the inverse of "add" must be "remove" (null), not false.
     const inv = buildInverse('mail.modify', {
       emailIds: ['em-1'],
-      patch: { keywords: { '$seen': true, '$flagged': null } },
+      patch: { keywords: { $seen: true, $flagged: null } },
     });
     expect(inv?.inverseParams).toEqual({
       emailIds: ['em-1'],
-      patch: { keywords: { '$seen': null, '$flagged': true } },
+      patch: { keywords: { $seen: null, $flagged: true } },
     });
   });
 
@@ -125,14 +125,14 @@ describe('buildInverse', () => {
       emailIds: ['em-1'],
       patch: {
         mailboxIds: { 'Mb-inbox': false },
-        keywords: { '$seen': true },
+        keywords: { $seen: true },
       },
     });
     expect(inv?.inverseParams).toEqual({
       emailIds: ['em-1'],
       patch: {
         mailboxIds: { 'Mb-inbox': true },
-        keywords: { '$seen': null },
+        keywords: { $seen: null },
       },
     });
   });
@@ -143,7 +143,7 @@ describe('buildInverse', () => {
     // No undo is better than a corrupting one.
     const inv = buildInverse('mail.modify', {
       emailIds: ['em-1', 'em-2'],
-      patch: { keywords: { '$flagged': true } },
+      patch: { keywords: { $flagged: true } },
     });
     expect(inv).toBeNull();
   });
@@ -229,17 +229,17 @@ describe('buildInverse', () => {
       'mail.modify',
       {
         emailIds: ['em-1'],
-        patch: { mailboxIds: { 'Mb-trash': false, 'Mb-inbox': true }, keywords: { '$seen': true } },
+        patch: { mailboxIds: { 'Mb-trash': false, 'Mb-inbox': true }, keywords: { $seen: true } },
       },
       { modifiedCount: 1, previousMailboxesByEmail: { 'em-1': ['Mb-trash'] } },
     );
     expect(inv?.inverseParams).toEqual({
       emailIds: ['em-1'],
-      patch: { mailboxIds: { 'Mb-trash': true, 'Mb-inbox': false }, keywords: { '$seen': null } },
+      patch: { mailboxIds: { 'Mb-trash': true, 'Mb-inbox': false }, keywords: { $seen: null } },
     });
   });
 
-  it('returns null when the move changed no email\'s memberships', () => {
+  it("returns null when the move changed no email's memberships", () => {
     const inv = buildInverse(
       'mail.modify',
       {
@@ -275,7 +275,11 @@ describe('buildInverse', () => {
       },
       {
         modifiedCount: 2,
-        previousMailboxesByEmail: { 'em-in': ['Mb-inbox'], 'em-sent': ['Mb-sent'], 'em-bad': 'Mb-inbox' },
+        previousMailboxesByEmail: {
+          'em-in': ['Mb-inbox'],
+          'em-sent': ['Mb-sent'],
+          'em-bad': 'Mb-inbox',
+        },
       },
     );
     expect(inv?.inverseParams).toEqual({
@@ -436,7 +440,10 @@ describe('buildInverse — forward, undo, redo round-trip memberships', () => {
       }
     }
   }
-  function applyInverse(state: State, inv: { inverseAction: string; inverseParams: unknown }): void {
+  function applyInverse(
+    state: State,
+    inv: { inverseAction: string; inverseParams: unknown },
+  ): void {
     if (inv.inverseAction === 'mail.modify') {
       const p = inv.inverseParams as { emailIds: string[]; patch: { mailboxIds: Patch } };
       apply(state, p.emailIds, p.patch.mailboxIds);
@@ -452,7 +459,7 @@ describe('buildInverse — forward, undo, redo round-trip memberships', () => {
 
   it('restores every email exactly across 300 random moves and deletes, and redoes them', () => {
     const next = rng(42);
-    const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
+    const pick = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
     for (let round = 0; round < 300; round++) {
       const state: State = {};
       const emailIds: string[] = [];

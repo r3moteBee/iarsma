@@ -93,8 +93,7 @@ export function cachedInvoker(opts: CachedInvokerOptions): Invoker {
     ): Promise<O | DryRunPreview<O>> {
       const purpose = purposeFor(name);
       const owner = currentOwner();
-      const isCacheable =
-        purpose !== null && options.dryRun !== true && owner !== NO_OWNER;
+      const isCacheable = purpose !== null && options.dryRun !== true && owner !== NO_OWNER;
 
       if (!isCacheable) {
         const result = await opts.inner.invoke<I, O>(name, input, options);
@@ -163,11 +162,7 @@ export function cachedInvoker(opts: CachedInvokerOptions): Invoker {
             void scheduleRevalidate<I, O>(name, input, cacheKey, purpose, owner);
             return cached;
           }
-          const result = (await opts.inner.invoke<I, O>(
-            name,
-            input,
-            options,
-          )) as O;
+          const result = (await opts.inner.invoke<I, O>(name, input, options)) as O;
           await putRow(purpose, cacheKey, owner, result);
           return result;
         } finally {
@@ -181,8 +176,7 @@ export function cachedInvoker(opts: CachedInvokerOptions): Invoker {
     // canonicalizable input, no value in caching). Pass-through.
     ...(opts.inner.uploadAttachment !== undefined
       ? {
-          uploadAttachment: (blob, uploadOpts) =>
-            opts.inner.uploadAttachment!(blob, uploadOpts),
+          uploadAttachment: (blob, uploadOpts) => opts.inner.uploadAttachment!(blob, uploadOpts),
         }
       : {}),
     // Thread-email-id resolution is a cheap read with no cacheable value —

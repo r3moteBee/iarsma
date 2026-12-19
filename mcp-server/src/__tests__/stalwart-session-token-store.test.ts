@@ -213,7 +213,9 @@ describe('stalwartSessionTokenStore', () => {
   it('single-flight: concurrent lookups of one bearer share one upstream call', async () => {
     let calls = 0;
     let release!: () => void;
-    const gate = new Promise<void>((r) => { release = r; });
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
     const fetchFn = makeFetch(async () => {
       calls++;
       await gate;
@@ -292,7 +294,9 @@ describe('stalwartSessionTokenStore', () => {
   it('reload() during an in-flight validation does not repopulate the cache', async () => {
     let calls = 0;
     let release!: () => void;
-    const gate = new Promise<void>((r) => { release = r; });
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
     const fetchFn = makeFetch(async () => {
       calls++;
       if (calls === 1) await gate;

@@ -6,11 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  CACHEABLE_TOOLS,
-  cacheInvalidationsFor,
-  purposeFor,
-} from '../cache-policy.js';
+import { CACHEABLE_TOOLS, cacheInvalidationsFor, purposeFor } from '../cache-policy.js';
 
 describe('cache-policy', () => {
   it('maps the cacheable read capabilities to their cache purposes', () => {

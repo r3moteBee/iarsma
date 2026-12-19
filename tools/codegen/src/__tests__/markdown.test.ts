@@ -63,15 +63,13 @@ describe('typeNodeToInlineMarkdown', () => {
   });
 
   it('renders option, list, enum', () => {
-    expect(
-      typeNodeToInlineMarkdown({ kind: 'option', inner: { kind: 'string' } }),
-    ).toBe('string | null');
-    expect(
-      typeNodeToInlineMarkdown({ kind: 'list', element: { kind: 'string' } }),
-    ).toBe('Array<string>');
-    expect(typeNodeToInlineMarkdown({ kind: 'enum', values: ['a', 'b'] })).toBe(
-      "'a' | 'b'",
+    expect(typeNodeToInlineMarkdown({ kind: 'option', inner: { kind: 'string' } })).toBe(
+      'string | null',
     );
+    expect(typeNodeToInlineMarkdown({ kind: 'list', element: { kind: 'string' } })).toBe(
+      'Array<string>',
+    );
+    expect(typeNodeToInlineMarkdown({ kind: 'enum', values: ['a', 'b'] })).toBe("'a' | 'b'");
   });
 
   it('renders inline records and variants', () => {

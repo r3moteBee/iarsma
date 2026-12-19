@@ -97,14 +97,22 @@ const BLOB_UPLOAD_RESPONSE = JSON.stringify({
 /** FileNode/set create-success response. */
 const FILENODE_SET_CREATE_OK = JSON.stringify({
   methodResponses: [
-    ['FileNode/set', { accountId: 'b', newState: 'sab', created: { n1: { id: 'new-node-1' } } }, 'c1'],
+    [
+      'FileNode/set',
+      { accountId: 'b', newState: 'sab', created: { n1: { id: 'new-node-1' } } },
+      'c1',
+    ],
   ],
 });
 
 /** FileNode/set update-success response. */
 const FILENODE_SET_UPDATE_OK = JSON.stringify({
   methodResponses: [
-    ['FileNode/set', { accountId: 'b', newState: 'sac', updated: { [EXISTING_NODE_ID]: null } }, 'c1'],
+    [
+      'FileNode/set',
+      { accountId: 'b', newState: 'sac', updated: { [EXISTING_NODE_ID]: null } },
+      'c1',
+    ],
   ],
 });
 
@@ -177,7 +185,11 @@ const CONCURRENT_REGISTRY_JSON = JSON.stringify({ version: 1, labels: [] });
 /** FileNode/set update-success response for the concurrent node. */
 const FILENODE_SET_CONCURRENT_UPDATE_OK = JSON.stringify({
   methodResponses: [
-    ['FileNode/set', { accountId: 'b', newState: 'sag', updated: { [CONCURRENT_NODE_ID]: null } }, 'c1'],
+    [
+      'FileNode/set',
+      { accountId: 'b', newState: 'sag', updated: { [CONCURRENT_NODE_ID]: null } },
+      'c1',
+    ],
   ],
 });
 
@@ -230,10 +242,7 @@ describe('readRegistry', () => {
 describe('writeRegistry', () => {
   const addLabel = (r: LabelRegistry): LabelRegistry => ({
     version: 1,
-    labels: [
-      ...r.labels,
-      { key: 'lbl_new', name: 'New Label', color: '#ff6b35', order: 1 },
-    ],
+    labels: [...r.labels, { key: 'lbl_new', name: 'New Label', color: '#ff6b35', order: 1 }],
   });
 
   it('(b) creates a new FileNode when no node existed (nodeId:null)', async () => {
@@ -280,14 +289,14 @@ describe('writeRegistry', () => {
     // Attempt 1: FileNode/get → existing node, blob download, blob upload, set → mismatch
     // Attempt 2: FileNode/get → existing node (re-read), blob download, blob upload, set → ok
     const spy = makeSequenceFetch(
-      FILENODE_GET_WITH_NODE,   // initial read
-      EXISTING_REGISTRY_JSON,   // initial blob download
-      BLOB_UPLOAD_RESPONSE,     // initial upload
+      FILENODE_GET_WITH_NODE, // initial read
+      EXISTING_REGISTRY_JSON, // initial blob download
+      BLOB_UPLOAD_RESPONSE, // initial upload
       FILENODE_SET_UPDATE_MISMATCH, // first set → mismatch
-      FILENODE_GET_WITH_NODE,   // re-read
-      EXISTING_REGISTRY_JSON,   // re-read blob download
-      BLOB_UPLOAD_RESPONSE,     // retry upload
-      FILENODE_SET_UPDATE_OK,   // retry set → ok
+      FILENODE_GET_WITH_NODE, // re-read
+      EXISTING_REGISTRY_JSON, // re-read blob download
+      BLOB_UPLOAD_RESPONSE, // retry upload
+      FILENODE_SET_UPDATE_OK, // retry set → ok
     );
     const result = await writeRegistry(makeCtx(spy), addLabel);
     expect(result.labels).toHaveLength(2);
@@ -297,12 +306,12 @@ describe('writeRegistry', () => {
   it('(d) retries once on stateMismatch (create) and succeeds', async () => {
     // Empty node on first read, mismatch on create, then empty again on re-read, create ok
     const spy = makeSequenceFetch(
-      FILENODE_GET_EMPTY,       // initial read (no node)
-      BLOB_UPLOAD_RESPONSE,     // initial upload
+      FILENODE_GET_EMPTY, // initial read (no node)
+      BLOB_UPLOAD_RESPONSE, // initial upload
       FILENODE_SET_CREATE_MISMATCH, // first create → mismatch
-      FILENODE_GET_EMPTY,       // re-read (still empty)
-      BLOB_UPLOAD_RESPONSE,     // retry upload
-      FILENODE_SET_CREATE_OK,   // retry create → ok
+      FILENODE_GET_EMPTY, // re-read (still empty)
+      BLOB_UPLOAD_RESPONSE, // retry upload
+      FILENODE_SET_CREATE_OK, // retry create → ok
     );
     const result = await writeRegistry(makeCtx(spy), addLabel);
     expect(result.labels).toHaveLength(1);
@@ -314,13 +323,13 @@ describe('writeRegistry', () => {
     // Re-read: a concurrent writer created the node in the meantime.
     // Retry MUST issue an update (not another create) for the now-existing nodeId.
     const spy = makeSequenceFetch(
-      FILENODE_GET_EMPTY,                 // initial read (no node)
-      BLOB_UPLOAD_RESPONSE,               // initial upload
-      FILENODE_SET_CREATE_MISMATCH,       // first create → mismatch
-      FILENODE_GET_WITH_CONCURRENT_NODE,  // re-read → node now exists (concurrent writer)
-      CONCURRENT_REGISTRY_JSON,           // re-read blob download (concurrent node's content)
-      BLOB_UPLOAD_RESPONSE,               // retry upload
-      FILENODE_SET_CONCURRENT_UPDATE_OK,  // retry set → ok (update, NOT create)
+      FILENODE_GET_EMPTY, // initial read (no node)
+      BLOB_UPLOAD_RESPONSE, // initial upload
+      FILENODE_SET_CREATE_MISMATCH, // first create → mismatch
+      FILENODE_GET_WITH_CONCURRENT_NODE, // re-read → node now exists (concurrent writer)
+      CONCURRENT_REGISTRY_JSON, // re-read blob download (concurrent node's content)
+      BLOB_UPLOAD_RESPONSE, // retry upload
+      FILENODE_SET_CONCURRENT_UPDATE_OK, // retry set → ok (update, NOT create)
     );
     const result = await writeRegistry(makeCtx(spy), addLabel);
     expect(result.labels).toHaveLength(1);
@@ -340,13 +349,13 @@ describe('writeRegistry', () => {
 
   it('(e) throws label_registry_conflict on two consecutive stateMismatches', async () => {
     const spy = makeSequenceFetch(
-      FILENODE_GET_WITH_NODE,       // initial read
-      EXISTING_REGISTRY_JSON,       // initial blob download
-      BLOB_UPLOAD_RESPONSE,         // initial upload
+      FILENODE_GET_WITH_NODE, // initial read
+      EXISTING_REGISTRY_JSON, // initial blob download
+      BLOB_UPLOAD_RESPONSE, // initial upload
       FILENODE_SET_UPDATE_MISMATCH, // first set → mismatch
-      FILENODE_GET_WITH_NODE,       // re-read
-      EXISTING_REGISTRY_JSON,       // re-read blob
-      BLOB_UPLOAD_RESPONSE,         // retry upload
+      FILENODE_GET_WITH_NODE, // re-read
+      EXISTING_REGISTRY_JSON, // re-read blob
+      BLOB_UPLOAD_RESPONSE, // retry upload
       FILENODE_SET_UPDATE_MISMATCH, // retry set → mismatch again
     );
     await expect(writeRegistry(makeCtx(spy), addLabel)).rejects.toMatchObject({

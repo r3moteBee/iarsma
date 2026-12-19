@@ -54,9 +54,7 @@ export type InMemoryUndoRegistryOptions = {
   readonly now?: () => number;
 };
 
-export function inMemoryUndoRegistry(
-  opts: InMemoryUndoRegistryOptions = {},
-): UndoRegistry {
+export function inMemoryUndoRegistry(opts: InMemoryUndoRegistryOptions = {}): UndoRegistry {
   const now = opts.now ?? (() => Date.now());
   const entries = new Map<number, UndoEntry>();
 
@@ -128,8 +126,7 @@ export function buildInverse(
     if (p.patch.keywords !== undefined && p.emailIds.length > 1) {
       return null;
     }
-    const keywords =
-      p.patch.keywords !== undefined ? flipKeywords(p.patch.keywords) : undefined;
+    const keywords = p.patch.keywords !== undefined ? flipKeywords(p.patch.keywords) : undefined;
     const mailboxPatch = p.patch.mailboxIds;
     if (mailboxPatch === undefined || Object.keys(mailboxPatch).length === 0) {
       return keywords === undefined
@@ -158,11 +155,7 @@ export function buildInverse(
         },
       };
     }
-    return mailboxInverse(
-      [{ emailIds: p.emailIds, mailboxIds: mailboxPatch }],
-      previous,
-      keywords,
-    );
+    return mailboxInverse([{ emailIds: p.emailIds, mailboxIds: mailboxPatch }], previous, keywords);
   }
   if (tool === 'mail.delete') {
     // PR 22 — soft-delete inverse. mail.delete's commit return must
@@ -294,9 +287,7 @@ function flipBooleans(m: Readonly<Record<string, boolean>>): Record<string, bool
   return out;
 }
 
-function flipKeywords(
-  m: Readonly<Record<string, boolean | null>>,
-): Record<string, boolean | null> {
+function flipKeywords(m: Readonly<Record<string, boolean | null>>): Record<string, boolean | null> {
   // Keyword patch dialect (RFC 8621): true adds, null removes; false
   // is not a valid patch value. Inverse of add is remove and vice versa.
   const out: Record<string, boolean | null> = {};

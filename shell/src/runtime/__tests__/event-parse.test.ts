@@ -9,19 +9,31 @@ describe('event parsers — event_not_found mapping', () => {
     expect.assertions(2);
     const body = wrap('CalendarEvent/set', { notUpdated: { ev1: { type: 'notFound' } } });
     expect(() => parseEventUpdateResponse(body)).toThrowError(/not found|event_not_found/i);
-    try { parseEventUpdateResponse(body); } catch (e) { expect((e as { code: string }).code).toBe('event_not_found'); }
+    try {
+      parseEventUpdateResponse(body);
+    } catch (e) {
+      expect((e as { code: string }).code).toBe('event_not_found');
+    }
   });
 
   it('update: other rejection stays jmap_set_error', () => {
     expect.assertions(1);
     const body = wrap('CalendarEvent/set', { notUpdated: { ev1: { type: 'forbidden' } } });
-    try { parseEventUpdateResponse(body); } catch (e) { expect((e as { code: string }).code).toBe('jmap_set_error'); }
+    try {
+      parseEventUpdateResponse(body);
+    } catch (e) {
+      expect((e as { code: string }).code).toBe('jmap_set_error');
+    }
   });
 
   it('delete: notFound → event_not_found', () => {
     expect.assertions(1);
     const body = wrap('CalendarEvent/set', { notDestroyed: { ev1: { type: 'notFound' } } });
-    try { parseEventDeleteResponse(body); } catch (e) { expect((e as { code: string }).code).toBe('event_not_found'); }
+    try {
+      parseEventDeleteResponse(body);
+    } catch (e) {
+      expect((e as { code: string }).code).toBe('event_not_found');
+    }
   });
 
   it('delete: success returns {deleted:true}', () => {

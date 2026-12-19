@@ -40,7 +40,11 @@ function emailGetMemberships(
 }
 
 function emailSetUpdated(ids: readonly string[]): MethodResponse {
-  return ['Email/set', { accountId: 'c', updated: Object.fromEntries(ids.map((id) => [id, null])) }, '0'];
+  return [
+    'Email/set',
+    { accountId: 'c', updated: Object.fromEntries(ids.map((id) => [id, null])) },
+    '0',
+  ];
 }
 
 /** A JMAP response body carrying these method responses, in order. */

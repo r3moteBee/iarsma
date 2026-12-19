@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  inMemoryAuthStorage,
-  type StoredPkce,
-  type StoredTokens,
-} from '../auth-storage.js';
+import { inMemoryAuthStorage, type StoredPkce, type StoredTokens } from '../auth-storage.js';
 
 const sampleTokens: StoredTokens = {
   accessToken: 'access-abc',

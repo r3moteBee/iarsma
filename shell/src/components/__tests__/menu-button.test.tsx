@@ -14,7 +14,12 @@ describe('MenuButton', () => {
   });
   it('does not invoke a disabled item and exposes its reason', () => {
     const onSelect = vi.fn();
-    render(<MenuButton label="Folder actions" items={[{ label: 'Delete', onSelect, disabled: true, disabledReason: 'has subfolders' }]} />);
+    render(
+      <MenuButton
+        label="Folder actions"
+        items={[{ label: 'Delete', onSelect, disabled: true, disabledReason: 'has subfolders' }]}
+      />,
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Folder actions' }));
     const item = screen.getByRole('menuitem', { name: /Delete/ });
     expect(item).toHaveAttribute('aria-disabled', 'true');
@@ -84,9 +89,7 @@ describe('MenuButton', () => {
     render(
       <MenuButton
         label="Label actions"
-        items={[
-          { label: 'Work', key: 'work', checked: false, onSelect },
-        ]}
+        items={[{ label: 'Work', key: 'work', checked: false, onSelect }]}
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Label actions' }));
@@ -107,21 +110,14 @@ describe('MenuButton', () => {
   });
 
   it('does NOT apply the triggerSmall class by default (no size prop)', () => {
-    render(
-      <MenuButton label="Move to…" items={[{ label: 'Inbox', onSelect: () => {} }]} />,
-    );
+    render(<MenuButton label="Move to…" items={[{ label: 'Inbox', onSelect: () => {} }]} />);
     const trigger = screen.getByRole('button', { name: 'Move to…' });
     expect(trigger.className).not.toContain('triggerSmall');
   });
 
   it('a normal (non-checkbox) item still closes the menu on select', () => {
     const onSelect = vi.fn();
-    render(
-      <MenuButton
-        label="Folder actions"
-        items={[{ label: 'Rename', onSelect }]}
-      />,
-    );
+    render(<MenuButton label="Folder actions" items={[{ label: 'Rename', onSelect }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Folder actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
     expect(onSelect).toHaveBeenCalledTimes(1);

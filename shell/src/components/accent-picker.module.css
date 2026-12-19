@@ -21,7 +21,9 @@
   cursor: pointer;
   position: relative;
   background: transparent;
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast);
 }
 
 .swatch::after {

@@ -26,15 +26,9 @@ function getInitials(name: string): string {
   return `${(parts[0]?.[0] ?? '').toUpperCase()}${(parts[parts.length - 1]?.[0] ?? '').toUpperCase()}`;
 }
 
-export function Avatar({
-  name,
-  size = 'md',
-  className,
-}: AvatarProps) {
+export function Avatar({ name, size = 'md', className }: AvatarProps) {
   const hue = nameToHue(name);
-  const classes = [styles['root'], styles[size], className]
-    .filter(Boolean)
-    .join(' ');
+  const classes = [styles['root'], styles[size], className].filter(Boolean).join(' ');
 
   return (
     <span

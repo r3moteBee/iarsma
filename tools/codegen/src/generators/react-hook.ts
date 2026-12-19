@@ -31,12 +31,12 @@ export function reactHookForCapability(cap: CapabilityAST): string {
   const outputType = pascalCase(cap.name) + 'Output';
   const previewType = pascalCase(cap.name) + 'Preview';
   const hookName = `use${pascalCase(cap.name)}`;
-  const scopesLiteral = cap.scopes.length === 0
-    ? '[] as const'
-    : `[${cap.scopes.map((s) => `'${s}'`).join(', ')}] as const`;
+  const scopesLiteral =
+    cap.scopes.length === 0
+      ? '[] as const'
+      : `[${cap.scopes.map((s) => `'${s}'`).join(', ')}] as const`;
   const isDestructive = cap.isDestructive;
-  const previewTs =
-    cap.dryRun !== undefined ? typeNodeToTypeScript(cap.dryRun.preview) : null;
+  const previewTs = cap.dryRun !== undefined ? typeNodeToTypeScript(cap.dryRun.preview) : null;
 
   const header = [
     '// Generated from contract: ' + cap.name,
@@ -46,7 +46,7 @@ export function reactHookForCapability(cap: CapabilityAST): string {
     '// Version:     ' + cap.version,
     '// Stability:   ' + cap.stability,
     '',
-    "import {",
+    'import {',
     isDestructive ? '  useWriteHook,' : '  useReadHook,',
     "} from '../../runtime/index.js';",
     '',
@@ -76,7 +76,14 @@ export function reactHookForCapability(cap: CapabilityAST): string {
 
   const body = isDestructive
     ? renderWriteHook(hookName, cap.name, inputType, outputType, scopesLiteral)
-    : renderReadHook(hookName, cap.name, inputType, outputType, scopesLiteral, isEmptyRecordInput(cap));
+    : renderReadHook(
+        hookName,
+        cap.name,
+        inputType,
+        outputType,
+        scopesLiteral,
+        isEmptyRecordInput(cap),
+      );
 
   return header + '\n' + types + '\n' + metadata + '\n' + body + '\n';
 }

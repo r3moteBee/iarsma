@@ -68,7 +68,15 @@ describe('index.html Content-Security-Policy', () => {
 
   it('never allows eval, inline script by keyword, or remote script hosts', () => {
     const scriptSrc = policy().get('script-src') ?? [];
-    for (const forbidden of ["'unsafe-eval'", "'unsafe-inline'", "'strict-dynamic'", '*', 'https:', 'data:', 'blob:']) {
+    for (const forbidden of [
+      "'unsafe-eval'",
+      "'unsafe-inline'",
+      "'strict-dynamic'",
+      '*',
+      'https:',
+      'data:',
+      'blob:',
+    ]) {
       expect(scriptSrc).not.toContain(forbidden);
     }
     expect(scriptSrc.filter((s) => /^https?:\/\//.test(s))).toEqual([]);
@@ -106,7 +114,9 @@ describe('index.html Content-Security-Policy', () => {
 
 describe('transformCspMeta', () => {
   it('build with no extra origins leaves the HTML byte-identical', () => {
-    expect(transformCspMeta(INDEX_HTML, { command: 'build', extraConnectSrc: [] })).toBe(INDEX_HTML);
+    expect(transformCspMeta(INDEX_HTML, { command: 'build', extraConnectSrc: [] })).toBe(
+      INDEX_HTML,
+    );
   });
 
   it('build appends extra origins to connect-src only, deduplicated', () => {
@@ -116,7 +126,11 @@ describe('transformCspMeta', () => {
     });
     const before = policy();
     const after = parseCsp(extractCspPolicy(out) ?? '');
-    expect(after.get('connect-src')).toEqual(["'self'", 'https://api.github.com', 'https://mail.example.com']);
+    expect(after.get('connect-src')).toEqual([
+      "'self'",
+      'https://api.github.com',
+      'https://mail.example.com',
+    ]);
     for (const [name, sources] of before) {
       if (name !== 'connect-src') expect(after.get(name)).toEqual(sources);
     }
@@ -151,12 +165,16 @@ describe('cspConnectOrigins', () => {
     expect(cspConnectOrigins({ IARSMA_CSP_CONNECT_SRC: '' })).toEqual([]);
   });
 
-  it.each(['*', 'https:', "'unsafe-eval'", 'mail.example.com', 'javascript:alert(1)', 'data:text/plain,x'])(
-    'rejects %j instead of widening the policy',
-    (entry) => {
-      expect(() => cspConnectOrigins({ IARSMA_CSP_CONNECT_SRC: entry })).toThrow(/iarsma-csp/);
-    },
-  );
+  it.each([
+    '*',
+    'https:',
+    "'unsafe-eval'",
+    'mail.example.com',
+    'javascript:alert(1)',
+    'data:text/plain,x',
+  ])('rejects %j instead of widening the policy', (entry) => {
+    expect(() => cspConnectOrigins({ IARSMA_CSP_CONNECT_SRC: entry })).toThrow(/iarsma-csp/);
+  });
 });
 
 describe('stripMonacoCdnDefault', () => {

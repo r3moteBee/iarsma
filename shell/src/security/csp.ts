@@ -18,7 +18,8 @@
  * checked with the rest of src/.
  */
 
-const CSP_META_RE = /[ \t]*<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"\s*\/?>\n?/i;
+const CSP_META_RE =
+  /[ \t]*<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"\s*\/?>\n?/i;
 
 export type CspDirectives = Map<string, string[]>;
 

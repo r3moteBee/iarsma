@@ -84,9 +84,7 @@ const SCOPE_PERMISSIONS: Readonly<Record<string, Record<string, boolean>>> = {
   },
 };
 
-export function scopesToStalwartPermissions(
-  scopes: readonly string[],
-): Record<string, boolean> {
+export function scopesToStalwartPermissions(scopes: readonly string[]): Record<string, boolean> {
   const perms = { ...BASE_PERMISSIONS };
   for (const scope of scopes) {
     const scopePerms = SCOPE_PERMISSIONS[scope];
@@ -152,7 +150,8 @@ export async function createStalwartApiKey(opts: {
   const resp = json.methodResponses[0]?.[1];
   const created = (resp?.created as Record<string, { id: string; secret: string }> | undefined)?.c0;
   if (created === undefined) {
-    const notCreated = (resp?.notCreated as Record<string, { description?: string }> | undefined)?.c0;
+    const notCreated = (resp?.notCreated as Record<string, { description?: string }> | undefined)
+      ?.c0;
     throw new Error(
       `Stalwart API key creation failed: ${notCreated?.description ?? 'unknown error'}`,
     );
@@ -171,9 +170,7 @@ export async function destroyStalwartApiKey(opts: {
 
   const body = JSON.stringify({
     using: ['urn:ietf:params:jmap:core', 'urn:stalwart:jmap'],
-    methodCalls: [
-      ['x:ApiKey/set', { destroy: [opts.keyId] }, '0'],
-    ],
+    methodCalls: [['x:ApiKey/set', { destroy: [opts.keyId] }, '0']],
   });
 
   const res = await fetchImpl(opts.jmapUrl, {

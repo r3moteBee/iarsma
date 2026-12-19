@@ -87,9 +87,7 @@ describe('useAgentDashboard — aggregate', () => {
       // Outside the 24h window — counted in totalActions, not actionsInWindow.
       entry({ seq: 4, tokenId: 'a', mode: 'commit', hoursAgo: 30 }),
     ];
-    const { result } = renderHook(() =>
-      useAgentDashboard({ tokens, entries, now: fixedNow }),
-    );
+    const { result } = renderHook(() => useAgentDashboard({ tokens, entries, now: fixedNow }));
     const agent = result.current.agents[0]!;
     expect(agent.totalActions).toBe(4);
     expect(agent.actionsInWindow).toBe(3);
@@ -101,18 +99,13 @@ describe('useAgentDashboard — aggregate', () => {
   });
 
   it('attributes per tokenId, not per actor name', () => {
-    const tokens = [
-      tok({ tokenId: 'a', name: 'alice' }),
-      tok({ tokenId: 'b', name: 'bob' }),
-    ];
+    const tokens = [tok({ tokenId: 'a', name: 'alice' }), tok({ tokenId: 'b', name: 'bob' })];
     const entries = [
       entry({ seq: 1, tokenId: 'a', hoursAgo: 1 }),
       entry({ seq: 2, tokenId: 'a', hoursAgo: 2 }),
       entry({ seq: 3, tokenId: 'b', hoursAgo: 1 }),
     ];
-    const { result } = renderHook(() =>
-      useAgentDashboard({ tokens, entries, now: fixedNow }),
-    );
+    const { result } = renderHook(() => useAgentDashboard({ tokens, entries, now: fixedNow }));
     const alice = result.current.agents.find((a) => a.name === 'alice')!;
     const bob = result.current.agents.find((a) => a.name === 'bob')!;
     expect(alice.actionsInWindow).toBe(2);
@@ -125,9 +118,7 @@ describe('useAgentDashboard — aggregate', () => {
       entry({ seq: 1, callerClass: 'ui', hoursAgo: 1 }),
       entry({ seq: 2, tokenId: 'a', hoursAgo: 1 }),
     ];
-    const { result } = renderHook(() =>
-      useAgentDashboard({ tokens, entries, now: fixedNow }),
-    );
+    const { result } = renderHook(() => useAgentDashboard({ tokens, entries, now: fixedNow }));
     expect(result.current.aggregate.totalActionsInWindow).toBe(1);
     expect(result.current.agents[0]!.actionsInWindow).toBe(1);
   });
@@ -145,9 +136,7 @@ describe('useAgentDashboard — ordering', () => {
       entry({ seq: 2, tokenId: 'c', hoursAgo: 1 }),
       // bob has no activity.
     ];
-    const { result } = renderHook(() =>
-      useAgentDashboard({ tokens, entries, now: fixedNow }),
-    );
+    const { result } = renderHook(() => useAgentDashboard({ tokens, entries, now: fixedNow }));
     const names = result.current.agents.map((a) => a.name);
     // carol (most recent) → alice (used but older) → bob (never used, newest issued)
     expect(names).toEqual(['carol', 'alice', 'bob']);

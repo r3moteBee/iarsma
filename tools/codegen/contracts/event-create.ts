@@ -37,7 +37,10 @@ export const eventCreate = capability({
     timeZone: z.string().optional().describe('IANA time zone, e.g. "America/New_York".'),
     description: z.string().optional().describe('Event description / notes.'),
     location: z.string().optional().describe('Single location name.'),
-    participants: z.array(Participant).optional().describe('Attendees + organizer; triggers iTIP when emails resolve.'),
+    participants: z
+      .array(Participant)
+      .optional()
+      .describe('Attendees + organizer; triggers iTIP when emails resolve.'),
   }),
   output: z.object({
     eventId: z.string().describe('Server-issued id of the created event.'),
@@ -45,7 +48,13 @@ export const eventCreate = capability({
   examples: [
     {
       title: 'Create an event on a specific calendar',
-      input: { calendarId: 'cal-personal', title: 'Dentist', start: '2026-07-01T10:00:00', timeZone: 'America/New_York', duration: 'PT1H' },
+      input: {
+        calendarId: 'cal-personal',
+        title: 'Dentist',
+        start: '2026-07-01T10:00:00',
+        timeZone: 'America/New_York',
+        duration: 'PT1H',
+      },
       output: { eventId: 'ev-abc123' },
     },
   ],

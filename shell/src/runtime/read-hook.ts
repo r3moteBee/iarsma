@@ -71,29 +71,30 @@ export function useReadHook<I, O>(opts: UseReadHookOptions<I>): UseReadHookResul
   const pushGeneration = useAtomValue(pushGenerationAtom);
   const lastKeyRef = useRef<string | null>(null);
 
-  const fetchOnce = useCallback(async (bypassCache = false) => {
-    // PR 57 — preserve a prior `success` value during a background
-    // refetch. The earlier code unconditionally set `{ status: 'loading' }`,
-    // which made `data` go `undefined` for one render every time
-    // `pushGenerationAtom` ticked — flickering every consumer through
-    // its skeleton on each state change. With this guard, an initial
-    // load still shows `isLoading: true` (no prior data), but a
-    // revalidation after a push tick keeps showing the stale data
-    // until the new data arrives. Matches the SWR convention.
-    setState((prev) =>
-      prev.status === 'success' ? prev : { status: 'loading' },
-    );
-    try {
-      const result = await invoker.invoke<I, O>(
-        opts.name,
-        opts.input,
-        bypassCache ? { bypassCache: true } : {},
-      );
-      setState({ status: 'success', data: result as O });
-    } catch (e) {
-      setState({ status: 'error', error: toToolError(e) });
-    }
-  }, [invoker, opts.name, inputKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fetchOnce = useCallback(
+    async (bypassCache = false) => {
+      // PR 57 — preserve a prior `success` value during a background
+      // refetch. The earlier code unconditionally set `{ status: 'loading' }`,
+      // which made `data` go `undefined` for one render every time
+      // `pushGenerationAtom` ticked — flickering every consumer through
+      // its skeleton on each state change. With this guard, an initial
+      // load still shows `isLoading: true` (no prior data), but a
+      // revalidation after a push tick keeps showing the stale data
+      // until the new data arrives. Matches the SWR convention.
+      setState((prev) => (prev.status === 'success' ? prev : { status: 'loading' }));
+      try {
+        const result = await invoker.invoke<I, O>(
+          opts.name,
+          opts.input,
+          bypassCache ? { bypassCache: true } : {},
+        );
+        setState({ status: 'success', data: result as O });
+      } catch (e) {
+        setState({ status: 'error', error: toToolError(e) });
+      }
+    },
+    [invoker, opts.name, inputKey],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!enabled) return;
@@ -108,8 +109,7 @@ export function useReadHook<I, O>(opts: UseReadHookOptions<I>): UseReadHookResul
     // through useReadHook and never re-rendered with the fresh value
     // (the auto-mark-on-open never visibly took effect after PR 57).
     const inputChanged =
-      lastKeyRef.current === null ||
-      !lastKeyRef.current.startsWith(`${inputKey}#`);
+      lastKeyRef.current === null || !lastKeyRef.current.startsWith(`${inputKey}#`);
     lastKeyRef.current = compositeKey;
     void fetchOnce(!inputChanged);
   }, [enabled, inputKey, pushGeneration, fetchOnce]);

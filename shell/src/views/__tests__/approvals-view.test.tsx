@@ -74,9 +74,7 @@ function noop() {
 describe('ApprovalsView', () => {
   describe('rendering', () => {
     it('renders pending approvals with agent name and tool name', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       // Default tab is "Pending", so only pending items show
       expect(screen.getByText('CI Bot')).toBeInTheDocument();
@@ -86,9 +84,7 @@ describe('ApprovalsView', () => {
     });
 
     it('renders summary line', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       // PR 6: PreviewCard renders the actor name and the summary in
       // the same heading ("Agent — summary"). Match the summary as a
@@ -99,9 +95,7 @@ describe('ApprovalsView', () => {
     });
 
     it('renders relative timestamp', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       expect(screen.getByText('3 min ago')).toBeInTheDocument();
     });
@@ -110,9 +104,7 @@ describe('ApprovalsView', () => {
   describe('actions', () => {
     it('approve button calls onApprove with the correct ID', async () => {
       const onApprove = vi.fn(noop);
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={onApprove} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={onApprove} onDeny={noop} />);
 
       const approveButtons = screen.getAllByRole('button', { name: /^approve$/i });
       fireEvent.click(approveButtons[0]!);
@@ -124,9 +116,7 @@ describe('ApprovalsView', () => {
 
     it('deny button calls onDeny with the correct ID', async () => {
       const onDeny = vi.fn(noop);
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={onDeny} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={onDeny} />);
 
       const denyButtons = screen.getAllByRole('button', { name: /^deny$/i });
       fireEvent.click(denyButtons[0]!);
@@ -137,9 +127,7 @@ describe('ApprovalsView', () => {
     });
 
     it('approved/denied items do not show action buttons', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       // Switch to "All" tab
       fireEvent.click(screen.getByRole('button', { name: /all/i }));
@@ -158,9 +146,7 @@ describe('ApprovalsView', () => {
 
   describe('tab filtering', () => {
     it('defaults to pending tab', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       // Pending tab is active
       const pendingTab = screen.getByRole('button', { name: /pending/i });
@@ -174,9 +160,7 @@ describe('ApprovalsView', () => {
     });
 
     it('approved tab shows only approved items', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       fireEvent.click(screen.getByRole('button', { name: /approved/i }));
 
@@ -186,9 +170,7 @@ describe('ApprovalsView', () => {
     });
 
     it('denied tab shows only denied items', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       fireEvent.click(screen.getByRole('button', { name: /denied/i }));
 
@@ -198,9 +180,7 @@ describe('ApprovalsView', () => {
     });
 
     it('all tab shows every item', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       fireEvent.click(screen.getByRole('button', { name: /all/i }));
 
@@ -240,22 +220,16 @@ describe('ApprovalsView', () => {
         },
       ];
 
-      render(
-        <ApprovalsView approvals={approvedOnly} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={approvedOnly} onApprove={noop} onDeny={noop} />);
 
-      expect(
-        screen.getByText(/no pending approvals/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/no pending approvals/i)).toBeInTheDocument();
       expect(
         screen.getByText(/agents that require approval will appear here/i),
       ).toBeInTheDocument();
     });
 
     it('shows correct message when no approvals at all', () => {
-      render(
-        <ApprovalsView approvals={[]} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={[]} onApprove={noop} onDeny={noop} />);
 
       expect(screen.getByText(/no approval history yet/i)).toBeInTheDocument();
     });
@@ -263,9 +237,7 @@ describe('ApprovalsView', () => {
 
   describe('preview toggle', () => {
     it('expands and collapses the raw-preview section', () => {
-      render(
-        <ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />,
-      );
+      render(<ApprovalsView approvals={SAMPLE_APPROVALS} onApprove={noop} onDeny={noop} />);
 
       // PR 6: SAMPLE_APPROVALS use the `mail.send` tool which doesn't
       // have a structured formatter today — PreviewCard falls back to
@@ -286,14 +258,7 @@ describe('ApprovalsView', () => {
 
   describe('loading state', () => {
     it('shows loading indicator when isLoading is true', () => {
-      render(
-        <ApprovalsView
-          approvals={[]}
-          onApprove={noop}
-          onDeny={noop}
-          isLoading={true}
-        />,
-      );
+      render(<ApprovalsView approvals={[]} onApprove={noop} onDeny={noop} isLoading={true} />);
 
       expect(screen.getByText(/loading/i)).toBeInTheDocument();
     });

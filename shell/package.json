@@ -15,8 +15,8 @@
     "e2e:headed": "playwright test --headed",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b --noEmit",
-    "fmt": "prettier --write src",
-    "fmt:check": "prettier --check src",
+    "fmt": "prettier --ignore-path ../.gitignore --write src",
+    "fmt:check": "prettier --ignore-path ../.gitignore --check src",
     "a11y": "pa11y-ci --config .pa11yci.json",
     "a11y:preview": "vite preview --port 4173 --strictPort"
   },

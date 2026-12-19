@@ -99,8 +99,7 @@ export function indexedDbAgentMetadataStore(
   opts?: IndexedDbAgentMetadataStoreOptions,
 ): AgentMetadataStore {
   const factory: IDBFactory | null =
-    opts?.idbFactory ??
-    (typeof indexedDB !== 'undefined' ? indexedDB : null);
+    opts?.idbFactory ?? (typeof indexedDB !== 'undefined' ? indexedDB : null);
   if (factory === null) {
     return inMemoryAgentMetadataStore();
   }
@@ -127,8 +126,7 @@ export function indexedDbAgentMetadataStore(
           db.createObjectStore(STORE_TOKENS);
         }
       };
-      req.onerror = () =>
-        reject(req.error ?? new Error('iarsma-agents idb open failed'));
+      req.onerror = () => reject(req.error ?? new Error('iarsma-agents idb open failed'));
       req.onsuccess = () => {
         const db = req.result;
         // When a future schema upgrade opens at a higher version,
@@ -165,33 +163,22 @@ export function indexedDbAgentMetadataStore(
 
   // ── IDB helpers (private to this module) ────────────────────────
 
-  function idbGet(
-    db: IDBDatabase,
-    key: string,
-  ): Promise<AgentMetadata | null> {
+  function idbGet(db: IDBDatabase, key: string): Promise<AgentMetadata | null> {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_TOKENS, 'readonly');
       const req = tx.objectStore(STORE_TOKENS).get(key);
-      req.onsuccess = () =>
-        resolve((req.result as AgentMetadata | undefined) ?? null);
-      req.onerror = () =>
-        reject(req.error ?? new Error(`agents get ${key} failed`));
+      req.onsuccess = () => resolve((req.result as AgentMetadata | undefined) ?? null);
+      req.onerror = () => reject(req.error ?? new Error(`agents get ${key} failed`));
     });
   }
 
-  function idbPut(
-    db: IDBDatabase,
-    key: string,
-    value: AgentMetadata,
-  ): Promise<void> {
+  function idbPut(db: IDBDatabase, key: string, value: AgentMetadata): Promise<void> {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_TOKENS, 'readwrite');
       tx.objectStore(STORE_TOKENS).put(value, key);
       tx.oncomplete = () => resolve();
-      tx.onerror = () =>
-        reject(tx.error ?? new Error(`agents put ${key} failed`));
-      tx.onabort = () =>
-        reject(tx.error ?? new Error(`agents put ${key} aborted`));
+      tx.onerror = () => reject(tx.error ?? new Error(`agents put ${key} failed`));
+      tx.onabort = () => reject(tx.error ?? new Error(`agents put ${key} aborted`));
     });
   }
 
@@ -200,8 +187,7 @@ export function indexedDbAgentMetadataStore(
       const tx = db.transaction(STORE_TOKENS, 'readonly');
       const req = tx.objectStore(STORE_TOKENS).getAll();
       req.onsuccess = () => resolve(req.result as AgentMetadata[]);
-      req.onerror = () =>
-        reject(req.error ?? new Error('agents getAll failed'));
+      req.onerror = () => reject(req.error ?? new Error('agents getAll failed'));
     });
   }
 
