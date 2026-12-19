@@ -26,9 +26,7 @@ describe('parseRecipients', () => {
   });
 
   it('parses a comma-separated mix of both shapes', () => {
-    const r = parseRecipients(
-      'alice@example.net, Bob <bob@example.net>, charlie@example.net',
-    );
+    const r = parseRecipients('alice@example.net, Bob <bob@example.net>, charlie@example.net');
     expect(r.errors).toEqual([]);
     expect(r.recipients).toEqual([
       { email: 'alice@example.net' },
@@ -39,10 +37,7 @@ describe('parseRecipients', () => {
 
   it('drops empty entries between commas', () => {
     const r = parseRecipients('alice@example.net, , bob@example.net,');
-    expect(r.recipients.map((x) => x.email)).toEqual([
-      'alice@example.net',
-      'bob@example.net',
-    ]);
+    expect(r.recipients.map((x) => x.email)).toEqual(['alice@example.net', 'bob@example.net']);
   });
 
   it('collects bad entries in errors[] instead of throwing', () => {
@@ -79,10 +74,7 @@ describe('formatRecipients', () => {
   });
 
   it('round-trips via parseRecipients for both shapes', () => {
-    const original = [
-      { name: 'Alice', email: 'alice@example.net' },
-      { email: 'bob@example.net' },
-    ];
+    const original = [{ name: 'Alice', email: 'alice@example.net' }, { email: 'bob@example.net' }];
     const round = parseRecipients(formatRecipients(original));
     expect(round.recipients).toEqual(original);
     expect(round.errors).toEqual([]);

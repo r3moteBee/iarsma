@@ -71,25 +71,19 @@ describe('Button', () => {
 // ---------------------------------------------------------------------------
 describe('Input', () => {
   it('renders a label when provided', () => {
-    const { getByLabelText } = render(
-      <Input label="Email" value="" onChange={() => {}} />,
-    );
+    const { getByLabelText } = render(<Input label="Email" value="" onChange={() => {}} />);
     expect(getByLabelText('Email')).toBeInTheDocument();
   });
 
   it('fires onChange with the new value', () => {
     const handler = vi.fn();
-    const { getByRole } = render(
-      <Input value="" onChange={handler} />,
-    );
+    const { getByRole } = render(<Input value="" onChange={handler} />);
     fireEvent.change(getByRole('textbox'), { target: { value: 'hello' } });
     expect(handler).toHaveBeenCalledWith('hello');
   });
 
   it('renders an error message', () => {
-    const { getByText } = render(
-      <Input value="" onChange={() => {}} error="Required field" />,
-    );
+    const { getByText } = render(<Input value="" onChange={() => {}} error="Required field" />);
     expect(getByText('Required field')).toBeInTheDocument();
   });
 
@@ -103,9 +97,7 @@ describe('Input', () => {
   });
 
   it('marks the input as invalid when error is present', () => {
-    const { getByRole } = render(
-      <Input value="" onChange={() => {}} error="Bad" />,
-    );
+    const { getByRole } = render(<Input value="" onChange={() => {}} error="Bad" />);
     expect(getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
   });
 });
@@ -120,7 +112,11 @@ describe('Badge', () => {
   });
 
   it('renders with status variant showing a dot indicator', () => {
-    const { container } = render(<Badge variant="status" color="success">Online</Badge>);
+    const { container } = render(
+      <Badge variant="status" color="success">
+        Online
+      </Badge>,
+    );
     // Status badges have a dot element
     const dot = container.querySelector('[class*="dot"]');
     expect(dot).not.toBeNull();
@@ -231,10 +227,7 @@ describe('EmptyState', () => {
   it('renders action button when provided', () => {
     const handler = vi.fn();
     const { getByRole } = render(
-      <EmptyState
-        title="No messages"
-        action={{ label: 'Refresh', onClick: handler }}
-      />,
+      <EmptyState title="No messages" action={{ label: 'Refresh', onClick: handler }} />,
     );
     const button = getByRole('button', { name: 'Refresh' });
     fireEvent.click(button);

@@ -80,9 +80,7 @@ describe('Notice — dismiss', () => {
 
 describe('Notice — a11y', () => {
   it('has zero axe-core violations against WCAG 2.1 AA', async () => {
-    const { container } = render(
-      <Notice variant="error">Send failed: connection refused.</Notice>,
-    );
+    const { container } = render(<Notice variant="error">Send failed: connection refused.</Notice>);
     const violations = await runAxe(container);
     expect(violations.map((v) => v.id)).toEqual([]);
   });

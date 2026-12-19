@@ -27,7 +27,7 @@ const EmailKeywordsPatch = z
       .describe(
         'JSON-encoded `{mailboxId: boolean}` map. `true` adds the email to ' +
           'that mailbox; `false` removes it. Empty / missing entries leave a ' +
-          "mailbox membership untouched. Use mailbox.list to resolve ids by role.",
+          'mailbox membership untouched. Use mailbox.list to resolve ids by role.',
       ),
     keywords: z
       .string()

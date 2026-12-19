@@ -121,11 +121,7 @@ describe('ActivityView', () => {
           prevHashHex: '000',
         },
       ];
-      render(
-        <ActivityView
-          {...defaultProps({ entries: uiEntry, totalEntries: 1 })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ entries: uiEntry, totalEntries: 1 })} />);
 
       const table = screen.getByRole('table');
       expect(within(table).getByText('You')).toBeInTheDocument();
@@ -144,11 +140,7 @@ describe('ActivityView', () => {
           prevHashHex: '000',
         },
       ];
-      render(
-        <ActivityView
-          {...defaultProps({ entries: agentEntry, totalEntries: 1 })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ entries: agentEntry, totalEntries: 1 })} />);
 
       const table = screen.getByRole('table');
       expect(within(table).getByText('My Agent')).toBeInTheDocument();
@@ -280,9 +272,7 @@ describe('ActivityView', () => {
 
     it('calls onFilterChange when a filter changes', () => {
       const onFilterChange = vi.fn();
-      render(
-        <ActivityView {...defaultProps({ onFilterChange })} />,
-      );
+      render(<ActivityView {...defaultProps({ onFilterChange })} />);
 
       const modeSelect = screen.getByLabelText(/mode/i);
       fireEvent.change(modeSelect, { target: { value: 'preview' } });
@@ -293,11 +283,7 @@ describe('ActivityView', () => {
 
   describe('pagination', () => {
     it('shows correct page info', () => {
-      render(
-        <ActivityView
-          {...defaultProps({ page: 2, pageSize: 1, totalEntries: 3 })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ page: 2, pageSize: 1, totalEntries: 3 })} />);
 
       expect(screen.getByText(/page 2 of 3/i)).toBeInTheDocument();
     });
@@ -305,9 +291,7 @@ describe('ActivityView', () => {
     it('calls onPageChange when next is clicked', () => {
       const onPageChange = vi.fn();
       render(
-        <ActivityView
-          {...defaultProps({ page: 1, pageSize: 1, totalEntries: 3, onPageChange })}
-        />,
+        <ActivityView {...defaultProps({ page: 1, pageSize: 1, totalEntries: 3, onPageChange })} />,
       );
 
       fireEvent.click(screen.getByRole('button', { name: /next/i }));
@@ -317,9 +301,7 @@ describe('ActivityView', () => {
     it('calls onPageChange when previous is clicked', () => {
       const onPageChange = vi.fn();
       render(
-        <ActivityView
-          {...defaultProps({ page: 2, pageSize: 1, totalEntries: 3, onPageChange })}
-        />,
+        <ActivityView {...defaultProps({ page: 2, pageSize: 1, totalEntries: 3, onPageChange })} />,
       );
 
       fireEvent.click(screen.getByRole('button', { name: /previous/i }));
@@ -327,21 +309,13 @@ describe('ActivityView', () => {
     });
 
     it('disables previous on first page', () => {
-      render(
-        <ActivityView
-          {...defaultProps({ page: 1, pageSize: 1, totalEntries: 3 })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ page: 1, pageSize: 1, totalEntries: 3 })} />);
 
       expect(screen.getByRole('button', { name: /previous/i })).toBeDisabled();
     });
 
     it('disables next on last page', () => {
-      render(
-        <ActivityView
-          {...defaultProps({ page: 3, pageSize: 1, totalEntries: 3 })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ page: 3, pageSize: 1, totalEntries: 3 })} />);
 
       expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
     });
@@ -350,11 +324,7 @@ describe('ActivityView', () => {
   describe('integrity badge', () => {
     it('shows "Verify chain" button when unchecked', () => {
       const onVerify = vi.fn();
-      render(
-        <ActivityView
-          {...defaultProps({ integrityStatus: 'unchecked', onVerify })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ integrityStatus: 'unchecked', onVerify })} />);
 
       const verifyButton = screen.getByRole('button', { name: /verify chain/i });
       expect(verifyButton).toBeInTheDocument();
@@ -364,11 +334,7 @@ describe('ActivityView', () => {
     });
 
     it('shows green verified status', () => {
-      render(
-        <ActivityView
-          {...defaultProps({ integrityStatus: 'verified' })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ integrityStatus: 'verified' })} />);
 
       // "Verified" appears both in the visible Badge and the
       // visually-hidden aria-live region — getAllByText covers both.
@@ -390,11 +356,7 @@ describe('ActivityView', () => {
     });
 
     it('shows spinner when checking', () => {
-      render(
-        <ActivityView
-          {...defaultProps({ integrityStatus: 'checking' })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ integrityStatus: 'checking' })} />);
 
       expect(screen.getByText(/checking/i)).toBeInTheDocument();
     });
@@ -402,11 +364,7 @@ describe('ActivityView', () => {
 
   describe('empty state', () => {
     it('shows message when no entries', () => {
-      render(
-        <ActivityView
-          {...defaultProps({ entries: [], totalEntries: 0 })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ entries: [], totalEntries: 0 })} />);
 
       expect(screen.getByText(/no activity recorded yet/i)).toBeInTheDocument();
     });
@@ -414,11 +372,7 @@ describe('ActivityView', () => {
 
   describe('loading state', () => {
     it('shows loading indicator when isLoading is true', () => {
-      render(
-        <ActivityView
-          {...defaultProps({ isLoading: true })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ isLoading: true })} />);
 
       expect(screen.getByText(/loading/i)).toBeInTheDocument();
     });
@@ -447,11 +401,7 @@ describe('ActivityView', () => {
 
     it('clicking Undo calls onUndo with the entry seq', () => {
       const onUndo = vi.fn();
-      render(
-        <ActivityView
-          {...defaultProps({ undoableSeqs: new Set([2]), onUndo })}
-        />,
-      );
+      render(<ActivityView {...defaultProps({ undoableSeqs: new Set([2]), onUndo })} />);
       const btn = screen.getByRole('button', { name: /undo/i });
       fireEvent.click(btn);
       expect(onUndo).toHaveBeenCalledWith(2);
@@ -460,9 +410,7 @@ describe('ActivityView', () => {
 
   describe('accessibility', () => {
     it('has no axe violations', async () => {
-      const { container } = render(
-        <ActivityView {...defaultProps()} />,
-      );
+      const { container } = render(<ActivityView {...defaultProps()} />);
 
       expect(await runAxe(container)).toEqual([]);
     });

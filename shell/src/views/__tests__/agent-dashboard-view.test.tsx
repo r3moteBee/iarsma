@@ -164,9 +164,7 @@ describe('AgentDashboardView', () => {
     render(
       <AgentDashboardView
         aggregate={AGG}
-        agents={[
-          agent({ tokenId: 't-zomb', name: 'zombie', revoked: true }),
-        ]}
+        agents={[agent({ tokenId: 't-zomb', name: 'zombie', revoked: true })]}
         onViewActivity={() => {}}
         onIssue={noopIssue}
         onRevoke={noopRevoke}

@@ -33,14 +33,8 @@ describe('DensitySelector', () => {
 
   it('starts with Normal pressed', () => {
     renderSelector();
-    expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: 'Dense' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Dense' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('flips the pressed state when an option is clicked', () => {
@@ -50,10 +44,7 @@ describe('DensitySelector', () => {
       'aria-pressed',
       'true',
     );
-    expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('persists the choice to localStorage', () => {

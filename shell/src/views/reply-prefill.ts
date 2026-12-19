@@ -73,10 +73,7 @@ export function buildReplyPrefill(opts: BuildReplyPrefillInput): ComposePrefill 
   }
   const ccList: Array<{ name?: string; email: string }> = [];
   if (mode === 'reply-all') {
-    const seen = new Set<string>([
-      lowerUser,
-      ...to.map((a) => a.email.toLowerCase()),
-    ]);
+    const seen = new Set<string>([lowerUser, ...to.map((a) => a.email.toLowerCase())]);
     for (const addr of [...(email.to ?? []), ...(email.cc ?? [])]) {
       const k = addr.email.toLowerCase();
       if (seen.has(k)) continue;

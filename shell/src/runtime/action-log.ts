@@ -107,9 +107,7 @@ export function inMemoryActionLogStore(): ActionLogStore {
     },
     async append(entry) {
       if (entry.seq !== entries.length) {
-        throw new Error(
-          `inMemoryActionLogStore: expected seq ${entries.length}, got ${entry.seq}`,
-        );
+        throw new Error(`inMemoryActionLogStore: expected seq ${entries.length}, got ${entry.seq}`);
       }
       entries.push(entry);
     },
@@ -194,8 +192,7 @@ export function createActionLog(opts: ActionLogOptions): ActionLog {
         identity: input.identity.id,
         action: input.action,
         ...(input.mode !== undefined ? { mode: input.mode } : {}),
-        paramsJson:
-          typeof input.params === 'string' ? input.params : JSON.stringify(input.params),
+        paramsJson: typeof input.params === 'string' ? input.params : JSON.stringify(input.params),
         ...(input.provenance !== undefined ? { provenance: input.provenance } : {}),
       };
       const canonical = actionLogChain.canonicalize(BigInt(seq), toWit(data), prevHashHex);
@@ -291,9 +288,7 @@ function toChainError(e: unknown): ChainVerificationError {
   // Unwrap that first; fall back to direct shape for tests that throw
   // plain objects.
   const candidate =
-    e !== null && typeof e === 'object' && 'payload' in e
-      ? (e as { payload: unknown }).payload
-      : e;
+    e !== null && typeof e === 'object' && 'payload' in e ? (e as { payload: unknown }).payload : e;
   if (
     candidate !== null &&
     typeof candidate === 'object' &&

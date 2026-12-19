@@ -107,11 +107,7 @@ function pushOrExtend(segments: Segment[], next: string, match: boolean): void {
  * mid-token: starting from the centered window edges, walk outward
  * until we hit whitespace or the source bounds.
  */
-export function buildSnippet(
-  text: string,
-  tokens: readonly string[],
-  maxLen = 120,
-): string {
+export function buildSnippet(text: string, tokens: readonly string[], maxLen = 120): string {
   if (text.length <= maxLen) return text;
   const lower = text.toLowerCase();
   let matchIdx = -1;

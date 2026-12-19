@@ -61,11 +61,7 @@ function PushBumper() {
   const bump = useSetAtom(pushGenerationAtom);
   // Side effect button — test fires the bump explicitly.
   return (
-    <button
-      type="button"
-      data-testid="bump"
-      onClick={() => bump((n) => n + 1)}
-    >
+    <button type="button" data-testid="bump" onClick={() => bump((n) => n + 1)}>
       bump
     </button>
   );

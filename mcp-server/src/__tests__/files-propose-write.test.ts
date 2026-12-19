@@ -12,10 +12,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import {
-  createFilesProposeWriteHandler,
-  unifiedDiff,
-} from '../handlers/files-propose-write.js';
+import { createFilesProposeWriteHandler, unifiedDiff } from '../handlers/files-propose-write.js';
 import type { GithubConfigStore } from '../github-config.js';
 import { makeScopeSet } from '../scope-filter.js';
 
@@ -57,17 +54,18 @@ describe('unifiedDiff', () => {
 
 describe('createFilesProposeWriteHandler — dry run', () => {
   it('reads current, returns a diff preview, never writes', async () => {
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          path: 'README.md',
-          sha: 'sha-current',
-          size: 12,
-          content: Buffer.from('hello\nworld\n').toString('base64'),
-          encoding: 'base64',
-        }),
-        { status: 200, statusText: 'OK' },
-      ),
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            path: 'README.md',
+            sha: 'sha-current',
+            size: 12,
+            content: Buffer.from('hello\nworld\n').toString('base64'),
+            encoding: 'base64',
+          }),
+          { status: 200, statusText: 'OK' },
+        ),
     ) as unknown as typeof fetch;
     const handler = createFilesProposeWriteHandler({
       configStore: staticStore(),
@@ -98,8 +96,8 @@ describe('createFilesProposeWriteHandler — dry run', () => {
   });
 
   it('reports isCreate=true when the current read returns 404', async () => {
-    const fetchSpy = vi.fn(async () =>
-      new Response('not found', { status: 404, statusText: 'Not Found' }),
+    const fetchSpy = vi.fn(
+      async () => new Response('not found', { status: 404, statusText: 'Not Found' }),
     ) as unknown as typeof fetch;
     const handler = createFilesProposeWriteHandler({
       configStore: staticStore(),
@@ -121,17 +119,18 @@ describe('createFilesProposeWriteHandler — dry run', () => {
   });
 
   it('flags binary paths and emits a placeholder diff', async () => {
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          path: 'logo.png',
-          sha: 'b1',
-          size: 4,
-          content: 'AAAA',
-          encoding: 'base64',
-        }),
-        { status: 200, statusText: 'OK' },
-      ),
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            path: 'logo.png',
+            sha: 'b1',
+            size: 4,
+            content: 'AAAA',
+            encoding: 'base64',
+          }),
+          { status: 200, statusText: 'OK' },
+        ),
     ) as unknown as typeof fetch;
     const handler = createFilesProposeWriteHandler({
       configStore: staticStore(),
@@ -152,17 +151,18 @@ describe('createFilesProposeWriteHandler — dry run', () => {
   });
 
   it('refuses commit without a bearer token', async () => {
-    const fetchSpy = vi.fn(async () =>
-      new Response(
-        JSON.stringify({
-          path: 'a.txt',
-          sha: 's',
-          size: 0,
-          content: '',
-          encoding: 'base64',
-        }),
-        { status: 200, statusText: 'OK' },
-      ),
+    const fetchSpy = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            path: 'a.txt',
+            sha: 's',
+            size: 0,
+            content: '',
+            encoding: 'base64',
+          }),
+          { status: 200, statusText: 'OK' },
+        ),
     ) as unknown as typeof fetch;
     const handler = createFilesProposeWriteHandler({
       configStore: staticStore(),
@@ -252,7 +252,13 @@ describe('createFilesProposeWriteHandler — commit appends approval email', () 
     });
     const out = (await handler(
       { path: 'a.txt', content: 'hello\nworld\n', encoding: 'utf-8', message: 'm' },
-      { dryRun: false, scopes: writeScopes, bearerToken: 'sw-key', agentId: 'ag-1', agentName: 'Test Agent' },
+      {
+        dryRun: false,
+        scopes: writeScopes,
+        bearerToken: 'sw-key',
+        agentId: 'ag-1',
+        agentName: 'Test Agent',
+      },
     )) as { approvalId: string };
     expect(out.approvalId).toBe('approval-1');
   });

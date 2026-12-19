@@ -30,48 +30,21 @@ const OPTIONS: ReadonlyArray<SegmentedOption<Mode>> = [
 
 describe('SegmentedControl', () => {
   it('renders one button per option with the option label', () => {
-    render(
-      <SegmentedControl
-        label="Letter"
-        options={OPTIONS}
-        value="a"
-        onChange={() => {}}
-      />,
-    );
+    render(<SegmentedControl label="Letter" options={OPTIONS} value="a" onChange={() => {}} />);
     expect(screen.getByRole('button', { name: 'Alpha' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Beta' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Gamma' })).toBeInTheDocument();
   });
 
   it('marks the active option with aria-pressed=true', () => {
-    render(
-      <SegmentedControl
-        label="Letter"
-        options={OPTIONS}
-        value="b"
-        onChange={() => {}}
-      />,
-    );
-    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: 'Alpha' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    render(<SegmentedControl label="Letter" options={OPTIONS} value="b" onChange={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Beta' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Alpha' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('calls onChange with the option value when clicked', () => {
     const onChange = vi.fn();
-    render(
-      <SegmentedControl
-        label="Letter"
-        options={OPTIONS}
-        value="a"
-        onChange={onChange}
-      />,
-    );
+    render(<SegmentedControl label="Letter" options={OPTIONS} value="a" onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
     expect(onChange).toHaveBeenCalledWith('b');
   });
@@ -81,14 +54,7 @@ describe('SegmentedControl', () => {
       { value: 'l', label: 'Left', icon: <span data-testid="icon-left">L</span> },
       { value: 'r', label: 'Right', icon: <span data-testid="icon-right">R</span> },
     ];
-    render(
-      <SegmentedControl
-        label="Side"
-        options={iconOpts}
-        value="l"
-        onChange={() => {}}
-      />,
-    );
+    render(<SegmentedControl label="Side" options={iconOpts} value="l" onChange={() => {}} />);
     // Accessible name comes from aria-label, not body text.
     expect(screen.getByRole('button', { name: 'Left' })).toBeInTheDocument();
     expect(screen.getByTestId('icon-left')).toBeInTheDocument();
@@ -100,14 +66,7 @@ describe('SegmentedControl', () => {
       { value: 'b', label: 'Beta', disabled: true },
     ];
     const onChange = vi.fn();
-    render(
-      <SegmentedControl
-        label="Letter"
-        options={opts}
-        value="a"
-        onChange={onChange}
-      />,
-    );
+    render(<SegmentedControl label="Letter" options={opts} value="a" onChange={onChange} />);
     const beta = screen.getByRole('button', { name: 'Beta' });
     expect(beta).toBeDisabled();
     fireEvent.click(beta);
@@ -116,12 +75,7 @@ describe('SegmentedControl', () => {
 
   it('has no axe violations', async () => {
     const { container } = render(
-      <SegmentedControl
-        label="Letter"
-        options={OPTIONS}
-        value="a"
-        onChange={() => {}}
-      />,
+      <SegmentedControl label="Letter" options={OPTIONS} value="a" onChange={() => {}} />,
     );
     expect(await runAxe(container)).toEqual([]);
   });

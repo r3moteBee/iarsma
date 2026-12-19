@@ -84,9 +84,7 @@ describe('buildDraftPrefill — threading', () => {
       }),
     );
     expect(p.inReplyTo).toBe('<original@example.net>');
-    expect(p.references).toBe(
-      '<root@example.net> <original@example.net>',
-    );
+    expect(p.references).toBe('<root@example.net> <original@example.net>');
   });
 
   it('omits both when the draft has no thread linkage', () => {

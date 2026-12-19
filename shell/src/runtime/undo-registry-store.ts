@@ -44,12 +44,9 @@ export type IndexedDbUndoRegistryOptions = {
   readonly now?: () => number;
 };
 
-export function indexedDbUndoRegistry(
-  opts: IndexedDbUndoRegistryOptions,
-): UndoRegistry {
+export function indexedDbUndoRegistry(opts: IndexedDbUndoRegistryOptions): UndoRegistry {
   const factory: IDBFactory | null =
-    opts.idbFactory ??
-    (typeof indexedDB !== 'undefined' ? indexedDB : null);
+    opts.idbFactory ?? (typeof indexedDB !== 'undefined' ? indexedDB : null);
   if (factory === null) {
     throw new Error(
       'indexedDbUndoRegistry: no IDBFactory available; pass `idbFactory` ' +
@@ -70,8 +67,7 @@ export function indexedDbUndoRegistry(
           db.createObjectStore(STORE_ENTRIES);
         }
       };
-      req.onerror = () =>
-        reject(req.error ?? new Error('iarsma-undo idb open failed'));
+      req.onerror = () => reject(req.error ?? new Error('iarsma-undo idb open failed'));
       req.onsuccess = () => resolve(req.result);
     });
     return dbPromise;

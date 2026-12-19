@@ -69,18 +69,14 @@ describe('parseTokenResponse', () => {
 
 describe('discoverTokenEndpoint', () => {
   it('extracts token_endpoint from a discovery doc', async () => {
-    const fetchStub = vi.fn().mockResolvedValue(
-      makeResponse({ token_endpoint: TOKEN_ENDPOINT }),
-    );
+    const fetchStub = vi.fn().mockResolvedValue(makeResponse({ token_endpoint: TOKEN_ENDPOINT }));
     const ep = await discoverTokenEndpoint(ISSUER, fetchStub as unknown as typeof fetch);
     expect(ep).toBe(TOKEN_ENDPOINT);
     expect(fetchStub).toHaveBeenCalledWith(DISCOVERY_URL);
   });
 
   it('strips trailing slash from issuer before discovery', async () => {
-    const fetchStub = vi.fn().mockResolvedValue(
-      makeResponse({ token_endpoint: TOKEN_ENDPOINT }),
-    );
+    const fetchStub = vi.fn().mockResolvedValue(makeResponse({ token_endpoint: TOKEN_ENDPOINT }));
     await discoverTokenEndpoint(`${ISSUER}/`, fetchStub as unknown as typeof fetch);
     expect(fetchStub).toHaveBeenCalledWith(DISCOVERY_URL);
   });
@@ -120,9 +116,11 @@ describe('exchanger.exchange', () => {
   };
 
   it('calls the token endpoint with the OAuth 2.1 form-encoded grant', async () => {
-    const fetchStub = vi.fn().mockResolvedValue(
-      makeResponse({ access_token: 'a', token_type: 'Bearer', expires_in: 3600 }),
-    );
+    const fetchStub = vi
+      .fn()
+      .mockResolvedValue(
+        makeResponse({ access_token: 'a', token_type: 'Bearer', expires_in: 3600 }),
+      );
     const ex = await createExchanger({
       ...baseConfig,
       fetch: fetchStub as unknown as typeof fetch,
@@ -138,7 +136,9 @@ describe('exchanger.exchange', () => {
     expect((init as RequestInit).method).toBe('POST');
     const headers = (init as RequestInit).headers as Record<string, string>;
     expect(headers['content-type']).toBe('application/x-www-form-urlencoded');
-    const bodyParams = new URLSearchParams(((init as RequestInit).body as URLSearchParams).toString());
+    const bodyParams = new URLSearchParams(
+      ((init as RequestInit).body as URLSearchParams).toString(),
+    );
     expect(bodyParams.get('grant_type')).toBe('authorization_code');
     expect(bodyParams.get('code')).toBe('auth-code');
     expect(bodyParams.get('code_verifier')).toBe('pkce-verifier');
@@ -160,12 +160,11 @@ describe('exchanger.exchange', () => {
   });
 
   it('wraps OIDC errors as ExchangeError with code oidc_error', async () => {
-    const fetchStub = vi.fn().mockResolvedValue(
-      makeResponse(
-        { error: 'invalid_grant', error_description: 'bad code' },
-        { status: 400 },
-      ),
-    );
+    const fetchStub = vi
+      .fn()
+      .mockResolvedValue(
+        makeResponse({ error: 'invalid_grant', error_description: 'bad code' }, { status: 400 }),
+      );
     const ex = await createExchanger({
       ...baseConfig,
       fetch: fetchStub as unknown as typeof fetch,
@@ -176,9 +175,11 @@ describe('exchanger.exchange', () => {
   });
 
   it('throws ExchangeError when the response is not JSON', async () => {
-    const fetchStub = vi.fn().mockResolvedValue(
-      new Response('not json', { status: 200, headers: { 'content-type': 'text/plain' } }),
-    );
+    const fetchStub = vi
+      .fn()
+      .mockResolvedValue(
+        new Response('not json', { status: 200, headers: { 'content-type': 'text/plain' } }),
+      );
     const ex = await createExchanger({
       ...baseConfig,
       fetch: fetchStub as unknown as typeof fetch,

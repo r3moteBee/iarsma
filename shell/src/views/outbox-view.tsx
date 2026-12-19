@@ -44,26 +44,23 @@ export function OutboxView(props: OutboxViewProps) {
   return (
     <section className={styles['container']} aria-labelledby="outbox-heading">
       <div className={styles['header']}>
-        <h2 id="outbox-heading" className={styles['heading']}>Outbox</h2>
+        <h2 id="outbox-heading" className={styles['heading']}>
+          Outbox
+        </h2>
         <p className={styles['description']}>
-          Messages waiting to be sent. Hit Undo before the timer runs
-          out and the message stays in Drafts.
+          Messages waiting to be sent. Hit Undo before the timer runs out and the message stays in
+          Drafts.
         </p>
       </div>
       {holds.length === 0 ? (
         <div className={styles['empty']}>
-          Nothing pending. New sends appear here for the duration of
-          the configured delay (Settings → Sending). Closing the tab
-          cancels any pending send.
+          Nothing pending. New sends appear here for the duration of the configured delay (Settings
+          → Sending). Closing the tab cancels any pending send.
         </div>
       ) : (
         <ul className={styles['list']}>
           {holds.map((h) => (
-            <OutboxRow
-              key={h.id}
-              hold={h}
-              onCancel={() => onCancel(h.id)}
-            />
+            <OutboxRow key={h.id} hold={h} onCancel={() => onCancel(h.id)} />
           ))}
         </ul>
       )}
@@ -71,22 +68,14 @@ export function OutboxView(props: OutboxViewProps) {
   );
 }
 
-function OutboxRow({
-  hold,
-  onCancel,
-}: {
-  readonly hold: SendHold;
-  readonly onCancel: () => void;
-}) {
+function OutboxRow({ hold, onCancel }: { readonly hold: SendHold; readonly onCancel: () => void }) {
   const seconds = Math.max(0, Math.ceil(hold.remainingMs / 1000));
   const subject = hold.params.subject ?? '(no subject)';
   return (
     <li className={styles['row']}>
       <div>
         <h3 className={styles['subject']}>{subject}</h3>
-        <p className={styles['recipients']}>
-          To {describeRecipients(hold)}
-        </p>
+        <p className={styles['recipients']}>To {describeRecipients(hold)}</p>
         <p className={styles['countdown']} aria-live="polite">
           Sending in {seconds}s
         </p>

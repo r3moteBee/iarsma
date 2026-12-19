@@ -94,9 +94,7 @@ const initial = loadStored();
 const initialAccent: AccentPreset = isAccentPreset(initial.accent)
   ? initial.accent
   : DEFAULT_ACCENT;
-const initialDensity: Density = isDensity(initial.density)
-  ? initial.density
-  : DEFAULT_DENSITY;
+const initialDensity: Density = isDensity(initial.density) ? initial.density : DEFAULT_DENSITY;
 
 // Base atoms hold the raw preset values.
 const accentBaseAtom = atom<AccentPreset>(initialAccent);
@@ -136,11 +134,7 @@ export function accentDef(id: AccentPreset): AccentDef {
  * the atoms and the live tokens cascade through to every CSS
  * `var(--accent-...)` / `var(--density)` reference.
  */
-export function applyAppearance(
-  el: HTMLElement,
-  accent: AccentPreset,
-  density: Density,
-): void {
+export function applyAppearance(el: HTMLElement, accent: AccentPreset, density: Density): void {
   const def = accentDef(accent);
   el.style.setProperty('--accent-h', String(def.h));
   el.style.setProperty('--accent-s', `${def.s}%`);

@@ -51,9 +51,7 @@ describe('seedAttendees', () => {
         roles: { attendee: true, optional: true },
       },
     ]);
-    expect(out).toEqual([
-      { email: 'bob@example.invalid', name: 'Bob', optional: true },
-    ]);
+    expect(out).toEqual([{ email: 'bob@example.invalid', name: 'Bob', optional: true }]);
   });
 });
 
@@ -68,9 +66,7 @@ describe('buildEventParticipants', () => {
     // turns it into `participants: null` on the update patch so the
     // server drops them. Returning undefined here would suppress the
     // field entirely and the prior attendees would stick around.
-    expect(
-      buildEventParticipants([], { email: 'me@example.invalid' }),
-    ).toEqual([]);
+    expect(buildEventParticipants([], { email: 'me@example.invalid' })).toEqual([]);
   });
 
   it('emits organizer + attendees with default roles + PARTSTAT', () => {
@@ -106,10 +102,7 @@ describe('buildEventParticipants', () => {
   });
 
   it('emits attendees without an organizer entry when organizer is undefined', () => {
-    const out = buildEventParticipants(
-      [{ email: 'alice@example.invalid' }],
-      undefined,
-    );
+    const out = buildEventParticipants([{ email: 'alice@example.invalid' }], undefined);
     expect(out).toHaveLength(1);
     expect(out![0]!.email).toBe('alice@example.invalid');
   });

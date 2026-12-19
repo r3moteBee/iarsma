@@ -6,11 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { extractRecentRecipients } from '../recent-recipients.js';
 import type { StoredEntry } from '../action-log.js';
 
-function sendEntry(
-  seq: number,
-  timestampMs: number,
-  params: unknown,
-): StoredEntry {
+function sendEntry(seq: number, timestampMs: number, params: unknown): StoredEntry {
   return {
     seq,
     data: {
@@ -57,7 +53,10 @@ describe('extractRecentRecipients', () => {
 
   it('ignores non-send entries and malformed params', () => {
     const entries = [
-      { ...sendEntry(0, 1000, {}), data: { ...sendEntry(0, 1000, {}).data, action: 'mail.draft' } } as StoredEntry,
+      {
+        ...sendEntry(0, 1000, {}),
+        data: { ...sendEntry(0, 1000, {}).data, action: 'mail.draft' },
+      } as StoredEntry,
       sendEntry(1, 2000, { to: 'not-an-array' }),
       sendEntry(2, 3000, { to: [{ email: 'eve@example.net' }] }),
     ];

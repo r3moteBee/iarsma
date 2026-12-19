@@ -59,11 +59,7 @@ const EMAIL_GET_RESPONSE = JSON.stringify({
 
 const TRASH_AND_MEMBERSHIPS_OK = JSON.stringify({
   methodResponses: [
-    [
-      'Mailbox/query',
-      { accountId: 'c', ids: ['Mb-trash'] },
-      '0',
-    ],
+    ['Mailbox/query', { accountId: 'c', ids: ['Mb-trash'] }, '0'],
     [
       'Email/get',
       {
@@ -80,8 +76,8 @@ const TRASH_AND_MEMBERSHIPS_OK = JSON.stringify({
 
 const TRASH_MISSING = JSON.stringify({
   methodResponses: [
-    [ 'Mailbox/query', { accountId: 'c', ids: [] }, '0' ],
-    [ 'Email/get',     { accountId: 'c', list: [] }, '1' ],
+    ['Mailbox/query', { accountId: 'c', ids: [] }, '0'],
+    ['Email/get', { accountId: 'c', list: [] }, '1'],
   ],
 });
 
@@ -177,19 +173,13 @@ describe('createMailDeleteHandler — dry-run', () => {
       subject: 'Meeting notes',
       from: 'carol@example.net',
     });
-    expect(
-      (fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls,
-    ).toHaveLength(2);
+    expect((fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(2);
   });
 });
 
 describe('createMailDeleteHandler — commit (soft-delete, D-055)', () => {
   it('moves emails to Trash via Email/set update and returns deletedCount', async () => {
-    const fetchSpy = makeCommitFetch(
-      SESSION_BODY,
-      TRASH_AND_MEMBERSHIPS_OK,
-      EMAIL_SET_UPDATE_OK,
-    );
+    const fetchSpy = makeCommitFetch(SESSION_BODY, TRASH_AND_MEMBERSHIPS_OK, EMAIL_SET_UPDATE_OK);
     const handler = createMailDeleteHandler({
       jmapBaseUrl: 'https://sw-mail.example.net',
       bearerToken: 'tok',
@@ -230,10 +220,7 @@ describe('createMailDeleteHandler — commit (soft-delete, D-055)', () => {
       fetch: fetchSpy,
     });
     try {
-      await handler(
-        { emailIds: ['E-001', 'E-002'] },
-        { dryRun: false, scopes: SCOPES },
-      );
+      await handler({ emailIds: ['E-001', 'E-002'] }, { dryRun: false, scopes: SCOPES });
       throw new Error('expected throw');
     } catch (e) {
       expect((e as Error & { code?: string }).code).toBe('jmap_set_error');
@@ -250,10 +237,7 @@ describe('createMailDeleteHandler — commit (soft-delete, D-055)', () => {
       fetch: fetchSpy,
     });
     try {
-      await handler(
-        { emailIds: ['E-001'] },
-        { dryRun: false, scopes: SCOPES },
-      );
+      await handler({ emailIds: ['E-001'] }, { dryRun: false, scopes: SCOPES });
       throw new Error('expected throw');
     } catch (e) {
       expect((e as Error & { code?: string }).code).toBe('no_trash_mailbox');
@@ -269,9 +253,7 @@ describe('createMailDeleteHandler — input validation', () => {
       bearerToken: 'tok',
       fetch: vi.fn() as unknown as typeof fetch,
     });
-    await expect(
-      handler({}, { dryRun: true, scopes: SCOPES }),
-    ).rejects.toThrow(/emailIds/);
+    await expect(handler({}, { dryRun: true, scopes: SCOPES })).rejects.toThrow(/emailIds/);
   });
 
   it('rejects empty emailIds array', async () => {
@@ -280,9 +262,9 @@ describe('createMailDeleteHandler — input validation', () => {
       bearerToken: 'tok',
       fetch: vi.fn() as unknown as typeof fetch,
     });
-    await expect(
-      handler({ emailIds: [] }, { dryRun: true, scopes: SCOPES }),
-    ).rejects.toThrow(/emailIds/);
+    await expect(handler({ emailIds: [] }, { dryRun: true, scopes: SCOPES })).rejects.toThrow(
+      /emailIds/,
+    );
   });
 
   it('rejects non-array emailIds', async () => {

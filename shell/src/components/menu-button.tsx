@@ -81,7 +81,9 @@ export function MenuButton({
       const menu = menuRef.current;
       if (menu === null) return;
       const itemEls = Array.from(
-        menu.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]:not([aria-disabled="true"]), button[role="menuitemcheckbox"]:not([aria-disabled="true"])'),
+        menu.querySelectorAll<HTMLButtonElement>(
+          'button[role="menuitem"]:not([aria-disabled="true"]), button[role="menuitemcheckbox"]:not([aria-disabled="true"])',
+        ),
       );
       if (itemEls.length === 0) return;
       const focused = document.activeElement;
@@ -101,10 +103,7 @@ export function MenuButton({
     align === 'end' ? styles['alignEnd'] : styles['alignStart'],
   ].join(' ');
 
-  const triggerClass = [
-    styles['trigger'],
-    size === 'sm' ? styles['triggerSmall'] : null,
-  ]
+  const triggerClass = [styles['trigger'], size === 'sm' ? styles['triggerSmall'] : null]
     .filter(Boolean)
     .join(' ');
 
@@ -151,7 +150,8 @@ export function MenuButton({
                         }
                   }
                 >
-                  {isCheckbox ? (item.checked ? '✓ ' : '  ') : null}{item.label}
+                  {isCheckbox ? (item.checked ? '✓ ' : '  ') : null}
+                  {item.label}
                 </button>
               </li>
             );

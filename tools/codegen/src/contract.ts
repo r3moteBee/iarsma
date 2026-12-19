@@ -151,9 +151,7 @@ export function capability<I extends z.ZodTypeAny, O extends z.ZodTypeAny>(
     isDestructive,
     input: walkZod(def.input),
     output: walkZod(def.output),
-    ...(def.dryRun !== undefined
-      ? { dryRun: { preview: walkZod(def.dryRun.preview) } }
-      : {}),
+    ...(def.dryRun !== undefined ? { dryRun: { preview: walkZod(def.dryRun.preview) } } : {}),
     errors: def.errors ?? [],
     examples: def.examples,
   };
