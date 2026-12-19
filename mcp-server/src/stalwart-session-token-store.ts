@@ -25,10 +25,15 @@
  * lookups of the same bearer share one in-flight validation.
  *
  * Scopes: the JMAP session endpoint doesn't expose the bearer's
- * Stalwart permission set, so this store returns an empty scope set.
- * Tools are listed permissively at the MCP layer; the actual
- * authorization gate is Stalwart enforcing the API key's
- * Replace-mode permissions on each JMAP method call.
+ * Stalwart permission set, so every mail scope is granted here and the
+ * real gate for mail is Stalwart enforcing the API key's Replace-mode
+ * permissions on each JMAP method call.
+ *
+ * `files:*` is different: those tools act on the operator's GitHub repo
+ * with a server-wide config Stalwart can't narrow, so they are granted
+ * only to principals on `filesAllowedUsers` (`IARSMA_FILES_ALLOWED_USERS`).
+ * Empty by default: no Stalwart user reaches the repo until the operator
+ * names them.
  */
 
 import { createHash } from 'node:crypto';
@@ -63,10 +68,20 @@ export type StalwartSessionTokenStoreOptions = {
    * set to exercise the dispatcher's denial path.
    */
   readonly scopes?: ScopeSet;
+  /**
+   * Stalwart usernames (case-insensitive) allowed the `files:*` scopes.
+   * Ignored when `scopes` is passed explicitly.
+   */
+  readonly filesAllowedUsers?: ReadonlySet<string>;
 };
 
 /** All distinct scope strings the MCP server's tool registry uses. */
 const ALL_KNOWN_SCOPES: ScopeSet = makeScopeSet([...new Set(Object.values(TOOL_SCOPES))]);
+
+/** The same set without `files:*`, for principals not on the files allowlist. */
+const NON_FILES_SCOPES: ScopeSet = makeScopeSet(
+  [...ALL_KNOWN_SCOPES].filter((s) => !s.startsWith('files:')),
+);
 
 /**
  * Outcome of one validation round-trip. `invalid` is a definitive
@@ -92,7 +107,8 @@ export function stalwartSessionTokenStore(opts: StalwartSessionTokenStoreOptions
     cacheTtlMs = 30_000,
     fetch: fetchFn = globalThis.fetch,
     now = Date.now,
-    scopes = ALL_KNOWN_SCOPES,
+    scopes: explicitScopes,
+    filesAllowedUsers = new Set<string>(),
     maxCacheEntries = 10_000,
     validateTimeoutMs = 10_000,
   } = opts;
@@ -105,6 +121,12 @@ export function stalwartSessionTokenStore(opts: StalwartSessionTokenStoreOptions
   // repopulate the freshly cleared cache.
   let generation = 0;
   const sessionUrl = `${jmapBaseUrl.replace(/\/$/, '')}/.well-known/jmap`;
+  const filesUsers = new Set([...filesAllowedUsers].map((u) => u.trim().toLowerCase()));
+
+  function scopesFor(username: string): ScopeSet {
+    if (explicitScopes !== undefined) return explicitScopes;
+    return filesUsers.has(username.toLowerCase()) ? ALL_KNOWN_SCOPES : NON_FILES_SCOPES;
+  }
 
   function cacheKey(bearer: string): string {
     return createHash('sha256').update(bearer).digest('hex');
@@ -173,7 +195,7 @@ export function stalwartSessionTokenStore(opts: StalwartSessionTokenStoreOptions
         id,
         name: username,
         stalwartApiKey: bearer,
-        scopes,
+        scopes: scopesFor(username),
       },
     };
   }
