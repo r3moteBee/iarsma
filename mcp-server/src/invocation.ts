@@ -9,9 +9,9 @@
  * The dispatcher's responsibilities are intentionally narrow:
  *   1. Look up the tool by name.
  *   2. Verify the caller's scope set covers `requiredScopes`.
- *   3. If dry-run, run the preview path. A commit of a tool in
- *      `APPROVAL_REQUIRED_TOOLS` is turned into a pending approval (D-062);
- *      any other commit runs the handler.
+ *   3. If dry-run, run the preview path. A commit that `requiresApproval`
+ *      is turned into a pending approval (D-062); any other commit runs
+ *      the handler.
  *   4. Validate input against the tool's input JSON Schema (deferred — Ajv
  *      integration lands when we want client-side validation).
  *   5. Emit an action-log entry (deferred until the action-log component
@@ -93,6 +93,21 @@ export type ApprovalSink = (req: ApprovalSinkRequest) => Promise<string>;
  */
 export const APPROVAL_REQUIRED_TOOLS: ReadonlySet<string> = new Set(['mail.send', 'mail.delete']);
 
+/**
+ * True when an agent's commit of `name` with `input` must wait for the
+ * human. Besides `APPROVAL_REQUIRED_TOOLS`, a `mail.modify` that changes
+ * mailbox membership is gated too: moving mail to Trash (or anywhere
+ * else) is the same effect `mail.delete` has. Keyword-only patches
+ * (read, flag, label) run directly.
+ */
+export function requiresApproval(name: string, input: unknown): boolean {
+  if (APPROVAL_REQUIRED_TOOLS.has(name)) return true;
+  if (name !== 'mail.modify' || input === null || typeof input !== 'object') return false;
+  const patch = (input as { patch?: unknown }).patch;
+  if (patch === null || typeof patch !== 'object') return false;
+  return (patch as { mailboxIds?: unknown }).mailboxIds !== undefined;
+}
+
 export type ToolHandler = (
   input: unknown,
   ctx: {
@@ -150,7 +165,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
 
       // D-062: an agent never commits these directly. Build the preview,
       // queue it for the human, and report that it is waiting.
-      if (!dryRun && APPROVAL_REQUIRED_TOOLS.has(name)) {
+      if (!dryRun && requiresApproval(name, input)) {
         if (deps.approvalSink === undefined || options.bearerToken === undefined) {
           return {
             kind: 'denied',

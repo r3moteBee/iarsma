@@ -211,7 +211,7 @@ A destructive tool called **without** a `mode` previews; it never commits by def
 
 ### Sending and deleting mail need the owner's approval
 
-An agent's `mail.send` or `mail.delete` commit never runs directly (D-062). The server checks the request, queues it in the user's Approvals view and returns:
+An agent's `mail.send` or `mail.delete` commit, or a `mail.modify` that moves mail between folders, never runs directly (D-062). The server checks the request, queues it in the user's Approvals view and returns:
 
 ```json
 { "status": "pending_approval", "approvalId": "<id>", "message": "mail.send is waiting for the account owner to approve it..." }
