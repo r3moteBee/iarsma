@@ -57,9 +57,6 @@ describe('toCalendarViewEvent', () => {
     );
     expect(out.calendarId).toBe('cal-1');
     expect(out.calendarColor).toBe('#ff6b35');
-    expect(out.participants?.map((p) => p.email)).toEqual([
-      'amy@example.net',
-      'zoe@example.net',
-    ]);
+    expect(out.participants?.map((p) => p.email)).toEqual(['amy@example.net', 'zoe@example.net']);
   });
 });

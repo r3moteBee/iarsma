@@ -6,18 +6,8 @@ type SkeletonProps = {
   readonly variant?: 'text' | 'circle' | 'rect';
 };
 
-export function Skeleton({
-  width,
-  height,
-  variant = 'text',
-}: SkeletonProps) {
+export function Skeleton({ width, height, variant = 'text' }: SkeletonProps) {
   const classes = [styles['root'], styles[variant]].join(' ');
 
-  return (
-    <div
-      className={classes}
-      style={{ width, height }}
-      aria-hidden="true"
-    />
-  );
+  return <div className={classes} style={{ width, height }} aria-hidden="true" />;
 }

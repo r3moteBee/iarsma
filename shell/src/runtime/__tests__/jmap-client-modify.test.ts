@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   buildMailModifyRequest,
+  buildMailRestoreMailboxesRequest,
   fetchMailModifyCommit,
   parseMailModifyResponse,
   type MailModifyInput,
@@ -19,7 +20,8 @@ import type { ToolError } from '../types.js';
 const SAMPLE_SESSION: Session = {
   username: 'user@example.net',
   apiUrl: 'https://sw-mail.example.net/jmap/',
-  downloadUrl: 'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
+  downloadUrl:
+    'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
   uploadUrl: 'https://sw-mail.example.net/jmap/upload/{accountId}/',
   eventSourceUrl:
     'https://sw-mail.example.net/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}',
@@ -27,10 +29,7 @@ const SAMPLE_SESSION: Session = {
   primaryAccountIdMail: 'c',
 };
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
@@ -215,9 +214,7 @@ describe('parseMailModifyResponse', () => {
 
   it('returns modifiedCount 0 when updated map is empty', () => {
     const body = JSON.stringify({
-      methodResponses: [
-        ['Email/set', { accountId: 'c', updated: {} }, '0'],
-      ],
+      methodResponses: [['Email/set', { accountId: 'c', updated: {} }, '0']],
     });
     const result = parseMailModifyResponse(body);
     expect(result).toEqual({ modifiedCount: 0 });
@@ -388,5 +385,66 @@ describe('fetchMailModifyCommit', () => {
         params: SAMPLE_MODIFY_INPUT,
       }),
     ).rejects.toMatchObject({ code: 'network_error' });
+  });
+});
+
+describe('buildMailRestoreMailboxesRequest (per-email undo)', () => {
+  it("emits one Email/set update with each group's own path patch", () => {
+    const body = JSON.parse(
+      buildMailRestoreMailboxesRequest({
+        accountId: 'c',
+        groups: [
+          { emailIds: ['e1', 'e2'], mailboxIds: { inbox: true, trash: false } },
+          { emailIds: ['e3'], mailboxIds: { sent: true, trash: false } },
+        ],
+      }),
+    ) as { methodCalls: unknown[] };
+    expect(body.methodCalls).toEqual([
+      [
+        'Email/set',
+        {
+          accountId: 'c',
+          update: {
+            e1: { 'mailboxIds/inbox': true, 'mailboxIds/trash': false },
+            e2: { 'mailboxIds/inbox': true, 'mailboxIds/trash': false },
+            e3: { 'mailboxIds/sent': true, 'mailboxIds/trash': false },
+          },
+        },
+        '0',
+      ],
+    ]);
+  });
+
+  it('treats prototype-named ids as plain ids', () => {
+    const body = JSON.parse(
+      buildMailRestoreMailboxesRequest({
+        accountId: 'c',
+        groups: [
+          { emailIds: ['constructor'], mailboxIds: { inbox: true } },
+          { emailIds: ['__proto__'], mailboxIds: { sent: true } },
+        ],
+      }),
+    ) as { methodCalls: [[string, { update: Record<string, unknown> }, string]] };
+    const update = body.methodCalls[0][1].update;
+    expect(Object.keys(update).sort()).toEqual(['__proto__', 'constructor']);
+  });
+
+  it('rejects an empty group patch, overlapping groups, and no emails', () => {
+    const codeOf = (groups: Parameters<typeof buildMailRestoreMailboxesRequest>[0]['groups']) => {
+      try {
+        buildMailRestoreMailboxesRequest({ accountId: 'c', groups });
+      } catch (e) {
+        return (e as ToolError).code;
+      }
+      return 'no error';
+    };
+    expect(codeOf([{ emailIds: ['e1'], mailboxIds: {} }])).toBe('invalid_argument');
+    expect(
+      codeOf([
+        { emailIds: ['e1'], mailboxIds: { a: true } },
+        { emailIds: ['e1'], mailboxIds: { b: true } },
+      ]),
+    ).toBe('invalid_argument');
+    expect(codeOf([])).toBe('invalid_argument');
   });
 });

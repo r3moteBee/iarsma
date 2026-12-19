@@ -10,14 +10,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  inMemoryGitHubConfigStore,
-  type GitHubStoredConfig,
-} from '../github-config-store.js';
+import { inMemoryGitHubConfigStore, type GitHubStoredConfig } from '../github-config-store.js';
 
-function makeConfig(
-  overrides?: Partial<GitHubStoredConfig>,
-): GitHubStoredConfig {
+function makeConfig(overrides?: Partial<GitHubStoredConfig>): GitHubStoredConfig {
   return {
     token: 'ghp_secret_token',
     owner: 'octocat',

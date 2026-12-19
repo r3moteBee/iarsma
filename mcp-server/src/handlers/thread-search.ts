@@ -23,16 +23,10 @@ import {
 } from './session-get.js';
 import type { ThreadList } from './thread-list.js';
 
-export {
-  JmapConfigError as ThreadSearchConfigError,
-  loadSessionGetDeps as loadThreadSearchDeps,
-};
+export { JmapConfigError as ThreadSearchConfigError, loadSessionGetDeps as loadThreadSearchDeps };
 export type ThreadSearchDeps = JmapDeps;
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
@@ -69,9 +63,7 @@ export function createThreadSearchHandler(deps: ThreadSearchDeps): ToolHandler {
     try {
       session = jmapClientSession.parseSession(sessionBody);
     } catch (e) {
-      throw new Error(
-        `JMAP session response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP session response could not be parsed: ${describe(e)}`);
     }
 
     const limit = Math.min(params.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
@@ -79,10 +71,7 @@ export function createThreadSearchHandler(deps: ThreadSearchDeps): ToolHandler {
       params.inMailboxId !== undefined
         ? {
             operator: 'AND',
-            conditions: [
-              { text: params.query },
-              { inMailbox: params.inMailboxId },
-            ],
+            conditions: [{ text: params.query }, { inMailbox: params.inMailboxId }],
           }
         : { text: params.query };
     const requestBody = JSON.stringify({
@@ -128,9 +117,7 @@ export function createThreadSearchHandler(deps: ThreadSearchDeps): ToolHandler {
     try {
       raw = jmapClientEmail.parseEmailQueryResponse(text);
     } catch (e) {
-      throw new Error(
-        `JMAP Email/query response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP Email/query response could not be parsed: ${describe(e)}`);
     }
     return {
       threads: raw.emails.map((e) => ({
@@ -179,11 +166,7 @@ function parseInput(input: unknown): {
     out.inMailboxId = i.inMailboxId;
   }
   if (i.position !== undefined) {
-    if (
-      typeof i.position !== 'number' ||
-      !Number.isInteger(i.position) ||
-      i.position < 0
-    ) {
+    if (typeof i.position !== 'number' || !Number.isInteger(i.position) || i.position < 0) {
       throw badInput('thread.search input.position must be a non-negative integer');
     }
     out.position = i.position;
@@ -218,21 +201,15 @@ async function tryFetch(
   try {
     return await fetchImpl(url, init);
   } catch (e) {
-    throw new Error(
-      `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
 function requireOk(response: Response, label: string): void {
   if (response.ok) return;
   const code =
-    response.status === 401 || response.status === 403
-      ? 'unauthorized'
-      : 'jmap_http_error';
-  const err = new Error(
-    `${label} returned ${response.status} ${response.statusText}`,
-  );
+    response.status === 401 || response.status === 403 ? 'unauthorized' : 'jmap_http_error';
+  const err = new Error(`${label} returned ${response.status} ${response.statusText}`);
   (err as Error & { code?: string }).code = code;
   throw err;
 }

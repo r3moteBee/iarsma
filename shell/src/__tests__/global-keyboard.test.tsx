@@ -16,7 +16,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { Provider as JotaiProvider, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { composeStateAtom } from '../compose-state.js';
 import { keyboardHelpOpenAtom } from '../keyboard-state.js';
 import { inMemoryUndoRegistry, type UndoRegistry } from '../runtime/undo-registry.js';
@@ -25,7 +25,8 @@ afterEach(() => {
   cleanup();
 });
 
-type FakeInvoker = { invoke: ReturnType<typeof vi.fn> };
+type InvokeFn = (name: string, params: unknown) => Promise<unknown>;
+type FakeInvoker = { invoke: Mock<InvokeFn> };
 
 // Mirror of the hook from App.tsx — kept in sync by hand. The schema-
 // lock test below pins this behaviorally so a drift in App.tsx that
@@ -35,10 +36,7 @@ type FakeInvoker = { invoke: ReturnType<typeof vi.fn> };
 // browser-vs-SSR singleton). Here we inject the registry directly to
 // avoid pulling the action-log WASM module into vitest, where it
 // has no file:// URL to compile from.
-function useGlobalKeyboardShortcuts(
-  invoker: FakeInvoker,
-  registry: UndoRegistry,
-): void {
+function useGlobalKeyboardShortcuts(invoker: FakeInvoker, registry: UndoRegistry): void {
   const setOpen = useSetAtom(keyboardHelpOpenAtom);
   const setComposeState = useSetAtom(composeStateAtom);
   useEffect(() => {
@@ -49,9 +47,7 @@ function useGlobalKeyboardShortcuts(
         void (async () => {
           const active = await registry.list({ activeOnly: true });
           if (active.length === 0) return;
-          const latest = [...active].sort(
-            (a, b) => b.forEntrySeq - a.forEntrySeq,
-          )[0]!;
+          const latest = [...active].sort((a, b) => b.forEntrySeq - a.forEntrySeq)[0]!;
           try {
             await invoker.invoke(latest.inverseAction, latest.inverseParams);
             await registry.consume(latest.forEntrySeq);
@@ -90,7 +86,7 @@ function isEditableElement(target: EventTarget | null): boolean {
   return false;
 }
 
-const NOOP_INVOKER: FakeInvoker = { invoke: vi.fn() };
+const NOOP_INVOKER: FakeInvoker = { invoke: vi.fn<InvokeFn>() };
 
 function Harness({
   inputId,
@@ -202,9 +198,7 @@ describe('Global keyboard shortcuts', () => {
     // atom post-unmount, but a missing-listener leak would manifest
     // as a React warning / handler call on the dead component. The
     // assertion here is the absence of a thrown error.
-    expect(() =>
-      fireEvent.keyDown(document.body, { key: '?' }),
-    ).not.toThrow();
+    expect(() => fireEvent.keyDown(document.body, { key: '?' })).not.toThrow();
     expect(getByTestId).toBeDefined();
   });
 

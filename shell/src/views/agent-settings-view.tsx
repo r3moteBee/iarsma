@@ -68,13 +68,7 @@ type AgentSettingsViewProps = {
   readonly onSignOut?: () => void;
 };
 
-type SectionId =
-  | 'appearance'
-  | 'sending'
-  | 'signatures'
-  | 'vacation'
-  | 'files'
-  | 'account';
+type SectionId = 'appearance' | 'sending' | 'signatures' | 'vacation' | 'files' | 'account';
 
 type SectionDef = {
   readonly id: SectionId;
@@ -95,11 +89,7 @@ const SECTIONS: readonly SectionDef[] = [
 
 // ── Component ──────────────────────────────────────────────────────
 
-export function AgentSettingsView({
-  files,
-  userName,
-  onSignOut,
-}: AgentSettingsViewProps) {
+export function AgentSettingsView({ files, userName, onSignOut }: AgentSettingsViewProps) {
   const [section, setSection] = useState<SectionId>('appearance');
 
   return (
@@ -156,7 +146,8 @@ function AppearanceSection() {
         Appearance
       </h3>
       <p className={styles['sectionDescription']}>
-        Theme, accent, and density. The same controls live in the sidebar footer; changing them here updates everywhere immediately.
+        Theme, accent, and density. The same controls live in the sidebar footer; changing them here
+        updates everywhere immediately.
       </p>
       <div className={styles['appearanceRow']}>
         <span className={styles['appearanceLabel']}>Theme</span>
@@ -210,15 +201,11 @@ function SendingSection() {
         Sending
       </h3>
       <p className={styles['sectionDescription']}>
-        Buffers outgoing mail locally for a short window so you can undo
-        a send before it actually leaves. Setting this to 0 sends
-        immediately — no undo. Max {MAX_SEND_DELAY_MS / 1000}s.
+        Buffers outgoing mail locally for a short window so you can undo a send before it actually
+        leaves. Setting this to 0 sends immediately — no undo. Max {MAX_SEND_DELAY_MS / 1000}s.
       </p>
       <div className={styles['appearanceRow']}>
-        <label
-          className={styles['appearanceLabel']}
-          htmlFor="send-delay-input"
-        >
+        <label className={styles['appearanceLabel']} htmlFor="send-delay-input">
           Delay
         </label>
         <Input
@@ -239,10 +226,7 @@ function SendingSection() {
         </span>
       </div>
       <div className={styles['appearanceRow']}>
-        <label
-          className={styles['appearanceLabel']}
-          htmlFor="confirm-send-input"
-        >
+        <label className={styles['appearanceLabel']} htmlFor="confirm-send-input">
           Confirm before sending
         </label>
         <input
@@ -253,8 +237,8 @@ function SendingSection() {
         />
       </div>
       <p className={styles['sectionDescription']}>
-        Shows a review dialog (recipients, subject, preview) before each
-        message you send. Turn off to send straight to the undo window.
+        Shows a review dialog (recipients, subject, preview) before each message you send. Turn off
+        to send straight to the undo window.
       </p>
     </section>
   );
@@ -336,9 +320,7 @@ function SignaturesSection() {
           // Drop textSignature entirely when cleared so the dirty
           // check (draft === '' vs textSignature ?? '') is correct.
           const { textSignature: _omit, ...rest } = i;
-          return trimmed === ''
-            ? rest
-            : { ...rest, textSignature: trimmed };
+          return trimmed === '' ? rest : { ...rest, textSignature: trimmed };
         }),
       );
       setSavedAt(Date.now());
@@ -362,26 +344,21 @@ function SignaturesSection() {
         Signatures
       </h3>
       <p className={styles['sectionDescription']}>
-        Per-identity sign-off text. New messages composed under an
-        identity auto-prepend the trimmed signature; existing drafts
-        and replies are left as-is so saved content is never
-        clobbered.
+        Per-identity sign-off text. New messages composed under an identity auto-prepend the trimmed
+        signature; existing drafts and replies are left as-is so saved content is never clobbered.
       </p>
       {loading ? <p className={styles['sectionDescription']}>Loading…</p> : null}
       {!loading && identities.length === 0 ? (
         <Notice variant="error">
-          No identities configured on this account. Ask the operator
-          to add one before setting a signature.
+          No identities configured on this account. Ask the operator to add one before setting a
+          signature.
         </Notice>
       ) : null}
       {!loading && identities.length > 0 ? (
         <>
           {identities.length > 1 ? (
             <div className={styles['appearanceRow']}>
-              <label
-                className={styles['appearanceLabel']}
-                htmlFor="signature-identity"
-              >
+              <label className={styles['appearanceLabel']} htmlFor="signature-identity">
                 Identity
               </label>
               <select
@@ -555,8 +532,7 @@ function VacationSection() {
     return () => window.clearTimeout(handle);
   }, [savedAt]);
 
-  const canSave =
-    !saving && !loading && (!isEnabled || subject.trim() !== '');
+  const canSave = !saving && !loading && (!isEnabled || subject.trim() !== '');
 
   return (
     <section aria-labelledby="vacation-heading">
@@ -564,9 +540,8 @@ function VacationSection() {
         Vacation responder
       </h3>
       <p className={styles['sectionDescription']}>
-        When enabled, the server auto-replies to incoming mail with the
-        subject and body below. Optional dates let you schedule the
-        responder in advance — leave blank to start now / never
+        When enabled, the server auto-replies to incoming mail with the subject and body below.
+        Optional dates let you schedule the responder in advance — leave blank to start now / never
         auto-expire.
       </p>
       {loading ? <p className={styles['sectionDescription']}>Loading…</p> : null}
@@ -587,18 +562,11 @@ function VacationSection() {
                 onChange={(e) => setIsEnabled(e.target.checked)}
                 aria-label="Enable vacation responder"
               />
-              <span>
-                {isEnabled
-                  ? 'On — incoming mail will receive an auto-reply'
-                  : 'Off'}
-              </span>
+              <span>{isEnabled ? 'On — incoming mail will receive an auto-reply' : 'Off'}</span>
             </label>
           </div>
           <div className={styles['appearanceRow']}>
-            <label
-              className={styles['appearanceLabel']}
-              htmlFor="vacation-subject"
-            >
+            <label className={styles['appearanceLabel']} htmlFor="vacation-subject">
               Subject
             </label>
             <Input
@@ -701,9 +669,7 @@ function VacationSection() {
             </div>
           </div>
           {error !== null ? <Notice variant="error">{error}</Notice> : null}
-          {savedAt !== null ? (
-            <Notice variant="success">Saved.</Notice>
-          ) : null}
+          {savedAt !== null ? <Notice variant="success">Saved.</Notice> : null}
           <div>
             <Button
               variant="primary"
@@ -759,15 +725,12 @@ export function McpConnectionDocs() {
   // origin works because Stalwart serves both JMAP and webmail from
   // the same host. Fallback for SSR / tests is a placeholder string.
   const jmapBaseUrl =
-    typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://<your-stalwart-host>';
+    typeof window !== 'undefined' ? window.location.origin : 'https://<your-stalwart-host>';
   const defaultPort = 8765;
   // The URL agents actually connect to. If the operator already
   // wired one up, use it; otherwise build a labelled placeholder
   // — the user fills in <MCP-HOST> with whatever box ran step 1.
-  const mcpUrlForAgent =
-    configuredMcpUrl ?? `http://<MCP-HOST>:${defaultPort}/mcp`;
+  const mcpUrlForAgent = configuredMcpUrl ?? `http://<MCP-HOST>:${defaultPort}/mcp`;
 
   // The docker-compose recipe at deployment/mcp/ is the supported
   // path. Operator runs it once per Stalwart host; agent tokens are
@@ -836,56 +799,51 @@ console.log(tools.map((t) => t.name));`;
       <div className={styles['mcpDocsBody']}>
         <h4>How this fits together</h4>
         <p>
-          This webmail at <CopyableValue value={jmapBaseUrl} />{' '}
-          issues <strong>Stalwart API keys</strong> directly into
-          Stalwart's server-side key store, then shows them in the
-          list below. Agents don't connect here — they connect to a
-          separate <strong>MCP server</strong> process that talks to
-          Stalwart on each agent's behalf. Every agent call is
-          validated against Stalwart by the MCP server using the
-          agent's own bearer; revoking a key here locks the agent
-          out within seconds. The list works from any device because
-          Stalwart owns it, not your browser.
+          This webmail at <CopyableValue value={jmapBaseUrl} /> issues{' '}
+          <strong>Stalwart API keys</strong> directly into Stalwart's server-side key store, then
+          shows them in the list below. Agents don't connect here — they connect to a separate{' '}
+          <strong>MCP server</strong> process that talks to Stalwart on each agent's behalf. Every
+          agent call is validated against Stalwart by the MCP server using the agent's own bearer;
+          revoking a key here locks the agent out within seconds. The list works from any device
+          because Stalwart owns it, not your browser.
         </p>
         {configuredMcpUrl !== null ? (
           <p>
-            This deployment already advertises a running MCP server
-            at <CopyableValue value={configuredMcpUrl} /> — skip to{' '}
-            <strong>Connect your agent</strong> below.
+            This deployment already advertises a running MCP server at{' '}
+            <CopyableValue value={configuredMcpUrl} /> — skip to <strong>Connect your agent</strong>{' '}
+            below.
           </p>
         ) : (
           <p>
-            This deployment does not yet advertise a running MCP
-            server URL (<code>VITE_AGENT_CONTEXT_WEBMAIL_MCP_URL</code>{' '}
-            is unset). The operator section below brings one up.
+            This deployment does not yet advertise a running MCP server URL (
+            <code>VITE_AGENT_CONTEXT_WEBMAIL_MCP_URL</code> is unset). The operator section below
+            brings one up.
           </p>
         )}
 
         <h4>Connect your agent (this is what most users do)</h4>
         <ol>
           <li>
-            <strong>Issue a token</strong> using the form below this
-            panel. Pick scopes carefully — agents only see the tools
-            their token permits, and revoking a token is the only
-            kill switch. The secret is shown once.
+            <strong>Issue a token</strong> using the form below this panel. Pick scopes carefully —
+            agents only see the tools their token permits, and revoking a token is the only kill
+            switch. The secret is shown once.
           </li>
           <li>
             <strong>Point your agent at the MCP server</strong>:{' '}
             <CopyableValue value={mcpUrlForAgent} />
             {configuredMcpUrl === null ? (
               <>
-                {' '}— replace <code>&lt;MCP-HOST&gt;</code> with the
-                hostname or IP your operator set up.
+                {' '}
+                — replace <code>&lt;MCP-HOST&gt;</code> with the hostname or IP your operator set
+                up.
               </>
             ) : null}
           </li>
           <li>
             <strong>Set the Authorization header</strong> to{' '}
-            <code>Bearer &lt;the-secret-from-step-1&gt;</code>.
-            That's it — no <code>.env</code> file on the server, no
-            operator coordination. The MCP server introspects your
-            token against Stalwart and runs each call with your
-            mailbox's permissions.
+            <code>Bearer &lt;the-secret-from-step-1&gt;</code>. That's it — no <code>.env</code>{' '}
+            file on the server, no operator coordination. The MCP server introspects your token
+            against Stalwart and runs each call with your mailbox's permissions.
           </li>
         </ol>
 
@@ -894,50 +852,43 @@ console.log(tools.map((t) => t.name));`;
 
         <h4>Or use the official MCP SDK</h4>
         <p>
-          TypeScript example using{' '}
-          <code>@modelcontextprotocol/sdk</code>:
+          TypeScript example using <code>@modelcontextprotocol/sdk</code>:
         </p>
         <CodeBlock value={sdkExample} />
 
         <h4>What the agent can do</h4>
         <p>
-          Tool names match the scopes you grant. For example,{' '}
-          <code>mail:read</code> exposes <code>mailbox.list</code>,{' '}
-          <code>thread.list</code>, <code>thread.get</code>, and{' '}
-          <code>thread.search</code>; <code>mail:send</code> adds{' '}
-          <code>mail.send</code>; <code>mail:modify</code> adds{' '}
-          <code>mail.modify</code> (flag/mark-read/move). Destructive
-          tools like <code>mail.send</code> and{' '}
-          <code>mail.modify</code> honor a <em>dry-run</em> mode the
-          agent should exercise before committing.
+          Tool names match the scopes you grant. For example, <code>mail:read</code> exposes{' '}
+          <code>mailbox.list</code>, <code>thread.list</code>, <code>thread.get</code>, and{' '}
+          <code>thread.search</code>; <code>mail:send</code> adds <code>mail.send</code>;{' '}
+          <code>mail:modify</code> adds <code>mail.modify</code> (flag/mark-read/move). Destructive
+          tools like <code>mail.send</code> and <code>mail.modify</code> honor a <em>dry-run</em>{' '}
+          mode the agent should exercise before committing.
         </p>
 
         <h4>Audit</h4>
         <p>
-          Every agent call appears in the{' '}
-          <strong>Activity</strong> view with a hash-chain audit
-          entry. Each token row below has an <em>Activity</em> link
-          that pre-filters Activity by that agent.
+          Every agent call appears in the <strong>Activity</strong> view with a hash-chain audit
+          entry. Each token row below has an <em>Activity</em> link that pre-filters Activity by
+          that agent.
         </p>
 
         <h4>Operator: bring up the MCP server (one-time)</h4>
         <p>
-          This is only for the person running the Stalwart host.
-          Users issuing tokens don't need any of this. The MCP
-          server is multi-tenant: <strong>one instance per Stalwart
-          host</strong> serves agents for every mailbox.
+          This is only for the person running the Stalwart host. Users issuing tokens don't need any
+          of this. The MCP server is multi-tenant: <strong>one instance per Stalwart host</strong>{' '}
+          serves agents for every mailbox.
         </p>
         <CodeBlock value={composeQuickstart} />
         <p>
-          Your <code>.env</code> needs only the Stalwart URL and one
-          operator credential — an admin Bearer token Stalwart uses
-          to authorize introspection requests. No per-user values
-          go here:
+          Your <code>.env</code> needs only the Stalwart URL and one operator credential — an admin
+          Bearer token Stalwart uses to authorize introspection requests. No per-user values go
+          here:
         </p>
         <CodeBlock value={envFileContents} />
         <p>
-          See <code>deployment/mcp/README.md</code> in the repo for
-          updates, reverse-proxy notes, and troubleshooting.
+          See <code>deployment/mcp/README.md</code> in the repo for updates, reverse-proxy notes,
+          and troubleshooting.
         </p>
       </div>
     </details>
@@ -1093,11 +1044,7 @@ export function IssueTokenForm({
                   key={scope}
                   className={`${styles['scopeChip']} ${checked ? styles['scopeChipChecked'] : ''}`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleScope(scope)}
-                  />
+                  <input type="checkbox" checked={checked} onChange={() => toggleScope(scope)} />
                   {scope}
                 </label>
               );
@@ -1129,7 +1076,6 @@ export function IssueTokenForm({
   );
 }
 
-
 // ── Files section ──────────────────────────────────────────────────
 
 function FilesSection(props: FilesSettingsPanelProps) {
@@ -1139,7 +1085,8 @@ function FilesSection(props: FilesSettingsPanelProps) {
         Files
       </h3>
       <p className={styles['sectionDescription']}>
-        Connect a GitHub repository so agents and the Files view can read and propose changes against it.
+        Connect a GitHub repository so agents and the Files view can read and propose changes
+        against it.
       </p>
       <FilesSettingsPanel {...props} />
     </section>
@@ -1188,4 +1135,3 @@ const visuallyHidden = {
   whiteSpace: 'nowrap' as const,
   border: 0,
 };
-

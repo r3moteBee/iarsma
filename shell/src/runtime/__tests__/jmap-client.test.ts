@@ -51,7 +51,8 @@ const THREAD_GET_FIXTURE = readFileSync(
 const SAMPLE_SESSION: Session = {
   username: 'user@example.net',
   apiUrl: 'https://sw-mail.example.net/jmap/',
-  downloadUrl: 'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
+  downloadUrl:
+    'https://sw-mail.example.net/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
   uploadUrl: 'https://sw-mail.example.net/jmap/upload/{accountId}/',
   eventSourceUrl:
     'https://sw-mail.example.net/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}',
@@ -61,10 +62,7 @@ const SAMPLE_SESSION: Session = {
 
 type FetchSpy = ReturnType<typeof makeFetchSpy>;
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
@@ -233,10 +231,7 @@ describe('fetchMailboxList (host fetch + WASM parse)', () => {
     expect(url).toBe(SAMPLE_SESSION.apiUrl);
     expect(init?.method).toBe('POST');
     const body = JSON.parse(String(init?.body));
-    expect(body.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:mail',
-    ]);
+    expect(body.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail']);
     expect(body.methodCalls[0][0]).toBe('Mailbox/get');
     expect(body.methodCalls[0][1].accountId).toBe(SAMPLE_SESSION.primaryAccountIdMail);
   });
@@ -304,9 +299,7 @@ describe('parseThreadList (WASM component)', () => {
   it('preserves keyword flags as the array shape from JMAP', () => {
     const result = parseThreadList(EMAIL_QUERY_FIXTURE);
     const flagged = result.threads.find((t) => t.id === 'T2')!;
-    const keywords = Object.fromEntries(
-      flagged.latestEmail.keywords.map((k) => [k.name, k.value]),
-    );
+    const keywords = Object.fromEntries(flagged.latestEmail.keywords.map((k) => [k.name, k.value]));
     expect(keywords['$seen']).toBe(true);
     expect(keywords['$flagged']).toBe(true);
   });
@@ -347,10 +340,7 @@ describe('fetchThreadList (host fetch + WASM parse)', () => {
     expect(url).toBe(SAMPLE_SESSION.apiUrl);
     expect(init?.method).toBe('POST');
     const body = JSON.parse(String(init?.body));
-    expect(body.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:mail',
-    ]);
+    expect(body.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail']);
     expect(body.methodCalls).toHaveLength(2);
     expect(body.methodCalls[0][0]).toBe('Email/query');
     expect(body.methodCalls[0][1]).toMatchObject({
@@ -361,9 +351,7 @@ describe('fetchThreadList (host fetch + WASM parse)', () => {
       limit: 50,
       calculateTotal: true,
     });
-    expect(body.methodCalls[0][1].sort).toEqual([
-      { property: 'receivedAt', isAscending: false },
-    ]);
+    expect(body.methodCalls[0][1].sort).toEqual([{ property: 'receivedAt', isAscending: false }]);
     expect(body.methodCalls[1][0]).toBe('Email/get');
     expect(body.methodCalls[1][1]['#ids']).toEqual({
       resultOf: '0',
@@ -518,10 +506,7 @@ describe('fetchThreadGet (host fetch + WASM parse)', () => {
     expect(url).toBe(SAMPLE_SESSION.apiUrl);
     expect(init?.method).toBe('POST');
     const body = JSON.parse(String(init?.body));
-    expect(body.using).toEqual([
-      'urn:ietf:params:jmap:core',
-      'urn:ietf:params:jmap:mail',
-    ]);
+    expect(body.using).toEqual(['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail']);
     expect(body.methodCalls).toHaveLength(2);
     expect(body.methodCalls[0][0]).toBe('Thread/get');
     expect(body.methodCalls[0][1]).toMatchObject({
@@ -660,10 +645,7 @@ describe('buildMailDraftRequest', () => {
       subParts: Array<{ type: string }>;
     };
     expect(structure.type).toBe('multipart/alternative');
-    expect(structure.subParts.map((p) => p.type)).toEqual([
-      'text/plain',
-      'text/html',
-    ]);
+    expect(structure.subParts.map((p) => p.type)).toEqual(['text/plain', 'text/html']);
   });
 
   it('includes cc + bcc when supplied (and omits them when not)', () => {
@@ -720,10 +702,7 @@ describe('buildMailDraftRequest', () => {
       }
     ).create['c0']!;
     expect(email.inReplyTo).toEqual(['<msg-id-1@example.net>']);
-    expect(email.references).toEqual([
-      '<msg-id-1@example.net>',
-      '<msg-id-2@example.net>',
-    ]);
+    expect(email.references).toEqual(['<msg-id-1@example.net>', '<msg-id-2@example.net>']);
   });
 });
 
@@ -855,7 +834,7 @@ const SAMPLE_SEND_INPUT: MailSendInput = {
   from: { name: 'Brent', email: 'brent@example.net' },
   to: [{ name: 'Alice', email: 'alice@example.net' }],
   subject: 'project plan',
-  bodyText: 'Hi Alice — here\'s the schedule.',
+  bodyText: "Hi Alice — here's the schedule.",
 };
 
 const EMAIL_SUBMISSION_OK_BODY = JSON.stringify({
@@ -914,9 +893,9 @@ describe('buildMailSendRequest', () => {
     expect(parsed.methodCalls).toHaveLength(2);
     const sub = parsed.methodCalls[1]!;
     expect(sub[0]).toBe('EmailSubmission/set');
-    const submission = (
-      sub[1] as { create: Record<string, Record<string, unknown>> }
-    ).create['s0']!;
+    const submission = (sub[1] as { create: Record<string, Record<string, unknown>> }).create[
+      's0'
+    ]!;
     expect(submission.identityId).toBe('I-brent');
     expect(submission.emailId).toBe('#c0');
     expect(submission.sendAt).toBeUndefined();

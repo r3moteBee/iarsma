@@ -14,26 +14,22 @@
 import { z } from 'zod';
 import { capability } from '../src/index.js';
 
-
 const CalendarEvent = z.object({
   id: z.string().describe('Server-issued stable event identifier.'),
   calendarIds: z
     .string()
-    .describe('JSON-serialized map of calendarId → true. Parsed as Record<string, boolean> at runtime.'),
+    .describe(
+      'JSON-serialized map of calendarId → true. Parsed as Record<string, boolean> at runtime.',
+    ),
   title: z.string().describe('Event title / summary.'),
   description: z.string().optional().describe('Full event description or notes.'),
-  start: z
-    .string()
-    .describe('Start time as ISO local datetime (e.g., "2026-05-24T09:00:00").'),
+  start: z.string().describe('Start time as ISO local datetime (e.g., "2026-05-24T09:00:00").'),
   duration: z
     .string()
     .optional()
     .describe('ISO 8601 duration (e.g., "PT1H", "P1D"). Absent for zero-duration events.'),
   timeZone: z.string().optional().describe('IANA time zone (e.g., "America/New_York").'),
-  status: z
-    .enum(['confirmed', 'tentative', 'cancelled'])
-    .optional()
-    .describe('Event status.'),
+  status: z.enum(['confirmed', 'tentative', 'cancelled']).optional().describe('Event status.'),
   participants: z
     .string()
     .optional()

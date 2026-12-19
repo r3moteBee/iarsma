@@ -30,15 +30,21 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 describe('stalwartIntrospectionTokenStore', () => {
   it('resolves an active token to a ResolvedIdentity with scopes', async () => {
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, () => jsonResponse({
-        active: true,
-        client_id: 'agent-uuid-1',
-        username: 'brent',
-        scope: 'mail:read mail:send',
-      })],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [
+          INTROSPECT_URL,
+          () =>
+            jsonResponse({
+              active: true,
+              client_id: 'agent-uuid-1',
+              username: 'brent',
+              scope: 'mail:read mail:send',
+            }),
+        ],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'admin-tok',
@@ -55,10 +61,12 @@ describe('stalwartIntrospectionTokenStore', () => {
   });
 
   it('returns null for an inactive token', async () => {
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, () => jsonResponse({ active: false })],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [INTROSPECT_URL, () => jsonResponse({ active: false })],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'admin-tok',
@@ -69,30 +77,35 @@ describe('stalwartIntrospectionTokenStore', () => {
 
   it('multi-tenant: different bearers introspect to different principals', async () => {
     let calls = 0;
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, async (init) => {
-        calls++;
-        const body = String(init?.body ?? '');
-        if (body.includes('alice-bearer')) {
-          return jsonResponse({
-            active: true,
-            client_id: 'agent-alice',
-            username: 'alice',
-            scope: 'mail:read',
-          });
-        }
-        if (body.includes('bob-bearer')) {
-          return jsonResponse({
-            active: true,
-            client_id: 'agent-bob',
-            username: 'bob',
-            scope: 'mail:send',
-          });
-        }
-        return jsonResponse({ active: false });
-      }],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [
+          INTROSPECT_URL,
+          async (init) => {
+            calls++;
+            const body = String(init?.body ?? '');
+            if (body.includes('alice-bearer')) {
+              return jsonResponse({
+                active: true,
+                client_id: 'agent-alice',
+                username: 'alice',
+                scope: 'mail:read',
+              });
+            }
+            if (body.includes('bob-bearer')) {
+              return jsonResponse({
+                active: true,
+                client_id: 'agent-bob',
+                username: 'bob',
+                scope: 'mail:send',
+              });
+            }
+            return jsonResponse({ active: false });
+          },
+        ],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'admin-tok',
@@ -117,17 +130,22 @@ describe('stalwartIntrospectionTokenStore', () => {
 
   it('caches active introspections inside the TTL window', async () => {
     let introspectCalls = 0;
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, () => {
-        introspectCalls++;
-        return jsonResponse({
-          active: true,
-          client_id: 'agent-uuid-1',
-          scope: 'mail:read',
-        });
-      }],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [
+          INTROSPECT_URL,
+          () => {
+            introspectCalls++;
+            return jsonResponse({
+              active: true,
+              client_id: 'agent-uuid-1',
+              scope: 'mail:read',
+            });
+          },
+        ],
+      ]),
+    );
     let nowMs = 1_000_000;
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
@@ -148,13 +166,18 @@ describe('stalwartIntrospectionTokenStore', () => {
 
   it('caches inactive introspections so revoked tokens do not thrash the network', async () => {
     let introspectCalls = 0;
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, () => {
-        introspectCalls++;
-        return jsonResponse({ active: false });
-      }],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [
+          INTROSPECT_URL,
+          () => {
+            introspectCalls++;
+            return jsonResponse({ active: false });
+          },
+        ],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'admin-tok',
@@ -167,17 +190,22 @@ describe('stalwartIntrospectionTokenStore', () => {
 
   it('reload() clears the cache so subsequent resolves re-introspect', async () => {
     let introspectCalls = 0;
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, () => {
-        introspectCalls++;
-        return jsonResponse({
-          active: true,
-          client_id: 'agent-uuid-1',
-          scope: 'mail:read',
-        });
-      }],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [
+          INTROSPECT_URL,
+          () => {
+            introspectCalls++;
+            return jsonResponse({
+              active: true,
+              client_id: 'agent-uuid-1',
+              scope: 'mail:read',
+            });
+          },
+        ],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'admin-tok',
@@ -190,10 +218,12 @@ describe('stalwartIntrospectionTokenStore', () => {
   });
 
   it('returns null when introspection HTTP errors (fails closed)', async () => {
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, () => new Response('boom', { status: 500 })],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [INTROSPECT_URL, () => new Response('boom', { status: 500 })],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'admin-tok',
@@ -203,10 +233,12 @@ describe('stalwartIntrospectionTokenStore', () => {
   });
 
   it('throws on a discovery response missing introspection_endpoint', async () => {
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse({ issuer: ISSUER })],
-      [INTROSPECT_URL, () => jsonResponse({ active: true, client_id: 'x' })],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse({ issuer: ISSUER })],
+        [INTROSPECT_URL, () => jsonResponse({ active: true, client_id: 'x' })],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'admin-tok',
@@ -218,18 +250,23 @@ describe('stalwartIntrospectionTokenStore', () => {
 
   it('sends the admin token in the introspection request', async () => {
     let observedAuth: string | undefined;
-    const fetchFn = makeFetch(new Map<string, Route>([
-      [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
-      [INTROSPECT_URL, (init) => {
-        const headers = (init?.headers ?? {}) as Record<string, string>;
-        observedAuth = headers['authorization'];
-        return jsonResponse({
-          active: true,
-          client_id: 'agent-uuid-1',
-          scope: 'mail:read',
-        });
-      }],
-    ]));
+    const fetchFn = makeFetch(
+      new Map<string, Route>([
+        [`${ISSUER}/.well-known/openid-configuration`, () => jsonResponse(DISCOVERY_BODY)],
+        [
+          INTROSPECT_URL,
+          (init) => {
+            const headers = (init?.headers ?? {}) as Record<string, string>;
+            observedAuth = headers['authorization'];
+            return jsonResponse({
+              active: true,
+              client_id: 'agent-uuid-1',
+              scope: 'mail:read',
+            });
+          },
+        ],
+      ]),
+    );
     const store = stalwartIntrospectionTokenStore({
       issuerUrl: ISSUER,
       adminToken: 'op-admin-token-xyz',

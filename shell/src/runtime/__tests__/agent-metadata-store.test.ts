@@ -10,10 +10,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  inMemoryAgentMetadataStore,
-  type AgentMetadata,
-} from '../agent-metadata-store.js';
+import { inMemoryAgentMetadataStore, type AgentMetadata } from '../agent-metadata-store.js';
 
 /** Helper to create a valid AgentMetadata record with overrides. */
 function makeRecord(overrides?: Partial<AgentMetadata>): AgentMetadata {

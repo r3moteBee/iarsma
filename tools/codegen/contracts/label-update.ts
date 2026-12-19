@@ -19,7 +19,10 @@ export const labelUpdate = capability({
   input: z.object({
     key: z.string().describe('Stable key of the label to update (from label.list).'),
     name: z.string().min(1).optional().describe('New display name. Non-empty if provided.'),
-    color: z.string().optional().describe('New CSS hex color (e.g. "#ff9d23"). Pass null or omit to leave unchanged.'),
+    color: z
+      .string()
+      .optional()
+      .describe('New CSS hex color (e.g. "#ff9d23"). Pass null or omit to leave unchanged.'),
     order: z.number().int().optional().describe('New display sort order. Lower comes first.'),
   }),
   output: z.object({
@@ -27,11 +30,25 @@ export const labelUpdate = capability({
   }),
   errors: [
     { code: 'label_not_found', description: 'No label exists for the provided key.' },
-    { code: 'label_name_invalid', description: 'New name is blank or contains forbidden characters.' },
-    { code: 'label_registry_conflict', description: 'Concurrent modification detected; retry once.' },
+    {
+      code: 'label_name_invalid',
+      description: 'New name is blank or contains forbidden characters.',
+    },
+    {
+      code: 'label_registry_conflict',
+      description: 'Concurrent modification detected; retry once.',
+    },
   ],
   examples: [
-    { title: 'Rename a label', input: { key: 'urgent', name: 'Critical' }, output: { updated: true } },
-    { title: 'Change color and order', input: { key: 'read_later', color: '#7ed321', order: 0 }, output: { updated: true } },
+    {
+      title: 'Rename a label',
+      input: { key: 'urgent', name: 'Critical' },
+      output: { updated: true },
+    },
+    {
+      title: 'Change color and order',
+      input: { key: 'read_later', color: '#7ed321', order: 0 },
+      output: { updated: true },
+    },
   ],
 });

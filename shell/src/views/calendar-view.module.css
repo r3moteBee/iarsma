@@ -550,12 +550,11 @@
  * (color-blind safety) and reads more like a deliberate hold than
  * "the row's faded". */
 .eventBlockTentative {
-  background:
-    repeating-linear-gradient(
-      135deg,
-      var(--surface-1) 0 6px,
-      color-mix(in srgb, var(--accent) 12%, var(--surface-1)) 6px 12px
-    );
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface-1) 0 6px,
+    color-mix(in srgb, var(--accent) 12%, var(--surface-1)) 6px 12px
+  );
   border-left-style: dashed;
 }
 
@@ -829,7 +828,7 @@
   color: var(--text-1);
 }
 
-.attendeeOptionalBtn[aria-pressed="true"] {
+.attendeeOptionalBtn[aria-pressed='true'] {
   background-color: color-mix(in srgb, #ff6b35 18%, transparent);
   color: var(--text-1);
 }

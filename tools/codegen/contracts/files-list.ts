@@ -18,10 +18,7 @@ const FileEntry = z.object({
   path: z.string().describe('Full path from repo root.'),
   name: z.string().describe('Last segment of the path.'),
   type: z.enum(['file', 'dir']),
-  sha: z
-    .string()
-    .optional()
-    .describe('Git blob SHA. Present for files; omitted for directories.'),
+  sha: z.string().optional().describe('Git blob SHA. Present for files; omitted for directories.'),
   size: z
     .number()
     .int()

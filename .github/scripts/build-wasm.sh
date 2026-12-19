@@ -5,14 +5,19 @@
 # under `wasm-bindings/<comp>/` (the workspace-wide `@iarsma/wasm-bindings`
 # package). Idempotent — safe to re-run.
 #
-# Invoked from the CI workflow's TS and shell-build jobs. Mirrors the
-# `just wasm` recipe so a fresh checkout reproducibly arrives at the
-# same on-disk state without needing `just` installed.
+# Invoked from the CI and release workflows, and by `just wasm`, so a
+# fresh checkout reproducibly arrives at the same on-disk state without
+# needing `just` installed.
 #
 # Adding a new real component is automatic — appearing in `components/*`
 # is enough; if the shell imports its bindings, the transpile happens.
 
 set -euo pipefail
+
+# Pinned: an unpinned `pnpm dlx` picks up whatever jco is newest, so two
+# builds of the same commit could ship different bindings (breaks D-028).
+# Bump deliberately, then re-run the test suites against the new output.
+JCO_VERSION="1.44.0"
 
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$repo_root"
@@ -42,7 +47,7 @@ for comp_dir in components/*/; do
     mkdir -p "$out"
 
     echo "→ jco transpile $comp_name"
-    pnpm dlx @bytecodealliance/jco transpile \
+    pnpm dlx "@bytecodealliance/jco@${JCO_VERSION}" transpile \
         "$wasm_artifact" \
         -o "$out" \
         --name "$underscored"

@@ -76,7 +76,7 @@ const AUTH_FALLBACK_HTML = `<!DOCTYPE html>
 </html>`;
 
 // Install: activate immediately
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 

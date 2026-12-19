@@ -59,10 +59,7 @@ export type Mailbox = {
   readonly myRights: MailboxRights;
 };
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 /**
  * Build a `mailbox.list` tool handler bound to the given deps. Returns
@@ -95,9 +92,7 @@ export function createMailboxListHandler(deps: MailboxListDeps): ToolHandler {
     // Step 2: POST Mailbox/get to the resolved API URL.
     const requestBody = JSON.stringify({
       using: JMAP_USING_MAIL,
-      methodCalls: [
-        ['Mailbox/get', { accountId: session.primaryAccountIdMail }, '0'],
-      ],
+      methodCalls: [['Mailbox/get', { accountId: session.primaryAccountIdMail }, '0']],
     });
     const mailboxResponse = await tryFetch(fetchImpl, session.apiUrl, {
       method: 'POST',
@@ -142,21 +137,15 @@ async function tryFetch(
   try {
     return await fetchImpl(url, init);
   } catch (e) {
-    throw new Error(
-      `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
 function requireOk(response: Response, label: string): void {
   if (response.ok) return;
   const code =
-    response.status === 401 || response.status === 403
-      ? 'unauthorized'
-      : 'jmap_http_error';
-  const err = new Error(
-    `${label} returned ${response.status} ${response.statusText}`,
-  );
+    response.status === 401 || response.status === 403 ? 'unauthorized' : 'jmap_http_error';
+  const err = new Error(`${label} returned ${response.status} ${response.statusText}`);
   (err as Error & { code?: string }).code = code;
   throw err;
 }

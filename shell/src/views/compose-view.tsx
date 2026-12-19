@@ -19,14 +19,7 @@
  */
 
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { tokensAtom } from '../auth-state.js';
 import { Button } from '../components/button.js';
 import { Dialog } from '../components/dialog.js';
@@ -36,10 +29,7 @@ import { RecipientField } from '../components/recipient-field.js';
 import { composeStateAtom, type ComposePrefill } from '../compose-state.js';
 import { useMailDraft } from '../generated/capabilities/mail-draft.js';
 import { useIdentityList } from '../generated/capabilities/identity-list.js';
-import {
-  useMailSend,
-  type MailSendPreview,
-} from '../generated/capabilities/mail-send.js';
+import { useMailSend, type MailSendPreview } from '../generated/capabilities/mail-send.js';
 import { useMailboxList } from '../generated/capabilities/mailbox-list.js';
 import { useInvoker } from '../runtime/invoker.js';
 import type { AttachmentRef, Identity, MailSendInput } from '../runtime/jmap-client.js';
@@ -48,11 +38,7 @@ import { useSendBufferOrNull } from '../runtime/send-buffer-context.js';
 import { sendDelayMsAtom } from '../runtime/send-delay-state.js';
 import { skipSendReviewAtom } from '../runtime/skip-send-review-state.js';
 import { useRecentRecipients } from '../runtime/recent-recipients.js';
-import {
-  formatRecipients,
-  parseRecipients,
-  type ParsedRecipient,
-} from './recipient-parser.js';
+import { formatRecipients, parseRecipients, type ParsedRecipient } from './recipient-parser.js';
 import type Squire from 'squire-rte';
 import { Composer } from './composer.js';
 import { ComposerToolbar } from './composer-toolbar.js';
@@ -78,18 +64,10 @@ type UploadedAttachment = {
 export function ComposeView() {
   const [state, setState] = useAtom(composeStateAtom);
   if (state.kind === 'closed') return null;
-  return (
-    <ComposeModal
-      prefill={state.prefill}
-      onClose={() => setState({ kind: 'closed' })}
-    />
-  );
+  return <ComposeModal prefill={state.prefill} onClose={() => setState({ kind: 'closed' })} />;
 }
 
-function ComposeModal(props: {
-  readonly prefill: ComposePrefill;
-  readonly onClose: () => void;
-}) {
+function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClose: () => void }) {
   const { prefill, onClose } = props;
   const tokens = useAtomValue(tokensAtom);
   const invoker = useInvoker();
@@ -119,9 +97,7 @@ function ComposeModal(props: {
     async (files: FileList | null) => {
       if (files === null || files.length === 0) return;
       if (invoker.uploadAttachment === undefined) {
-        setAttachmentError(
-          'This deployment does not support attachment uploads.',
-        );
+        setAttachmentError('This deployment does not support attachment uploads.');
         return;
       }
       setAttachmentError(null);
@@ -144,9 +120,7 @@ function ComposeModal(props: {
             size: r.size,
           });
         } catch (e) {
-          errors.push(
-            `${file.name}: ${e instanceof Error ? e.message : String(e)}`,
-          );
+          errors.push(`${file.name}: ${e instanceof Error ? e.message : String(e)}`);
         }
       }
       setAttachments((prev) => [...prev, ...results]);
@@ -177,13 +151,10 @@ function ComposeModal(props: {
   // identities load; the Send button gates on a real identity.
   const identities: ReadonlyArray<Identity> = useMemo(
     () =>
-      (identityList.data as { identities?: ReadonlyArray<Identity> } | undefined)
-        ?.identities ?? [],
+      (identityList.data as { identities?: ReadonlyArray<Identity> } | undefined)?.identities ?? [],
     [identityList.data],
   );
-  const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(
-    null,
-  );
+  const [selectedIdentityId, setSelectedIdentityId] = useState<string | null>(null);
   // When identities arrive (or change), pick the first one if the user
   // hasn't manually changed selection.
   useEffect(() => {
@@ -200,8 +171,7 @@ function ComposeModal(props: {
   // Until identities load we show the token-stamped email as a
   // placeholder; capabilities won't actually call until selectedIdentity
   // is set (Send is disabled).
-  const fromEmail =
-    selectedIdentity?.email ?? tokens?.email ?? 'unknown@example.invalid';
+  const fromEmail = selectedIdentity?.email ?? tokens?.email ?? 'unknown@example.invalid';
   const fromName = selectedIdentity?.name;
 
   // Form fields. `to`/`cc`/`bcc` are plain strings; parsed lazily.
@@ -262,9 +232,7 @@ function ComposeModal(props: {
   // approve (D-047). Computed alongside setSendPreview so the
   // confirmation path can pass it to commit() and the action-log
   // entry binds to the exact preview shown.
-  const [sendPreviewHash, setSendPreviewHash] = useState<string | null>(
-    null,
-  );
+  const [sendPreviewHash, setSendPreviewHash] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
 
   const parsedTo = useMemo(() => parseRecipients(toText), [toText]);
@@ -280,9 +248,7 @@ function ComposeModal(props: {
   const [bccBlurred, setBccBlurred] = useState(false);
 
   const hasRecipientErrors =
-    parsedTo.errors.length > 0 ||
-    parsedCc.errors.length > 0 ||
-    parsedBcc.errors.length > 0;
+    parsedTo.errors.length > 0 || parsedCc.errors.length > 0 || parsedBcc.errors.length > 0;
   const hasAtLeastOneRecipient = parsedTo.recipients.length > 0;
 
   // PR 5.5: focus trap, Escape handling, backdrop click — all handled
@@ -344,18 +310,12 @@ function ComposeModal(props: {
         subject: trimmedSubject,
         ...(trimmedBody !== '' ? { bodyHtml: trimmedBody } : {}),
         ...(prefill.inReplyTo !== undefined ? { inReplyTo: prefill.inReplyTo } : {}),
-        ...(prefill.references !== undefined
-          ? { references: prefill.references }
-          : {}),
-        ...(attachments.length > 0
-          ? { attachments: attachments.map(toAttachmentRef) }
-          : {}),
+        ...(prefill.references !== undefined ? { references: prefill.references } : {}),
+        ...(attachments.length > 0 ? { attachments: attachments.map(toAttachmentRef) } : {}),
       });
       lastDraftIdRef.current = result.emailId;
     } catch (e) {
-      setDraftError(
-        e instanceof Error ? e.message : 'Failed to save draft.',
-      );
+      setDraftError(e instanceof Error ? e.message : 'Failed to save draft.');
     }
   }, [
     draftHook,
@@ -388,9 +348,7 @@ function ComposeModal(props: {
       e.preventDefault();
       setSendError(null);
       if (sentMailboxId === null) {
-        setSendError(
-          'No Sent mailbox found. Configure a mailbox with role "sent" on the server.',
-        );
+        setSendError('No Sent mailbox found. Configure a mailbox with role "sent" on the server.');
         return;
       }
       if (!hasAtLeastOneRecipient) {
@@ -434,9 +392,7 @@ function ComposeModal(props: {
         setSendPreview(preview);
         setSendPreviewHash(hash);
       } catch (err) {
-        setSendError(
-          err instanceof Error ? err.message : 'Failed to preview send.',
-        );
+        setSendError(err instanceof Error ? err.message : 'Failed to preview send.');
       }
     },
     [
@@ -542,6 +498,7 @@ function ComposeModal(props: {
     attachments,
     sendPreviewHash,
     sendHook,
+    invoker,
     sendBuffer,
     sendDelayMs,
     onClose,
@@ -615,12 +572,7 @@ function ComposeModal(props: {
                 Discard draft
               </Button>
             ) : null}
-            <Button
-              variant="primary"
-              type="submit"
-              form={COMPOSE_FORM_ID}
-              disabled={sendDisabled}
-            >
+            <Button variant="primary" type="submit" form={COMPOSE_FORM_ID} disabled={sendDisabled}>
               {uploadsInFlight > 0 ? 'Uploading…' : 'Send…'}
             </Button>
           </>
@@ -662,22 +614,20 @@ function ComposeModal(props: {
                   recentRecipients={recentRecipients}
                   value={toText}
                   onChange={setToText}
-                  onBlur={() => { setToBlurred(true); triggerDebouncedSave(); }}
+                  onBlur={() => {
+                    setToBlurred(true);
+                    triggerDebouncedSave();
+                  }}
                   ariaInvalid={toBlurred && parsedTo.errors.length > 0}
                   ariaDescribedBy={
-                    toBlurred && parsedTo.errors.length > 0
-                      ? 'compose-to-errors' : undefined
+                    toBlurred && parsedTo.errors.length > 0 ? 'compose-to-errors' : undefined
                   }
                   placeholder="alice@example.net, Bob <bob@example.net>"
                   className={styles['fieldInput']}
                 />
               </FieldRow>
               {toBlurred && parsedTo.errors.length > 0 ? (
-                <p
-                  id="compose-to-errors"
-                  role="alert"
-                  className={styles['fieldError']}
-                >
+                <p id="compose-to-errors" role="alert" className={styles['fieldError']}>
                   Invalid recipient(s): {parsedTo.errors.join(', ')}
                 </p>
               ) : null}
@@ -694,38 +644,44 @@ function ComposeModal(props: {
               ) : null}
               {ccBccVisible ? (
                 <>
-              <FieldRow label="Cc" htmlFor="compose-cc">
-                <RecipientField
-                  id="compose-cc"
-                  recentRecipients={recentRecipients}
-                  value={ccText}
-                  onChange={setCcText}
-                  onBlur={() => { setCcBlurred(true); triggerDebouncedSave(); }}
-                  ariaInvalid={ccBlurred && parsedCc.errors.length > 0}
-                  className={styles['fieldInput']}
-                />
-              </FieldRow>
-              {ccBlurred && parsedCc.errors.length > 0 ? (
-                <p role="alert" className={styles['fieldError']}>
-                  Invalid recipient(s): {parsedCc.errors.join(', ')}
-                </p>
-              ) : null}
-              <FieldRow label="Bcc" htmlFor="compose-bcc">
-                <RecipientField
-                  id="compose-bcc"
-                  recentRecipients={recentRecipients}
-                  value={bccText}
-                  onChange={setBccText}
-                  onBlur={() => { setBccBlurred(true); triggerDebouncedSave(); }}
-                  ariaInvalid={bccBlurred && parsedBcc.errors.length > 0}
-                  className={styles['fieldInput']}
-                />
-              </FieldRow>
-              {bccBlurred && parsedBcc.errors.length > 0 ? (
-                <p role="alert" className={styles['fieldError']}>
-                  Invalid recipient(s): {parsedBcc.errors.join(', ')}
-                </p>
-              ) : null}
+                  <FieldRow label="Cc" htmlFor="compose-cc">
+                    <RecipientField
+                      id="compose-cc"
+                      recentRecipients={recentRecipients}
+                      value={ccText}
+                      onChange={setCcText}
+                      onBlur={() => {
+                        setCcBlurred(true);
+                        triggerDebouncedSave();
+                      }}
+                      ariaInvalid={ccBlurred && parsedCc.errors.length > 0}
+                      className={styles['fieldInput']}
+                    />
+                  </FieldRow>
+                  {ccBlurred && parsedCc.errors.length > 0 ? (
+                    <p role="alert" className={styles['fieldError']}>
+                      Invalid recipient(s): {parsedCc.errors.join(', ')}
+                    </p>
+                  ) : null}
+                  <FieldRow label="Bcc" htmlFor="compose-bcc">
+                    <RecipientField
+                      id="compose-bcc"
+                      recentRecipients={recentRecipients}
+                      value={bccText}
+                      onChange={setBccText}
+                      onBlur={() => {
+                        setBccBlurred(true);
+                        triggerDebouncedSave();
+                      }}
+                      ariaInvalid={bccBlurred && parsedBcc.errors.length > 0}
+                      className={styles['fieldInput']}
+                    />
+                  </FieldRow>
+                  {bccBlurred && parsedBcc.errors.length > 0 ? (
+                    <p role="alert" className={styles['fieldError']}>
+                      Invalid recipient(s): {parsedBcc.errors.join(', ')}
+                    </p>
+                  ) : null}
                 </>
               ) : null}
               <FieldRow label="Subject" htmlFor="compose-subject">
@@ -832,10 +788,7 @@ function SendPreviewModal(props: {
       footer={
         <>
           <label className={styles['skipReviewLabel']}>
-            <input
-              type="checkbox"
-              onChange={(e) => setSkipSendReview(e.target.checked)}
-            />
+            <input type="checkbox" onChange={(e) => setSkipSendReview(e.target.checked)} />
             Don&apos;t ask again
           </label>
           <Button variant="secondary" onClick={onCancel}>
@@ -879,17 +832,12 @@ function AttachmentsPanel(props: {
   readonly onFilesChange: (files: FileList | null) => void;
   readonly onRemove: (blobId: string) => void;
 }) {
-  const { attachments, uploadsInFlight, error, onFilesChange, onRemove } =
-    props;
+  const { attachments, uploadsInFlight, error, onFilesChange, onRemove } = props;
   const inputRef = useRef<HTMLInputElement | null>(null);
   return (
     <section aria-label="Attachments" className={styles['attachSection']}>
       <div className={styles['attachHead']}>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => inputRef.current?.click()}
-        >
+        <Button size="sm" variant="secondary" onClick={() => inputRef.current?.click()}>
           Attach
         </Button>
         <input
@@ -909,9 +857,7 @@ function AttachmentsPanel(props: {
             Uploading {uploadsInFlight} file{uploadsInFlight === 1 ? '' : 's'}…
           </output>
         ) : attachments.length > 0 ? (
-          <output className={styles['attachSize']}>
-            {attachments.length} attached
-          </output>
+          <output className={styles['attachSize']}>{attachments.length} attached</output>
         ) : null}
         {/* Reserved slot for the image-resize component (Phase 5).
             Today's flow is "drop file → upload at full size" — that's
@@ -929,16 +875,21 @@ function AttachmentsPanel(props: {
           {attachments.map((a) => (
             <li key={a.blobId} className={styles['attachChip']}>
               <span className={styles['attachChipName']}>{a.name}</span>
-              <span className={styles['attachChipSize']}>
-                {formatBytes(a.size)}
-              </span>
+              <span className={styles['attachChipSize']}>{formatBytes(a.size)}</span>
               <button
                 type="button"
                 onClick={() => onRemove(a.blobId)}
                 aria-label={`Remove ${a.name}`}
                 className={styles['attachChipRemove']}
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <line x1="5" y1="5" x2="19" y2="19" />
                   <line x1="19" y1="5" x2="5" y2="19" />
                 </svg>
@@ -973,22 +924,13 @@ function formatBytes(n: number): string {
 }
 
 function formatIdentityLabel(identity: Identity): string {
-  return identity.name !== ''
-    ? `${identity.name} <${identity.email}>`
-    : identity.email;
+  return identity.name !== '' ? `${identity.name} <${identity.email}>` : identity.email;
 }
 
-function findMailboxIdByRole(
-  data: unknown,
-  role: 'drafts' | 'sent',
-): string | null {
+function findMailboxIdByRole(data: unknown, role: 'drafts' | 'sent'): string | null {
   if (!Array.isArray(data)) return null;
   for (const m of data) {
-    if (
-      m !== null &&
-      typeof m === 'object' &&
-      (m as { role?: unknown }).role === role
-    ) {
+    if (m !== null && typeof m === 'object' && (m as { role?: unknown }).role === role) {
       const id = (m as { id?: unknown }).id;
       if (typeof id === 'string') return id;
     }
@@ -1017,22 +959,12 @@ function buildSendInput(args: {
         ? { name: args.fromName, email: args.fromEmail }
         : { email: args.fromEmail },
     to: args.parsedTo as Array<ParsedRecipient>,
-    ...(args.parsedCc.length > 0
-      ? { cc: args.parsedCc as Array<ParsedRecipient> }
-      : {}),
-    ...(args.parsedBcc.length > 0
-      ? { bcc: args.parsedBcc as Array<ParsedRecipient> }
-      : {}),
+    ...(args.parsedCc.length > 0 ? { cc: args.parsedCc as Array<ParsedRecipient> } : {}),
+    ...(args.parsedBcc.length > 0 ? { bcc: args.parsedBcc as Array<ParsedRecipient> } : {}),
     subject: args.subject,
     ...(args.bodyHtml.trim() !== '' ? { bodyHtml: args.bodyHtml } : {}),
-    ...(args.prefill.inReplyTo !== undefined
-      ? { inReplyTo: args.prefill.inReplyTo }
-      : {}),
-    ...(args.prefill.references !== undefined
-      ? { references: args.prefill.references }
-      : {}),
-    ...(args.attachments.length > 0
-      ? { attachments: args.attachments.map(toAttachmentRef) }
-      : {}),
+    ...(args.prefill.inReplyTo !== undefined ? { inReplyTo: args.prefill.inReplyTo } : {}),
+    ...(args.prefill.references !== undefined ? { references: args.prefill.references } : {}),
+    ...(args.attachments.length > 0 ? { attachments: args.attachments.map(toAttachmentRef) } : {}),
   };
 }

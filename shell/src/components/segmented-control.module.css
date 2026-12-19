@@ -22,7 +22,9 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
   border-radius: calc(var(--radius-md) - 3px);
 }
 

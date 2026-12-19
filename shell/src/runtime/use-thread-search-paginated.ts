@@ -27,8 +27,7 @@ import { toToolError, type ToolError } from './types.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 
-export type ThreadSummary =
-  import('./jmap-client.js').ThreadSummary;
+export type ThreadSummary = import('./jmap-client.js').ThreadSummary;
 
 type SearchPageInput = {
   readonly query: string;
@@ -87,15 +86,14 @@ export function useThreadSearchPaginated(
       if (isFirst) setIsLoading(true);
       else setIsLoadingMore(true);
       try {
-        const result = (await invoker.invoke<SearchPageInput, SearchPageOutput>(
-          'thread.search',
-          { query: trimmed, position, limit: pageSize },
-        )) as SearchPageOutput;
+        const result = (await invoker.invoke<SearchPageInput, SearchPageOutput>('thread.search', {
+          query: trimmed,
+          position,
+          limit: pageSize,
+        })) as SearchPageOutput;
         if (reqIdRef.current !== myReq) return;
         const pageThreads = result.threads;
-        setThreads((prev) =>
-          isFirst ? pageThreads : [...prev, ...pageThreads],
-        );
+        setThreads((prev) => (isFirst ? pageThreads : [...prev, ...pageThreads]));
         if (result.total !== undefined) setTotal(result.total);
         setLastPageWasFull(pageThreads.length >= pageSize);
         setError(undefined);
@@ -103,9 +101,11 @@ export function useThreadSearchPaginated(
         if (reqIdRef.current !== myReq) return;
         setError(toToolError(e));
       } finally {
-        if (reqIdRef.current !== myReq) return;
-        if (isFirst) setIsLoading(false);
-        else setIsLoadingMore(false);
+        // A superseded request must not clear the newer one's loading state.
+        if (reqIdRef.current === myReq) {
+          if (isFirst) setIsLoading(false);
+          else setIsLoadingMore(false);
+        }
       }
     },
     [invoker, trimmed, pageSize],

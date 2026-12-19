@@ -19,11 +19,7 @@
 import { useAtom } from 'jotai';
 import { useEffect, useRef } from 'react';
 import { activeViewAtom } from '../nav-state.js';
-import {
-  searchQueryAtom,
-  selectedMailboxIdAtom,
-  selectedThreadIdAtom,
-} from '../mail-state.js';
+import { searchQueryAtom, selectedMailboxIdAtom, selectedThreadIdAtom } from '../mail-state.js';
 import {
   parseRoute,
   routeFor,
@@ -51,8 +47,7 @@ function applyRouteToAtoms(
     setSearchQuery: (q: string) => void;
   },
 ): void {
-  const { activeView, mailboxId, threadId, searchQuery } =
-    viewAndSelectionFor(route);
+  const { activeView, mailboxId, threadId, searchQuery } = viewAndSelectionFor(route);
   if (activeView === null) return;
   setters.setActiveView(activeView);
   if (mailboxId !== undefined) setters.setMailboxId(mailboxId);
@@ -110,7 +105,8 @@ export function useRouter(): void {
     // Pick history mode. Search-query-only edits (typing in the
     // search box) replaceState so back-button doesn't traverse
     // every keystroke. Everything else pushState.
-    const onlyQueryChanged = lastQueryRef.current !== searchQuery &&
+    const onlyQueryChanged =
+      lastQueryRef.current !== searchQuery &&
       // Compare paths sans query — if only the ?q= part differs,
       // the path part is unchanged.
       stripPath(targetPath) === stripPath(current);

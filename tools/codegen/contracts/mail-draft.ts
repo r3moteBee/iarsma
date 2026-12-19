@@ -38,7 +38,7 @@ const AttachmentRef = z.object({
     .string()
     .optional()
     .describe(
-      "`attachment` (default) or `inline` for cid-referenced images. Phase 2 item 7 supports `attachment` only; inline rewriting is reserved.",
+      '`attachment` (default) or `inline` for cid-referenced images. Phase 2 item 7 supports `attachment` only; inline rewriting is reserved.',
     ),
   cid: z
     .string()
@@ -90,7 +90,7 @@ export const mailDraft = capability({
   version: '0.0.1',
   scopes: ['mail:draft'],
   description:
-    'Create a draft message in the user\'s Drafts mailbox. JMAP: ' +
+    "Create a draft message in the user's Drafts mailbox. JMAP: " +
     '`Email/set` create with the `$draft` keyword. Dry-run returns ' +
     'the proposed Email object without contacting the JMAP server; ' +
     'commit issues the real Email/set request.',
@@ -127,9 +127,7 @@ export const mailDraft = capability({
     references: z
       .string()
       .optional()
-      .describe(
-        'Space-separated `References` header value for thread linkage (RFC 5322 §3.6.4).',
-      ),
+      .describe('Space-separated `References` header value for thread linkage (RFC 5322 §3.6.4).'),
     attachments: z
       .array(AttachmentRef)
       .optional()
@@ -141,9 +139,7 @@ export const mailDraft = capability({
     emailId: z.string().describe('JMAP Email id of the created draft.'),
     blobId: z
       .string()
-      .describe(
-        'Blob id of the underlying RFC 822 — used by future attachment operations.',
-      ),
+      .describe('Blob id of the underlying RFC 822 — used by future attachment operations.'),
     threadId: z.string(),
     size: z.number().int().describe('Size of the encoded message in bytes.'),
   }),
@@ -166,7 +162,7 @@ export const mailDraft = capability({
         from: { name: 'Brent', email: 'brent@example.net' },
         to: [{ name: 'Alice', email: 'alice@example.net' }],
         subject: 'project plan',
-        bodyText: 'Hi Alice — here\'s the schedule.',
+        bodyText: "Hi Alice — here's the schedule.",
       },
       output: {
         emailId: 'E-001',

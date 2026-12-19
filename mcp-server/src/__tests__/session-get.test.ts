@@ -41,12 +41,13 @@ function makeFetch(
   init: { status?: number; statusText?: string } = {},
 ): typeof fetch {
   const status = init.status ?? 200;
-  return vi.fn(async () =>
-    new Response(typeof body === 'string' ? body : JSON.stringify(body), {
-      status,
-      statusText: init.statusText ?? (status >= 200 && status < 300 ? 'OK' : 'Error'),
-      headers: { 'content-type': 'application/json' },
-    }),
+  return vi.fn(
+    async () =>
+      new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+        status,
+        statusText: init.statusText ?? (status >= 200 && status < 300 ? 'OK' : 'Error'),
+        headers: { 'content-type': 'application/json' },
+      }),
   ) as unknown as typeof fetch;
 }
 
@@ -118,8 +119,7 @@ describe('createSessionGetHandler', () => {
     expect(result['primaryAccountIdMail']).toBe('c');
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const call = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
-      .calls[0]!;
+    const call = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]!;
     expect(call[0]).toBe('https://sw-mail.example.net/.well-known/jmap');
     const headers = ((call[1] as RequestInit).headers ?? {}) as Record<string, string>;
     expect(headers['authorization']).toBe('Bearer token-abc');
@@ -183,8 +183,7 @@ describe('createSessionGetHandler', () => {
       fetch: fetchSpy,
     });
     await handler({}, ctx);
-    const call = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock
-      .calls[0]!;
+    const call = (fetchSpy as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]!;
     expect(call[0]).toBe('https://sw-mail.example.net/.well-known/jmap');
   });
 });

@@ -235,12 +235,7 @@ describe('schema-parity — fast-check property tests', () => {
       fc.property(
         fc.record({
           s: fc.oneof(fc.string(), fc.integer(), fc.constant(undefined)),
-          n: fc.oneof(
-            fc.integer(),
-            fc.float({ noNaN: true }),
-            fc.string(),
-            fc.constant(undefined),
-          ),
+          n: fc.oneof(fc.integer(), fc.float({ noNaN: true }), fc.string(), fc.constant(undefined)),
           flag: fc.oneof(fc.boolean(), fc.string(), fc.constant(undefined)),
         }),
         (sample) => {

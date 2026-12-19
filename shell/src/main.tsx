@@ -46,7 +46,11 @@ if ('serviceWorker' in navigator) {
   try {
     if (__APP_VERSION__ === 'dev') return;
     const url = new URL(window.location.href);
-    if (url.searchParams.has('code') || url.searchParams.has('state') || url.searchParams.has('error')) {
+    if (
+      url.searchParams.has('code') ||
+      url.searchParams.has('state') ||
+      url.searchParams.has('error')
+    ) {
       return; // OAuth callback — never disrupt
     }
     if (url.searchParams.has('noupdate')) return;

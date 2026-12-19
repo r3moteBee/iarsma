@@ -16,9 +16,10 @@ import { Button, Dialog, EmptyState, Notice, Skeleton } from '../components/inde
 import styles from './files-view.module.css';
 
 // Lazy import — splits the Monaco editor bundle (~3MB) into a separate chunk.
-const MonacoEditor = lazy(() =>
-  import('@monaco-editor/react').then((m) => ({ default: m.Editor })),
-);
+// Goes through ./monaco/setup so the editor comes from the bundled
+// `monaco-editor` package, never the loader's default CDN (CSP: script-src
+// 'self').
+const MonacoEditor = lazy(() => import('./monaco/setup.js').then((m) => ({ default: m.Editor })));
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -46,7 +47,11 @@ export type CommitHistoryEntry = {
 };
 
 export type FilesViewProps = {
-  readonly config: { readonly owner: string; readonly repo: string; readonly branch: string } | null;
+  readonly config: {
+    readonly owner: string;
+    readonly repo: string;
+    readonly branch: string;
+  } | null;
   readonly tree: readonly FileTreeNode[];
   readonly selectedPath: string | null;
   readonly selectedContent: FileContent | null;
@@ -56,7 +61,12 @@ export type FilesViewProps = {
   readonly error?: string | null;
   readonly onSelectPath: (path: string) => void;
   readonly onExpandDir: (path: string) => Promise<readonly FileTreeNode[]>;
-  readonly onSave: (path: string, newContent: string, sha: string, message: string) => Promise<void>;
+  readonly onSave: (
+    path: string,
+    newContent: string,
+    sha: string,
+    message: string,
+  ) => Promise<void>;
   readonly onDisconnect?: () => void;
   /** Optional callback for the empty-state "Connect to GitHub" button (e.g. navigate to settings). */
   readonly onOpenSettings?: () => void;
@@ -229,8 +239,7 @@ function ConnectedFilesView({
 
   const isText = isTextFile(selectedContent);
   const originalContent = selectedContent !== null ? decodeContent(selectedContent) : '';
-  const isModified =
-    selectedContent !== null && isText && editorBuffer !== originalContent;
+  const isModified = selectedContent !== null && isText && editorBuffer !== originalContent;
 
   const handleEditorChange = useCallback((value: string | undefined) => {
     setEditorBuffer(value ?? '');
@@ -367,7 +376,8 @@ function ConnectedFilesView({
           ) : (
             <div className={styles['binaryView']}>
               <p>
-                Binary file <span className={styles['binaryMeta']}>({formatBytes(selectedContent.size)})</span>
+                Binary file{' '}
+                <span className={styles['binaryMeta']}>({formatBytes(selectedContent.size)})</span>
               </p>
               <Button variant="primary" onClick={handleDownload}>
                 Download
@@ -476,7 +486,9 @@ function TreeNode({ node, depth, selectedPath, onSelectPath, onExpandDir }: Tree
     <li role="treeitem" aria-expanded={node.type === 'dir' ? expanded : undefined}>
       <button
         type="button"
-        className={[styles['treeItem'], isSelected ? styles['treeItemSelected'] : ''].filter(Boolean).join(' ')}
+        className={[styles['treeItem'], isSelected ? styles['treeItemSelected'] : '']
+          .filter(Boolean)
+          .join(' ')}
         onClick={handleClick}
         style={indent}
         aria-current={isSelected ? 'true' : undefined}
@@ -543,11 +555,7 @@ function CommitDialog({
           <Button variant="secondary" onClick={onCancel} disabled={isSaving}>
             Cancel
           </Button>
-          <Button
-            variant="primary"
-            onClick={onCommit}
-            disabled={isSaving || message.trim() === ''}
-          >
+          <Button variant="primary" onClick={onCommit} disabled={isSaving || message.trim() === ''}>
             {isSaving ? 'Committing...' : 'Commit'}
           </Button>
         </div>

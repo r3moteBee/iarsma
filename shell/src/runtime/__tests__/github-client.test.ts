@@ -11,11 +11,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import {
-  githubClient,
-  isBinaryPath,
-  type GitHubConfig,
-} from '../github-client.js';
+import { githubClient, isBinaryPath, type GitHubConfig } from '../github-client.js';
 
 const CONFIG: GitHubConfig = {
   token: 'ghp_test',
@@ -26,16 +22,12 @@ const CONFIG: GitHubConfig = {
 
 type FetchSpy = ReturnType<typeof makeFetchSpy>;
 
-function makeFetchSpy(
-  body: string,
-  init: { status?: number; statusText?: string } = {},
-) {
+function makeFetchSpy(body: string, init: { status?: number; statusText?: string } = {}) {
   const status = init.status ?? 200;
   const impl: typeof fetch = async () =>
     new Response(body, {
       status,
-      statusText:
-        init.statusText ?? (status >= 200 && status < 300 ? 'OK' : 'Error'),
+      statusText: init.statusText ?? (status >= 200 && status < 300 ? 'OK' : 'Error'),
       headers: { 'Content-Type': 'application/json' },
     });
   return vi.fn<typeof fetch>(impl);
@@ -88,9 +80,7 @@ describe('githubClient.list', () => {
 
     // URL encodes segments individually, preserves '/'.
     const { url, init } = callOf(fetchSpy);
-    expect(url).toBe(
-      'https://api.github.com/repos/octocat/demo/contents/src?ref=main',
-    );
+    expect(url).toBe('https://api.github.com/repos/octocat/demo/contents/src?ref=main');
     const headers = new Headers(init.headers);
     expect(headers.get('Authorization')).toBe('Bearer ghp_test');
     expect(headers.get('Accept')).toBe('application/vnd.github+json');
@@ -129,9 +119,7 @@ describe('githubClient.list', () => {
     const fetchSpy = makeFetchSpy('{"message":"Not Found"}', { status: 404 });
     const client = githubClient(CONFIG, { fetchImpl: fetchSpy });
 
-    await expect(client.list('missing')).rejects.toThrow(
-      /github list missing: 404/,
-    );
+    await expect(client.list('missing')).rejects.toThrow(/github list missing: 404/);
   });
 });
 
@@ -211,9 +199,7 @@ describe('githubClient.write', () => {
     });
 
     const { url, init } = callOf(fetchSpy);
-    expect(url).toBe(
-      'https://api.github.com/repos/octocat/demo/contents/notes/today.md',
-    );
+    expect(url).toBe('https://api.github.com/repos/octocat/demo/contents/notes/today.md');
     expect(init.method).toBe('PUT');
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(body.message).toBe('docs: add note');
@@ -244,9 +230,7 @@ describe('githubClient.write', () => {
       status: 422,
     });
     const client = githubClient(CONFIG, { fetchImpl: fetchSpy });
-    await expect(client.write('x.md', 'x', 'm')).rejects.toThrow(
-      /github write x.md: 422/,
-    );
+    await expect(client.write('x.md', 'x', 'm')).rejects.toThrow(/github write x.md: 422/);
   });
 });
 
@@ -268,9 +252,7 @@ describe('githubClient.delete', () => {
     expect(result).toEqual({ sha: 'd1', url: 'https://example/d1' });
 
     const { url, init } = callOf(fetchSpy);
-    expect(url).toBe(
-      'https://api.github.com/repos/octocat/demo/contents/old.md',
-    );
+    expect(url).toBe('https://api.github.com/repos/octocat/demo/contents/old.md');
     expect(init.method).toBe('DELETE');
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(body.message).toBe('chore: remove');
@@ -281,9 +263,7 @@ describe('githubClient.delete', () => {
   it('throws on non-2xx responses', async () => {
     const fetchSpy = makeFetchSpy('{"message":"Conflict"}', { status: 409 });
     const client = githubClient(CONFIG, { fetchImpl: fetchSpy });
-    await expect(client.delete('x.md', 'm', 's')).rejects.toThrow(
-      /github delete x.md: 409/,
-    );
+    await expect(client.delete('x.md', 'm', 's')).rejects.toThrow(/github delete x.md: 409/);
   });
 });
 
@@ -346,9 +326,7 @@ describe('githubClient.history', () => {
   it('throws on non-2xx responses', async () => {
     const fetchSpy = makeFetchSpy('{"message":"err"}', { status: 500 });
     const client = githubClient(CONFIG, { fetchImpl: fetchSpy });
-    await expect(client.history('x.md')).rejects.toThrow(
-      /github history x.md: 500/,
-    );
+    await expect(client.history('x.md')).rejects.toThrow(/github history x.md: 500/);
   });
 });
 

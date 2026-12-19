@@ -17,9 +17,7 @@
  * gating); for now, every authenticated MCP caller can invoke this.
  */
 
-import {
-  session as jmapClientSession,
-} from '@iarsma/wasm-bindings/jmap-client';
+import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
 import { resolveBearer } from './_resolve-bearer.js';
 import {
@@ -28,10 +26,7 @@ import {
   SessionGetConfigError as JmapConfigError,
 } from './session-get.js';
 
-export {
-  JmapConfigError as MailDraftConfigError,
-  loadSessionGetDeps as loadMailDraftDeps,
-};
+export { JmapConfigError as MailDraftConfigError, loadSessionGetDeps as loadMailDraftDeps };
 export type MailDraftDeps = JmapDeps;
 
 type EmailAddress = {
@@ -69,10 +64,7 @@ export type MailDraftResult = {
   readonly size: number;
 };
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 export function createMailDraftHandler(deps: MailDraftDeps): ToolHandler {
   return async (input, ctx) => {
@@ -129,9 +121,7 @@ export function createMailDraftHandler(deps: MailDraftDeps): ToolHandler {
     try {
       session = jmapClientSession.parseSession(sessionBody);
     } catch (e) {
-      throw new Error(
-        `JMAP session response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP session response could not be parsed: ${describe(e)}`);
     }
     const body = buildRequestBody({
       accountId: session.primaryAccountIdMail,
@@ -151,10 +141,7 @@ export function createMailDraftHandler(deps: MailDraftDeps): ToolHandler {
   };
 }
 
-function buildRequestBody(opts: {
-  accountId: string;
-  params: MailDraftInput;
-}): string {
+function buildRequestBody(opts: { accountId: string; params: MailDraftInput }): string {
   const { accountId, params } = opts;
   const bodyParts: Array<{ partId: string; type: string }> = [];
   const bodyValues: Record<string, { value: string }> = {};
@@ -170,17 +157,12 @@ function buildRequestBody(opts: {
     bodyValues[partId] = { value: params.bodyHtml };
   }
   const bodyStructure =
-    bodyParts.length === 1
-      ? bodyParts[0]
-      : { type: 'multipart/alternative', subParts: bodyParts };
+    bodyParts.length === 1 ? bodyParts[0] : { type: 'multipart/alternative', subParts: bodyParts };
 
   const email: Record<string, unknown> = {
     mailboxIds: { [params.mailboxId]: true },
     keywords: { $draft: true },
-    from:
-      params.from.name !== undefined
-        ? [params.from]
-        : [{ email: params.from.email }],
+    from: params.from.name !== undefined ? [params.from] : [{ email: params.from.email }],
     to: params.to.map((a) => (a.name !== undefined ? a : { email: a.email })),
     subject: params.subject,
     bodyStructure,
@@ -196,9 +178,7 @@ function buildRequestBody(opts: {
     email.inReplyTo = [params.inReplyTo];
   }
   if (params.references !== undefined) {
-    email.references = params.references
-      .split(/\s+/)
-      .filter((s) => s.length > 0);
+    email.references = params.references.split(/\s+/).filter((s) => s.length > 0);
   }
   if (params.attachments !== undefined && params.attachments.length > 0) {
     email.attachments = params.attachments.map((a) => ({
@@ -230,9 +210,7 @@ function parseEmailSetResponse(body: string): MailDraftResult {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw new Error(
-      `Email/set response could not be parsed: ${describe(e)}`,
-    );
+    throw new Error(`Email/set response could not be parsed: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw new Error('Email/set response is not an object.');
@@ -335,10 +313,7 @@ function parseInput(input: unknown): MailDraftInput {
 function isEmailAddress(v: unknown): v is EmailAddress {
   if (v === null || typeof v !== 'object') return false;
   const o = v as { email?: unknown; name?: unknown };
-  return (
-    typeof o.email === 'string' &&
-    (o.name === undefined || typeof o.name === 'string')
-  );
+  return typeof o.email === 'string' && (o.name === undefined || typeof o.name === 'string');
 }
 
 function isEmailAddressList(v: unknown): v is EmailAddress[] {
@@ -359,21 +334,15 @@ async function tryFetch(
   try {
     return await fetchImpl(url, init);
   } catch (e) {
-    throw new Error(
-      `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
 function requireOk(response: Response, label: string): void {
   if (response.ok) return;
   const code =
-    response.status === 401 || response.status === 403
-      ? 'unauthorized'
-      : 'jmap_http_error';
-  const err = new Error(
-    `${label} returned ${response.status} ${response.statusText}`,
-  );
+    response.status === 401 || response.status === 403 ? 'unauthorized' : 'jmap_http_error';
+  const err = new Error(`${label} returned ${response.status} ${response.statusText}`);
   (err as Error & { code?: string }).code = code;
   throw err;
 }

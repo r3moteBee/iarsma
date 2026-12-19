@@ -6,11 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  KEYBOARD_BINDINGS,
-  SCOPE_LABELS,
-  bindingsByScope,
-} from '../keyboard-bindings.js';
+import { KEYBOARD_BINDINGS, SCOPE_LABELS, bindingsByScope } from '../keyboard-bindings.js';
 
 describe('KEYBOARD_BINDINGS', () => {
   it('declares the binding set with the expected counts per scope', () => {
@@ -32,9 +28,7 @@ describe('KEYBOARD_BINDINGS', () => {
   });
 
   it('declares the question-mark binding (anchor for the help overlay)', () => {
-    const helpBinding = KEYBOARD_BINDINGS.find(
-      (b) => b.keys === '?' && b.scope === 'global',
-    );
+    const helpBinding = KEYBOARD_BINDINGS.find((b) => b.keys === '?' && b.scope === 'global');
     expect(helpBinding).toBeDefined();
     expect(helpBinding?.action.toLowerCase()).toContain('keyboard help');
   });

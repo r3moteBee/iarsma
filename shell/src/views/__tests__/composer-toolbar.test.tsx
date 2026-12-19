@@ -261,29 +261,17 @@ describe('ComposerToolbar — active-state visualization', () => {
   it('reflects path via aria-pressed', () => {
     const stub = makeStubEditor('BODY>P>B');
     render(<ComposerToolbar editor={stub as never} />);
-    expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: 'Italic' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Italic' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('updates active state when Squire emits pathChange', () => {
     const stub = makeStubEditor('BODY>P');
     render(<ComposerToolbar editor={stub as never} />);
-    expect(screen.getByRole('button', { name: 'Italic' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('button', { name: 'Italic' })).toHaveAttribute('aria-pressed', 'false');
     stub.setPath('BODY>P>EM');
     act(() => stub.fire('pathChange'));
-    expect(screen.getByRole('button', { name: 'Italic' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Italic' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

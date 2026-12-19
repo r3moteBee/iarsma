@@ -5,7 +5,7 @@
  */
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { createSendBuffer, type SendBuffer } from '../../runtime/send-buffer.js';
 import { SendBufferProvider } from '../../runtime/send-buffer-context.js';
@@ -33,13 +33,11 @@ afterEach(cleanup);
 
 describe('SendToast', () => {
   let buffer: SendBuffer;
-  let fire: ReturnType<typeof vi.fn>;
+  let fire: Mock<(p: MailSendInput) => Promise<MailSendResult>>;
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    fire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(
-      async () => SEND_OK,
-    );
+    fire = vi.fn<(p: MailSendInput) => Promise<MailSendResult>>(async () => SEND_OK);
     buffer = createSendBuffer({ onFire: fire });
   });
   afterEach(() => vi.useRealTimers());

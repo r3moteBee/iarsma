@@ -31,10 +31,7 @@ describe('loadTools', () => {
   });
 
   it('loads a directory of valid tool registrations', async () => {
-    await fs.writeFile(
-      path.join(tmp, 'session-get.json'),
-      JSON.stringify(VALID_TOOL),
-    );
+    await fs.writeFile(path.join(tmp, 'session-get.json'), JSON.stringify(VALID_TOOL));
     const tools = await loadTools(tmp);
     expect(tools.size).toBe(1);
     const tool = tools.get('session.get');
@@ -56,9 +53,7 @@ describe('loadTools', () => {
   });
 
   it('throws ToolLoadError when the directory does not exist', async () => {
-    await expect(loadTools('/nonexistent/iarsma/tools/dir')).rejects.toBeInstanceOf(
-      ToolLoadError,
-    );
+    await expect(loadTools('/nonexistent/iarsma/tools/dir')).rejects.toBeInstanceOf(ToolLoadError);
   });
 
   it('throws ToolLoadError for invalid JSON', async () => {
