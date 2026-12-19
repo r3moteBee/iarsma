@@ -82,9 +82,7 @@ export function fileTokenStore(filePath: string): TokenStore {
           Array.isArray((e as Record<string, unknown>).scopes),
       );
       // eslint-disable-next-line no-console
-      console.error(
-        `[iarsma-mcp] loaded ${entries.length} agent token(s) from ${filePath}`,
-      );
+      console.error(`[iarsma-mcp] loaded ${entries.length} agent token(s) from ${filePath}`);
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
         // eslint-disable-next-line no-console
@@ -150,8 +148,12 @@ export function singleTokenStore(
       return constantTimeEqual(bearerToken, secret) ? resolved : null;
     },
     register(): void {},
-    remove(): null { return null; },
-    list(): readonly TokenEntry[] { return []; },
+    remove(): null {
+      return null;
+    },
+    list(): readonly TokenEntry[] {
+      return [];
+    },
     reload(): void {},
   };
 }

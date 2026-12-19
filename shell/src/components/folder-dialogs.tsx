@@ -55,14 +55,12 @@ export function CreateFolderDialog({
           Under: <strong>{parentName}</strong>
         </p>
       )}
-      <Input
-        label="Folder name"
-        value={name}
-        onChange={setName}
-        placeholder="e.g. Projects"
-      />
+      <Input label="Folder name" value={name} onChange={setName} placeholder="e.g. Projects" />
       {error !== undefined && (
-        <p role="alert" style={{ color: 'var(--color-error, #c0392b)', margin: 'var(--space-sm) 0 0' }}>
+        <p
+          role="alert"
+          style={{ color: 'var(--color-error, #c0392b)', margin: 'var(--space-sm) 0 0' }}
+        >
           {error}
         </p>
       )}
@@ -116,14 +114,12 @@ export function RenameFolderDialog({
         </>
       }
     >
-      <Input
-        label="New name"
-        value={name}
-        onChange={setName}
-        placeholder="Folder name"
-      />
+      <Input label="New name" value={name} onChange={setName} placeholder="Folder name" />
       {error !== undefined && (
-        <p role="alert" style={{ color: 'var(--color-error, #c0392b)', margin: 'var(--space-sm) 0 0' }}>
+        <p
+          role="alert"
+          style={{ color: 'var(--color-error, #c0392b)', margin: 'var(--space-sm) 0 0' }}
+        >
           {error}
         </p>
       )}
@@ -168,7 +164,10 @@ export function DeleteFolderDialog({
         {`This will move ${affectedCount} message(s) to Trash, then delete the folder.`}
       </p>
       {error !== undefined && (
-        <p role="alert" style={{ color: 'var(--color-error, #c0392b)', margin: 'var(--space-sm) 0 0' }}>
+        <p
+          role="alert"
+          style={{ color: 'var(--color-error, #c0392b)', margin: 'var(--space-sm) 0 0' }}
+        >
           {error}
         </p>
       )}

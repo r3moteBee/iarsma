@@ -3,9 +3,7 @@ import { cachedInvoker } from '../cached-invoker.js';
 import { inMemoryCacheStorage } from '../cache-storage.js';
 import type { Invoker } from '../invoker.js';
 
-function innerWithResolver(
-  map: ReadonlyMap<string, readonly string[]>,
-): Invoker {
+function innerWithResolver(map: ReadonlyMap<string, readonly string[]>): Invoker {
   return {
     async invoke() {
       throw new Error('not used');

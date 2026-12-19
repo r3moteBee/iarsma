@@ -14,9 +14,7 @@
  * Follows the same handler factory pattern as `mail-draft.ts`.
  */
 
-import {
-  session as jmapClientSession,
-} from '@iarsma/wasm-bindings/jmap-client';
+import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
 import { resolveBearer } from './_resolve-bearer.js';
 import {
@@ -25,10 +23,7 @@ import {
   SessionGetConfigError as JmapConfigError,
 } from './session-get.js';
 
-export {
-  JmapConfigError as MailSendConfigError,
-  loadSessionGetDeps as loadMailSendDeps,
-};
+export { JmapConfigError as MailSendConfigError, loadSessionGetDeps as loadMailSendDeps };
 export type MailSendDeps = JmapDeps;
 
 type EmailAddress = {
@@ -110,9 +105,6 @@ export function createMailSendHandler(deps: MailSendDeps): ToolHandler {
 
     // Commit branch: resolve session, POST chained Email/set +
     // EmailSubmission/set.
-    if (params.bodyText === undefined && params.bodyHtml === undefined) {
-      throw badInput('mail.send requires at least one of bodyText or bodyHtml');
-    }
     const fetchImpl = deps.fetch ?? fetch;
     const sessionUrl = `${deps.jmapBaseUrl.replace(/\/$/, '')}/.well-known/jmap`;
     const sessionResponse = await tryFetch(fetchImpl, sessionUrl, {
@@ -128,9 +120,7 @@ export function createMailSendHandler(deps: MailSendDeps): ToolHandler {
     try {
       session = jmapClientSession.parseSession(sessionBody);
     } catch (e) {
-      throw new Error(
-        `JMAP session response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP session response could not be parsed: ${describe(e)}`);
     }
     const body = buildRequestBody({
       accountId: session.primaryAccountIdMail,
@@ -150,10 +140,7 @@ export function createMailSendHandler(deps: MailSendDeps): ToolHandler {
   };
 }
 
-function buildRequestBody(opts: {
-  accountId: string;
-  params: MailSendInput;
-}): string {
+function buildRequestBody(opts: { accountId: string; params: MailSendInput }): string {
   const { accountId, params } = opts;
   const bodyParts: Array<{ partId: string; type: string }> = [];
   const bodyValues: Record<string, { value: string }> = {};
@@ -169,17 +156,12 @@ function buildRequestBody(opts: {
     bodyValues[partId] = { value: params.bodyHtml };
   }
   const bodyStructure =
-    bodyParts.length === 1
-      ? bodyParts[0]
-      : { type: 'multipart/alternative', subParts: bodyParts };
+    bodyParts.length === 1 ? bodyParts[0] : { type: 'multipart/alternative', subParts: bodyParts };
 
   const email: Record<string, unknown> = {
     mailboxIds: { [params.sentMailboxId]: true },
     keywords: { $seen: true },
-    from:
-      params.from.name !== undefined
-        ? [params.from]
-        : [{ email: params.from.email }],
+    from: params.from.name !== undefined ? [params.from] : [{ email: params.from.email }],
     to: params.to.map((a) => (a.name !== undefined ? a : { email: a.email })),
     subject: params.subject,
     bodyStructure,
@@ -195,9 +177,7 @@ function buildRequestBody(opts: {
     email.inReplyTo = [params.inReplyTo];
   }
   if (params.references !== undefined) {
-    email.references = params.references
-      .split(/\s+/)
-      .filter((s) => s.length > 0);
+    email.references = params.references.split(/\s+/).filter((s) => s.length > 0);
   }
   if (params.attachments !== undefined && params.attachments.length > 0) {
     email.attachments = params.attachments.map((a) => ({
@@ -246,9 +226,7 @@ function parseEmailSubmissionSetResponse(body: string): MailSendResult {
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw new Error(
-      `Email/set+EmailSubmission/set response could not be parsed: ${describe(e)}`,
-    );
+    throw new Error(`Email/set+EmailSubmission/set response could not be parsed: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw new Error('Send response is not an object.');
@@ -308,9 +286,7 @@ function parseEmailSubmissionSetResponse(body: string): MailSendResult {
       throw err;
     }
   }
-  const createdSub = subResult.created?.['s0'] as
-    | { id?: string; sendAt?: string }
-    | undefined;
+  const createdSub = subResult.created?.['s0'] as { id?: string; sendAt?: string } | undefined;
   if (createdSub === undefined || typeof createdSub.id !== 'string') {
     throw new Error('EmailSubmission/set created["s0"] is missing required fields.');
   }
@@ -383,16 +359,18 @@ function parseInput(input: unknown): MailSendInput {
     if (!Array.isArray(i.attachments)) throw badInput('attachments must be an array');
     Object.assign(out, { attachments: i.attachments as AttachmentRef[] });
   }
+  // Checked here, not only on commit, so a preview (and the approval an
+  // agent commit becomes, D-062) can't be queued for a send that would fail.
+  if (out.bodyText === undefined && out.bodyHtml === undefined) {
+    throw badInput('mail.send requires at least one of bodyText or bodyHtml');
+  }
   return out;
 }
 
 function isEmailAddress(v: unknown): v is EmailAddress {
   if (v === null || typeof v !== 'object') return false;
   const o = v as { email?: unknown; name?: unknown };
-  return (
-    typeof o.email === 'string' &&
-    (o.name === undefined || typeof o.name === 'string')
-  );
+  return typeof o.email === 'string' && (o.name === undefined || typeof o.name === 'string');
 }
 
 function isEmailAddressList(v: unknown): v is EmailAddress[] {
@@ -413,21 +391,15 @@ async function tryFetch(
   try {
     return await fetchImpl(url, init);
   } catch (e) {
-    throw new Error(
-      `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
 function requireOk(response: Response, label: string): void {
   if (response.ok) return;
   const code =
-    response.status === 401 || response.status === 403
-      ? 'unauthorized'
-      : 'jmap_http_error';
-  const err = new Error(
-    `${label} returned ${response.status} ${response.statusText}`,
-  );
+    response.status === 401 || response.status === 403 ? 'unauthorized' : 'jmap_http_error';
+  const err = new Error(`${label} returned ${response.status} ${response.statusText}`);
   (err as Error & { code?: string }).code = code;
   throw err;
 }

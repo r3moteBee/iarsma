@@ -10,13 +10,7 @@ type DialogProps = {
   readonly footer?: ReactNode;
 };
 
-export function Dialog({
-  open,
-  onClose,
-  title,
-  children,
-  footer,
-}: DialogProps) {
+export function Dialog({ open, onClose, title, children, footer }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   // Tie the <dialog> to its visible heading so screen readers announce
   // the title as the dialog's accessible name (and tests can query
@@ -54,7 +48,9 @@ export function Dialog({
       }}
     >
       <div className={styles['header']}>
-        <h2 id={titleId} className={styles['title']}>{title}</h2>
+        <h2 id={titleId} className={styles['title']}>
+          {title}
+        </h2>
         <button
           type="button"
           className={styles['closeButton']}
@@ -65,9 +61,7 @@ export function Dialog({
         </button>
       </div>
       <div className={styles['body']}>{children}</div>
-      {footer !== undefined && (
-        <div className={styles['footer']}>{footer}</div>
-      )}
+      {footer !== undefined && <div className={styles['footer']}>{footer}</div>}
     </dialog>
   );
 }

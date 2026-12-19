@@ -77,7 +77,9 @@ export function CommandPalette({ open, onClose, items }: CommandPaletteProps) {
   return (
     <div
       className={styles.backdrop}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       role="presentation"
     >
       <div className={styles.panel} role="dialog" aria-label="Command palette">
@@ -107,13 +109,9 @@ export function CommandPalette({ open, onClose, items }: CommandPaletteProps) {
                 onClick={() => execute(i)}
                 onMouseEnter={() => setSelectedIndex(i)}
               >
-                {item.icon !== undefined && (
-                  <span className={styles.itemIcon}>{item.icon}</span>
-                )}
+                {item.icon !== undefined && <span className={styles.itemIcon}>{item.icon}</span>}
                 <span className={styles.itemLabel}>{item.label}</span>
-                {item.hint !== undefined && (
-                  <span className={styles.itemHint}>{item.hint}</span>
-                )}
+                {item.hint !== undefined && <span className={styles.itemHint}>{item.hint}</span>}
               </div>
             ))
           )}

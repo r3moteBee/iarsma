@@ -34,9 +34,7 @@ describe('tokenize', () => {
 
 describe('segment', () => {
   it('returns one non-match segment for empty token list', () => {
-    expect(segment('hello world', [])).toEqual([
-      { text: 'hello world', match: false },
-    ]);
+    expect(segment('hello world', [])).toEqual([{ text: 'hello world', match: false }]);
   });
 
   it('returns empty array for empty text', () => {
@@ -68,9 +66,7 @@ describe('segment', () => {
   it('merges adjacent matches into one segment', () => {
     // Two consecutive matches with no gap should not produce two
     // separate `<mark>` elements (which would add a visible seam).
-    expect(segment('foobar', ['foo', 'bar'])).toEqual([
-      { text: 'foobar', match: true },
-    ]);
+    expect(segment('foobar', ['foo', 'bar'])).toEqual([{ text: 'foobar', match: true }]);
   });
 
   it('matches inside a larger word (substring, not whole-word only)', () => {
@@ -112,9 +108,7 @@ describe('Highlight (component)', () => {
   });
 
   it('wraps matches in <mark> with the original casing preserved', () => {
-    const { container } = render(
-      <Highlight text="Hello World" tokens={['hello']} />,
-    );
+    const { container } = render(<Highlight text="Hello World" tokens={['hello']} />);
     const mark = container.querySelector('mark');
     expect(mark).not.toBeNull();
     expect(mark?.textContent).toBe('Hello');

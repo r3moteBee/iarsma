@@ -33,9 +33,7 @@ export type EventListItemLike = {
 };
 
 /** First non-empty location name in the JSCalendar `locations` map. */
-function primaryLocation(
-  locations: EventListItemLike['locations'],
-): string | undefined {
+function primaryLocation(locations: EventListItemLike['locations']): string | undefined {
   if (locations === undefined) return undefined;
   for (const loc of Object.values(locations)) {
     if (loc.name !== undefined && loc.name.trim() !== '') return loc.name;
@@ -48,8 +46,7 @@ export function toCalendarViewEvent(
   colorByCalId: ReadonlyMap<string, string | undefined>,
 ): CalendarViewEvent {
   const ids = evt.calendarIds;
-  const calId =
-    ids !== undefined ? Object.keys(ids).find((k) => ids[k] === true) : undefined;
+  const calId = ids !== undefined ? Object.keys(ids).find((k) => ids[k] === true) : undefined;
   const color = calId !== undefined ? colorByCalId.get(calId) : undefined;
   // Flatten the JSCalendar participants map; alphabetic-by-email keeps
   // badge rendering stable across refreshes.

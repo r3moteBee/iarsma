@@ -143,9 +143,7 @@ export function Composer(props: ComposerProps) {
       // React warning that comes from contentEditable + descendants.
       suppressContentEditableWarning
       {...(id !== undefined ? { id } : {})}
-      {...(placeholder !== undefined
-        ? { 'data-placeholder': placeholder }
-        : {})}
+      {...(placeholder !== undefined ? { 'data-placeholder': placeholder } : {})}
       data-testid="composer-root"
       style={{
         minHeight: '8em',

@@ -19,9 +19,11 @@ afterEach(async () => {
 
 function makeStubExchanger(stub: Partial<Exchanger>): Exchanger {
   return {
-    exchange: stub.exchange ?? (async () => {
-      throw new Error('exchange not stubbed');
-    }),
+    exchange:
+      stub.exchange ??
+      (async () => {
+        throw new Error('exchange not stubbed');
+      }),
   };
 }
 

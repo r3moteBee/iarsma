@@ -13,12 +13,12 @@
     "test": "vitest run",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -b --noEmit",
-    "fmt": "prettier --write src",
-    "fmt:check": "prettier --check src"
+    "fmt": "prettier --ignore-path ../.gitignore --write src",
+    "fmt:check": "prettier --ignore-path ../.gitignore --check src"
   },
   "dependencies": {
     "@iarsma/wasm-bindings": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^3.23.8"
   },
   "devDependencies": {
@@ -26,6 +26,6 @@
     "eslint": "^9.13.0",
     "tsx": "^4.19.1",
     "typescript": "^5.6.3",
-    "vitest": "^3.2.6"
+    "vitest": "^4.1.12"
   }
 }

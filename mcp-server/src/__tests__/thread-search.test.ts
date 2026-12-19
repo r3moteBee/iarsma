@@ -22,10 +22,7 @@ const EMAIL_QUERY_BODY = readFileSync(
   'utf8',
 );
 
-function makeTwoStageFetch(
-  sessionBody: string,
-  queryBody: string,
-): typeof fetch {
+function makeTwoStageFetch(sessionBody: string, queryBody: string): typeof fetch {
   let call = 0;
   return vi.fn(async () => {
     call += 1;
@@ -51,8 +48,10 @@ describe('createThreadSearchHandler — happy path', () => {
     };
     expect(result.threads.length).toBeGreaterThan(0);
     // Inspect the POST body the handler sent.
-    const call2 = (fetchSpy as unknown as { mock: { calls: unknown[] } })
-      .mock.calls[1] as [string, RequestInit];
+    const call2 = (fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls[1] as [
+      string,
+      RequestInit,
+    ];
     const body = JSON.parse(call2[1].body as string) as {
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };
@@ -68,8 +67,10 @@ describe('createThreadSearchHandler — happy path', () => {
       fetch: fetchSpy,
     });
     await handler({ query: 'q', inMailboxId: 'Mb-inbox' }, ctx);
-    const call2 = (fetchSpy as unknown as { mock: { calls: unknown[] } })
-      .mock.calls[1] as [string, RequestInit];
+    const call2 = (fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls[1] as [
+      string,
+      RequestInit,
+    ];
     const body = JSON.parse(call2[1].body as string) as {
       methodCalls: Array<[string, Record<string, unknown>, string]>;
     };

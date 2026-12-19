@@ -87,7 +87,11 @@ const BLOB_UPLOAD_OK = jsonStr({
 
 const FILENODE_SET_CREATE_OK = jsonStr({
   methodResponses: [
-    ['FileNode/set', { accountId: ACCOUNT_ID, newState: 'sa1', created: { n1: { id: 'node-1' } } }, 'c1'],
+    [
+      'FileNode/set',
+      { accountId: ACCOUNT_ID, newState: 'sa1', created: { n1: { id: 'node-1' } } },
+      'c1',
+    ],
   ],
 });
 
@@ -216,7 +220,7 @@ describe('jmapInvoker — label.list', () => {
       blobDownloads: [blobBody],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('label.list', {}) as { labels: Array<{ key: string }> };
+    const result = (await inv.invoke('label.list', {})) as { labels: Array<{ key: string }> };
     expect(result.labels).toHaveLength(2);
     expect(result.labels[0]?.key).toBe('work');
     expect(result.labels[1]?.key).toBe('personal');
@@ -230,13 +234,13 @@ describe('jmapInvoker — label.create', () => {
     // readRegistry(create-check) + writeRegistry(readRegistry + upload + FileNode/set)
     const { fetch: fetchMock } = makeFetch({
       apiBodies: [
-        filenodeEmptyResponse(),          // readRegistry: no existing registry
-        filenodeEmptyResponse(),          // writeRegistry → readRegistry
-        FILENODE_SET_CREATE_OK,           // writeRegistry → FileNode/set
+        filenodeEmptyResponse(), // readRegistry: no existing registry
+        filenodeEmptyResponse(), // writeRegistry → readRegistry
+        FILENODE_SET_CREATE_OK, // writeRegistry → FileNode/set
       ],
     });
     const inv = makeInvoker(fetchMock);
-    const result = await inv.invoke('label.create', { name: 'Invoker Test' }) as { key: string };
+    const result = (await inv.invoke('label.create', { name: 'Invoker Test' })) as { key: string };
     expect(result.key).toBe('invoker_test');
   });
 
@@ -254,9 +258,9 @@ describe('jmapInvoker — label.create', () => {
       blobDownloads: [blobBody],
     });
     const inv = makeInvoker(fetchMock);
-    await expect(
-      inv.invoke('label.create', { name: 'One More' }),
-    ).rejects.toMatchObject({ code: 'label_limit_reached' });
+    await expect(inv.invoke('label.create', { name: 'One More' })).rejects.toMatchObject({
+      code: 'label_limit_reached',
+    });
   });
 });
 
@@ -327,11 +331,11 @@ describe('jmapInvoker — label.delete', () => {
     const [fg2, b2] = filenodeWithRegistry(registry);
     const { fetch: fetchMock, apiCalls } = makeFetch({
       apiBodies: [
-        fg1,                               // readRegistry: delete check
-        emailQueryResponse(msgIds),        // query: 3 ids (< 500 → partial, done)
-        emailSetUpdateOk(msgIds),          // set: untag 3
-        fg2,                               // writeRegistry → readRegistry
-        FILENODE_SET_UPDATE_OK,            // writeRegistry → FileNode/set
+        fg1, // readRegistry: delete check
+        emailQueryResponse(msgIds), // query: 3 ids (< 500 → partial, done)
+        emailSetUpdateOk(msgIds), // set: untag 3
+        fg2, // writeRegistry → readRegistry
+        FILENODE_SET_UPDATE_OK, // writeRegistry → FileNode/set
       ],
       blobDownloads: [b1, b2],
     });
@@ -353,9 +357,9 @@ describe('jmapInvoker — label.delete', () => {
       blobDownloads: [b1],
     });
     const inv = makeInvoker(fetchMock);
-    await expect(
-      inv.invoke('label.delete', { key: 'missing' }),
-    ).rejects.toMatchObject({ code: 'label_not_found' });
+    await expect(inv.invoke('label.delete', { key: 'missing' })).rejects.toMatchObject({
+      code: 'label_not_found',
+    });
   });
 });
 

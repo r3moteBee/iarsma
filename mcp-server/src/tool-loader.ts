@@ -69,19 +69,13 @@ export async function loadTools(toolsDir: string): Promise<Map<string, ToolRegis
     try {
       raw = await fs.readFile(fullPath, 'utf-8');
     } catch (e) {
-      throw new ToolLoadError(
-        `Failed to read tool file: ${(e as Error).message}`,
-        fullPath,
-      );
+      throw new ToolLoadError(`Failed to read tool file: ${(e as Error).message}`, fullPath);
     }
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
     } catch (e) {
-      throw new ToolLoadError(
-        `Invalid JSON in tool file: ${(e as Error).message}`,
-        fullPath,
-      );
+      throw new ToolLoadError(`Invalid JSON in tool file: ${(e as Error).message}`, fullPath);
     }
     const result = ToolRegistrationSchema.safeParse(parsed);
     if (!result.success) {
@@ -91,10 +85,7 @@ export async function loadTools(toolsDir: string): Promise<Map<string, ToolRegis
       );
     }
     if (tools.has(result.data.name)) {
-      throw new ToolLoadError(
-        `Duplicate tool name: ${result.data.name}`,
-        fullPath,
-      );
+      throw new ToolLoadError(`Duplicate tool name: ${result.data.name}`, fullPath);
     }
     tools.set(result.data.name, result.data);
   }

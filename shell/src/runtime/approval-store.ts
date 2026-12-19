@@ -35,7 +35,9 @@ export type CreateApprovalInput = Omit<ApprovalRequest, 'id' | 'status'>;
 export interface ApprovalStore {
   ensureMailbox(): Promise<string>;
   create(input: CreateApprovalInput): Promise<string>;
-  list(filter?: { status?: 'pending' | 'approved' | 'denied' }): Promise<readonly ApprovalRequest[]>;
+  list(filter?: {
+    status?: 'pending' | 'approved' | 'denied';
+  }): Promise<readonly ApprovalRequest[]>;
   get(approvalId: string): Promise<ApprovalRequest | null>;
   approve(approvalId: string): Promise<void>;
   deny(approvalId: string): Promise<void>;
@@ -73,7 +75,9 @@ export function inMemoryApprovalStore(): ApprovalStore {
       return id;
     },
 
-    async list(filter?: { status?: 'pending' | 'approved' | 'denied' }): Promise<readonly ApprovalRequest[]> {
+    async list(filter?: {
+      status?: 'pending' | 'approved' | 'denied';
+    }): Promise<readonly ApprovalRequest[]> {
       const all = Array.from(items.values());
       if (filter?.status !== undefined) {
         return all.filter((r) => r.status === filter.status);
@@ -107,10 +111,7 @@ export function inMemoryApprovalStore(): ApprovalStore {
 // JMAP implementation
 // ──────────────────────────────────────────────────────────────────────
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 const APPROVAL_MAILBOX_NAME = 'Approvals';
 
@@ -126,18 +127,14 @@ function summarize(input: CreateApprovalInput): string {
 }
 
 /** Map a JMAP keywords object to an approval status. */
-function keywordsToStatus(
-  keywords: Record<string, boolean>,
-): 'pending' | 'approved' | 'denied' {
+function keywordsToStatus(keywords: Record<string, boolean>): 'pending' | 'approved' | 'denied' {
   if (keywords[KEYWORD_APPROVED] === true) return 'approved';
   if (keywords[KEYWORD_DENIED] === true) return 'denied';
   return 'pending';
 }
 
 /** Map a status to the JMAP keyword filter condition. */
-function statusToKeywordFilter(
-  status: 'pending' | 'approved' | 'denied',
-): Record<string, unknown> {
+function statusToKeywordFilter(status: 'pending' | 'approved' | 'denied'): Record<string, unknown> {
   switch (status) {
     case 'pending':
       return { hasKeyword: KEYWORD_PENDING };
@@ -220,7 +217,7 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
           ],
         ],
       });
-      const queryResult = await jmapPost(session, queryBody) as {
+      const queryResult = (await jmapPost(session, queryBody)) as {
         methodResponses: Array<[string, { ids?: string[] }, string]>;
       };
       const queryResp = queryResult.methodResponses[0];
@@ -248,11 +245,17 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
           ],
         ],
       });
-      const createResult = await jmapPost(session, createBody) as {
-        methodResponses: Array<[string, {
-          created?: Record<string, { id?: string }>;
-          notCreated?: Record<string, { type?: string; description?: string }>;
-        }, string]>;
+      const createResult = (await jmapPost(session, createBody)) as {
+        methodResponses: Array<
+          [
+            string,
+            {
+              created?: Record<string, { id?: string }>;
+              notCreated?: Record<string, { type?: string; description?: string }>;
+            },
+            string,
+          ]
+        >;
       };
       const createResp = createResult.methodResponses[0];
       if (createResp === undefined || createResp[0] !== 'Mailbox/set') {
@@ -298,11 +301,17 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
         ],
       });
 
-      const result = await jmapPost(session, body) as {
-        methodResponses: Array<[string, {
-          created?: Record<string, { id?: string }>;
-          notCreated?: Record<string, { type?: string; description?: string }>;
-        }, string]>;
+      const result = (await jmapPost(session, body)) as {
+        methodResponses: Array<
+          [
+            string,
+            {
+              created?: Record<string, { id?: string }>;
+              notCreated?: Record<string, { type?: string; description?: string }>;
+            },
+            string,
+          ]
+        >;
       };
       const resp = result.methodResponses[0];
       if (resp === undefined || resp[0] !== 'Email/set') {
@@ -324,7 +333,9 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
       return created.id;
     },
 
-    async list(filter?: { status?: 'pending' | 'approved' | 'denied' }): Promise<readonly ApprovalRequest[]> {
+    async list(filter?: {
+      status?: 'pending' | 'approved' | 'denied';
+    }): Promise<readonly ApprovalRequest[]> {
       const session = await getSession();
       const accountId = session.primaryAccountIdMail;
       const mailboxId = await this.ensureMailbox();
@@ -361,7 +372,7 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
         ],
       });
 
-      const result = await jmapPost(session, body) as {
+      const result = (await jmapPost(session, body)) as {
         methodResponses: Array<[string, Record<string, unknown>, string]>;
       };
       const getResp = result.methodResponses[1];
@@ -392,7 +403,7 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
         ],
       });
 
-      const result = await jmapPost(session, body) as {
+      const result = (await jmapPost(session, body)) as {
         methodResponses: Array<[string, { list?: unknown[]; notFound?: string[] }, string]>;
       };
       const resp = result.methodResponses[0];
@@ -429,11 +440,17 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
         ],
       });
 
-      const result = await jmapPost(session, body) as {
-        methodResponses: Array<[string, {
-          updated?: Record<string, unknown>;
-          notUpdated?: Record<string, { type?: string; description?: string }>;
-        }, string]>;
+      const result = (await jmapPost(session, body)) as {
+        methodResponses: Array<
+          [
+            string,
+            {
+              updated?: Record<string, unknown>;
+              notUpdated?: Record<string, { type?: string; description?: string }>;
+            },
+            string,
+          ]
+        >;
       };
       const resp = result.methodResponses[0];
       if (resp === undefined || resp[0] !== 'Email/set') {
@@ -473,11 +490,17 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
         ],
       });
 
-      const result = await jmapPost(session, body) as {
-        methodResponses: Array<[string, {
-          updated?: Record<string, unknown>;
-          notUpdated?: Record<string, { type?: string; description?: string }>;
-        }, string]>;
+      const result = (await jmapPost(session, body)) as {
+        methodResponses: Array<
+          [
+            string,
+            {
+              updated?: Record<string, unknown>;
+              notUpdated?: Record<string, { type?: string; description?: string }>;
+            },
+            string,
+          ]
+        >;
       };
       const resp = result.methodResponses[0];
       if (resp === undefined || resp[0] !== 'Email/set') {

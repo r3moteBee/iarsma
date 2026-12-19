@@ -64,9 +64,9 @@ describe('loadConfig', () => {
   });
 
   it('throws ConfigError when OIDC_ISSUER is not a URL', () => {
-    expect(() =>
-      loadConfig({ ...baseEnv, OIDC_ISSUER: 'not-a-url' } as NodeJS.ProcessEnv),
-    ).toThrow(ConfigError);
+    expect(() => loadConfig({ ...baseEnv, OIDC_ISSUER: 'not-a-url' } as NodeJS.ProcessEnv)).toThrow(
+      ConfigError,
+    );
   });
 
   it('throws ConfigError when redirect-URIs list is empty', () => {

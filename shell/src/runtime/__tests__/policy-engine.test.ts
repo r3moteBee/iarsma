@@ -74,9 +74,7 @@ describe('PolicyEngine interface shape', () => {
   it('accepts a conforming implementation', () => {
     // This test verifies the interface compiles; runtime assertion is secondary.
     const engine: PolicyEngine = {
-      async evaluate(
-        _ctx: PolicyEvaluationContext,
-      ): Promise<PolicyDecisionResult> {
+      async evaluate(_ctx: PolicyEvaluationContext): Promise<PolicyDecisionResult> {
         return { decision: 'deny', reason: 'test' };
       },
     };
@@ -94,10 +92,7 @@ describe('PolicyEngine interface shape', () => {
 });
 
 /** Helper to create a PolicyEvaluationContext with a callerClass field. */
-function makeCtx(
-  toolName: string,
-  callerClass: 'agent' | 'ui',
-): PolicyEvaluationContext {
+function makeCtx(toolName: string, callerClass: 'agent' | 'ui'): PolicyEvaluationContext {
   return {
     toolName,
     callerIdentity: {
@@ -117,7 +112,12 @@ function makeCtx(
 describe('configurablePolicyEngine', () => {
   it('returns require_approval for mail.send from agent', async () => {
     const rules: PolicyRule[] = [
-      { toolPattern: 'mail.send', callerClass: 'agent', decision: 'require_approval', reason: 'Sending mail requires human approval.' },
+      {
+        toolPattern: 'mail.send',
+        callerClass: 'agent',
+        decision: 'require_approval',
+        reason: 'Sending mail requires human approval.',
+      },
       { toolPattern: '*', callerClass: '*', decision: 'allow' },
     ];
     const engine = configurablePolicyEngine(rules);
@@ -130,7 +130,12 @@ describe('configurablePolicyEngine', () => {
 
   it('returns allow for mail.send from UI (callerClass mismatch)', async () => {
     const rules: PolicyRule[] = [
-      { toolPattern: 'mail.send', callerClass: 'agent', decision: 'require_approval', reason: 'Sending mail requires human approval.' },
+      {
+        toolPattern: 'mail.send',
+        callerClass: 'agent',
+        decision: 'require_approval',
+        reason: 'Sending mail requires human approval.',
+      },
       { toolPattern: '*', callerClass: '*', decision: 'allow' },
     ];
     const engine = configurablePolicyEngine(rules);
@@ -140,7 +145,12 @@ describe('configurablePolicyEngine', () => {
 
   it('falls through to default allow when no specific rule matches', async () => {
     const rules: PolicyRule[] = [
-      { toolPattern: 'mail.send', callerClass: 'agent', decision: 'require_approval', reason: 'Needs approval.' },
+      {
+        toolPattern: 'mail.send',
+        callerClass: 'agent',
+        decision: 'require_approval',
+        reason: 'Needs approval.',
+      },
       { toolPattern: '*', callerClass: '*', decision: 'allow' },
     ];
     const engine = configurablePolicyEngine(rules);
@@ -150,7 +160,12 @@ describe('configurablePolicyEngine', () => {
 
   it('returns deny when rule says deny', async () => {
     const rules: PolicyRule[] = [
-      { toolPattern: 'mail.delete', callerClass: 'agent', decision: 'deny', reason: 'Deleting is forbidden for agents.' },
+      {
+        toolPattern: 'mail.delete',
+        callerClass: 'agent',
+        decision: 'deny',
+        reason: 'Deleting is forbidden for agents.',
+      },
       { toolPattern: '*', callerClass: '*', decision: 'allow' },
     ];
     const engine = configurablePolicyEngine(rules);

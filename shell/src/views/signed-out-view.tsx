@@ -59,7 +59,8 @@ export function SignedOutView({ config }: { readonly config: ShellConfig }) {
           Self-hosted JMAP webmail with first-class agent collaboration.
         </p>
         <p className={styles['issuer']}>
-          You'll be redirected to <code>{config.oidcIssuer}</code> to sign in. Iarsma never sees your password.
+          You'll be redirected to <code>{config.oidcIssuer}</code> to sign in. Iarsma never sees
+          your password.
         </p>
         <div className={styles['actions']}>
           <Button

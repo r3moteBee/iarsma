@@ -18,9 +18,7 @@
  *                       original mailbox(es).
  */
 
-import {
-  session as jmapClientSession,
-} from '@iarsma/wasm-bindings/jmap-client';
+import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
 import { resolveBearer } from './_resolve-bearer.js';
 import {
@@ -29,10 +27,7 @@ import {
   SessionGetConfigError as JmapConfigError,
 } from './session-get.js';
 
-export {
-  JmapConfigError as MailDeleteConfigError,
-  loadSessionGetDeps as loadMailDeleteDeps,
-};
+export { JmapConfigError as MailDeleteConfigError, loadSessionGetDeps as loadMailDeleteDeps };
 export type MailDeleteDeps = JmapDeps;
 
 export type MailDeleteInput = {
@@ -52,10 +47,7 @@ export type MailDeleteResult = {
   readonly deletedCount: number;
 };
 
-const JMAP_USING_MAIL = [
-  'urn:ietf:params:jmap:core',
-  'urn:ietf:params:jmap:mail',
-];
+const JMAP_USING_MAIL = ['urn:ietf:params:jmap:core', 'urn:ietf:params:jmap:mail'];
 
 export function createMailDeleteHandler(deps: MailDeleteDeps): ToolHandler {
   return async (input, ctx) => {
@@ -78,9 +70,7 @@ export function createMailDeleteHandler(deps: MailDeleteDeps): ToolHandler {
     try {
       session = jmapClientSession.parseSession(sessionBody);
     } catch (e) {
-      throw new Error(
-        `JMAP session response could not be parsed: ${describe(e)}`,
-      );
+      throw new Error(`JMAP session response could not be parsed: ${describe(e)}`);
     }
 
     if (ctx.dryRun) {
@@ -126,23 +116,17 @@ async function fetchPreview(
   return parseEmailGetResponse(await response.text(), params.emailIds.length);
 }
 
-function parseEmailGetResponse(
-  body: string,
-  requestedCount: number,
-): MailDeletePreview {
+function parseEmailGetResponse(body: string, requestedCount: number): MailDeletePreview {
   let parsed: unknown;
   try {
     parsed = JSON.parse(body);
   } catch (e) {
-    throw new Error(
-      `Email/get response could not be parsed: ${describe(e)}`,
-    );
+    throw new Error(`Email/get response could not be parsed: ${describe(e)}`);
   }
   if (parsed === null || typeof parsed !== 'object') {
     throw new Error('Email/get response is not an object.');
   }
-  const methodResponses = (parsed as { methodResponses?: unknown })
-    .methodResponses;
+  const methodResponses = (parsed as { methodResponses?: unknown }).methodResponses;
   if (!Array.isArray(methodResponses) || methodResponses.length === 0) {
     throw new Error('Email/get response missing methodResponses.');
   }
@@ -169,9 +153,7 @@ function parseEmailGetResponse(
   };
 }
 
-function formatFrom(
-  from: ReadonlyArray<{ name?: string; email?: string }> | undefined,
-): string {
+function formatFrom(from: ReadonlyArray<{ name?: string; email?: string }> | undefined): string {
   if (from === undefined || from.length === 0) return '';
   const first = from[0];
   if (first === undefined) return '';
@@ -234,13 +216,7 @@ async function commitSoftDelete(
   }
   const updateBody = JSON.stringify({
     using: JMAP_USING_MAIL,
-    methodCalls: [
-      [
-        'Email/set',
-        { accountId: session.primaryAccountIdMail, update },
-        '0',
-      ],
-    ],
+    methodCalls: [['Email/set', { accountId: session.primaryAccountIdMail, update }, '0']],
   });
   const r2 = await tryFetch(fetchImpl, session.apiUrl, {
     method: 'POST',
@@ -274,9 +250,7 @@ function parseTrashAndMemberships(body: string): {
   }
 
   // Mailbox/query → trashId
-  const mq = methodResponses.find(
-    (mr) => Array.isArray(mr) && mr[0] === 'Mailbox/query',
-  );
+  const mq = methodResponses.find((mr) => Array.isArray(mr) && mr[0] === 'Mailbox/query');
   const trashIds = (mq?.[1] as { ids?: ReadonlyArray<string> } | undefined)?.ids ?? [];
   if (trashIds.length === 0) {
     const err = new Error(
@@ -288,12 +262,13 @@ function parseTrashAndMemberships(body: string): {
   const trashId = trashIds[0]!;
 
   // Email/get → memberships
-  const eg = methodResponses.find(
-    (mr) => Array.isArray(mr) && mr[0] === 'Email/get',
-  );
+  const eg = methodResponses.find((mr) => Array.isArray(mr) && mr[0] === 'Email/get');
   const list =
-    (eg?.[1] as { list?: ReadonlyArray<{ id?: string; mailboxIds?: Record<string, boolean> }> } | undefined)
-      ?.list ?? [];
+    (
+      eg?.[1] as
+        | { list?: ReadonlyArray<{ id?: string; mailboxIds?: Record<string, boolean> }> }
+        | undefined
+    )?.list ?? [];
   const memberships = new Map<string, readonly string[]>();
   for (const entry of list) {
     if (typeof entry.id !== 'string') continue;
@@ -341,10 +316,7 @@ function parseEmailSetUpdateResponse(body: string): MailDeleteResult {
     notUpdated?: Record<string, { type?: string }>;
   };
 
-  if (
-    result.notUpdated !== undefined &&
-    Object.keys(result.notUpdated).length > 0
-  ) {
+  if (result.notUpdated !== undefined && Object.keys(result.notUpdated).length > 0) {
     const details = Object.entries(result.notUpdated)
       .map(([id, err]) => `${id}: ${err.type ?? 'unknown'}`)
       .join(', ');
@@ -397,21 +369,15 @@ async function tryFetch(
   try {
     return await fetchImpl(url, init);
   } catch (e) {
-    throw new Error(
-      `JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 
 function requireOk(response: Response, label: string): void {
   if (response.ok) return;
   const code =
-    response.status === 401 || response.status === 403
-      ? 'unauthorized'
-      : 'jmap_http_error';
-  const err = new Error(
-    `${label} returned ${response.status} ${response.statusText}`,
-  );
+    response.status === 401 || response.status === 403 ? 'unauthorized' : 'jmap_http_error';
+  const err = new Error(`${label} returned ${response.status} ${response.statusText}`);
   (err as Error & { code?: string }).code = code;
   throw err;
 }

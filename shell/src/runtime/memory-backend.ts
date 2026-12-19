@@ -78,19 +78,14 @@ export type MemoryBackendOptions = {
 
 // ─── Factory ───────────────────────────────────────────────────────
 
-export function openbrainMemoryBackend(
-  opts: MemoryBackendOptions,
-): MemoryBackend {
+export function openbrainMemoryBackend(opts: MemoryBackendOptions): MemoryBackend {
   const fetchImpl = opts.fetch ?? fetch;
   // OB1's MCP server is JSON-RPC 2.0 underneath. Each call needs a
   // monotonic id; concurrent calls are fine because the response carries
   // the same id back. A counter is sufficient — sessions are per-process.
   let nextId = 1;
 
-  async function callTool(
-    name: string,
-    args: Readonly<Record<string, unknown>>,
-  ): Promise<unknown> {
+  async function callTool(name: string, args: Readonly<Record<string, unknown>>): Promise<unknown> {
     const token = await opts.getAuthToken();
     if (token === null) {
       throw makeError('unauthorized', 'No auth token available for OB1.');
@@ -118,9 +113,7 @@ export function openbrainMemoryBackend(
     }
     if (!response.ok) {
       throw makeError(
-        response.status === 401 || response.status === 403
-          ? 'unauthorized'
-          : 'mcp_http_error',
+        response.status === 401 || response.status === 403 ? 'unauthorized' : 'mcp_http_error',
         `OB1 returned ${response.status} ${response.statusText}`,
       );
     }
@@ -129,20 +122,14 @@ export function openbrainMemoryBackend(
       error?: { code: number; message: string };
     };
     if (parsed.error !== undefined) {
-      throw makeError(
-        'mcp_tool_error',
-        `OB1 tool '${name}' failed: ${parsed.error.message}`,
-      );
+      throw makeError('mcp_tool_error', `OB1 tool '${name}' failed: ${parsed.error.message}`);
     }
     // Streamable-HTTP tool responses wrap the payload in `result.content[]`
     // as MCP content parts. OB1 returns a single text part with a JSON
     // body — parse it back out.
     const text = parsed.result?.content?.[0]?.text;
     if (typeof text !== 'string') {
-      throw makeError(
-        'mcp_parse_error',
-        `OB1 tool '${name}' returned no text content.`,
-      );
+      throw makeError('mcp_parse_error', `OB1 tool '${name}' returned no text content.`);
     }
     try {
       return JSON.parse(text);
@@ -159,10 +146,7 @@ export function openbrainMemoryBackend(
         ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
       })) as { id?: unknown };
       if (typeof result.id !== 'number') {
-        throw makeError(
-          'mcp_parse_error',
-          'OB1 capture_thought response missing numeric id.',
-        );
+        throw makeError('mcp_parse_error', 'OB1 capture_thought response missing numeric id.');
       }
       return { id: result.id };
     },
@@ -175,10 +159,7 @@ export function openbrainMemoryBackend(
         ...(input.filter !== undefined ? { filter: input.filter } : {}),
       })) as unknown;
       if (!Array.isArray(result)) {
-        throw makeError(
-          'mcp_parse_error',
-          'OB1 search_thoughts response is not an array.',
-        );
+        throw makeError('mcp_parse_error', 'OB1 search_thoughts response is not an array.');
       }
       return result.map((r) => {
         const o = r as {
@@ -193,10 +174,7 @@ export function openbrainMemoryBackend(
           typeof o.content !== 'string' ||
           typeof o.similarity !== 'number'
         ) {
-          throw makeError(
-            'mcp_parse_error',
-            'OB1 search_thoughts row missing required fields.',
-          );
+          throw makeError('mcp_parse_error', 'OB1 search_thoughts row missing required fields.');
         }
         return {
           id: o.id,

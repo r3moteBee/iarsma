@@ -16,18 +16,15 @@ const SESSION_FIXTURE = readFileSync(
   'utf8',
 );
 
-function makeFetch(
-  apiBodies: readonly string[],
-): { fetch: ReturnType<typeof vi.fn<typeof fetch>>; calls: string[] } {
+function makeFetch(apiBodies: readonly string[]): {
+  fetch: ReturnType<typeof vi.fn<typeof fetch>>;
+  calls: string[];
+} {
   const calls: string[] = [];
   let i = 0;
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.endsWith('/.well-known/jmap')) {
       return new Response(SESSION_FIXTURE, { status: 200 });
     }
@@ -86,9 +83,7 @@ describe('vacation.get (PR 32)', () => {
 
   it('returns a disabled singleton when the server returns an empty list', async () => {
     const empty = JSON.stringify({
-      methodResponses: [
-        ['VacationResponse/get', { accountId: 'c', list: [] }, '0'],
-      ],
+      methodResponses: [['VacationResponse/get', { accountId: 'c', list: [] }, '0']],
     });
     const { fetch: fetchMock } = makeFetch([empty]);
     const inv = jmapInvoker({
@@ -105,11 +100,7 @@ describe('vacation.set (PR 32)', () => {
   it('issues VacationResponse/set with the full update payload', async () => {
     const ok = JSON.stringify({
       methodResponses: [
-        [
-          'VacationResponse/set',
-          { accountId: 'c', updated: { singleton: null } },
-          '0',
-        ],
+        ['VacationResponse/set', { accountId: 'c', updated: { singleton: null } }, '0'],
       ],
     });
     const { fetch: fetchMock, calls } = makeFetch([ok]);

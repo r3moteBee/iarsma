@@ -25,7 +25,8 @@ describe('createActionLog.append', () => {
     const store = inMemoryActionLogStore();
     const log = createActionLog({ store, sha384: fakeSha384(), now: () => 1700000000000 });
     const entry = await log.append({
-      identity: ALICE, callerClass: 'ui',
+      identity: ALICE,
+      callerClass: 'ui',
       action: 'session.get',
       params: {},
     });
@@ -53,16 +54,31 @@ describe('createActionLog.append', () => {
   it('stamps schemaVersion=1 and the requested callerClass on every entry (D-047)', async () => {
     const store = inMemoryActionLogStore();
     const log = createActionLog({ store, sha384: fakeSha384(), now: () => 1 });
-    const ui = await log.append({ identity: ALICE, callerClass: 'ui', action: 'session.get', params: {} });
-    const mcp = await log.append({ identity: ALICE, callerClass: 'mcp', action: 'session.get', params: {} });
-    const lib = await log.append({ identity: ALICE, callerClass: 'library', action: 'session.get', params: {} });
+    const ui = await log.append({
+      identity: ALICE,
+      callerClass: 'ui',
+      action: 'session.get',
+      params: {},
+    });
+    const mcp = await log.append({
+      identity: ALICE,
+      callerClass: 'mcp',
+      action: 'session.get',
+      params: {},
+    });
+    const lib = await log.append({
+      identity: ALICE,
+      callerClass: 'library',
+      action: 'session.get',
+      params: {},
+    });
     expect(ui.data.schemaVersion).toBe(1);
     expect(ui.data.callerClass).toBe('ui');
     expect(mcp.data.callerClass).toBe('mcp');
     expect(lib.data.callerClass).toBe('library');
   });
 
-  it("records mode and provenance on a destructive commit (D-046, D-047)", async () => {
+  it('records mode and provenance on a destructive commit (D-046, D-047)', async () => {
     const store = inMemoryActionLogStore();
     const log = createActionLog({ store, sha384: fakeSha384(), now: () => 1 });
     const entry = await log.append({
@@ -86,7 +102,12 @@ describe('createActionLog.append', () => {
   it('omits mode and provenance on non-destructive reads', async () => {
     const store = inMemoryActionLogStore();
     const log = createActionLog({ store, sha384: fakeSha384(), now: () => 1 });
-    const entry = await log.append({ identity: ALICE, callerClass: 'ui', action: 'session.get', params: {} });
+    const entry = await log.append({
+      identity: ALICE,
+      callerClass: 'ui',
+      action: 'session.get',
+      params: {},
+    });
     expect(entry.data.mode).toBeUndefined();
     expect(entry.data.provenance).toBeUndefined();
   });
@@ -105,7 +126,8 @@ describe('createActionLog.append', () => {
     const store = inMemoryActionLogStore();
     const log = createActionLog({ store, sha384: webCryptoSha384, now: () => 1 });
     const entry = await log.append({
-      identity: ALICE, callerClass: 'ui',
+      identity: ALICE,
+      callerClass: 'ui',
       action: 'session.get',
       params: {},
     });

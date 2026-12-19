@@ -31,11 +31,13 @@ const EmailAddress = z.object({
 });
 
 const Keyword = z.object({
-  name: z.string().describe(
-    'Keyword name — RFC 8621 §4.1.1 reserves `$seen`, `$flagged`, `$answered`, ' +
-      '`$draft`, `$forwarded`, `$junk`, `$notjunk`, `$phishing`. Servers may ' +
-      'surface custom keywords too.',
-  ),
+  name: z
+    .string()
+    .describe(
+      'Keyword name — RFC 8621 §4.1.1 reserves `$seen`, `$flagged`, `$answered`, ' +
+        '`$draft`, `$forwarded`, `$junk`, `$notjunk`, `$phishing`. Servers may ' +
+        'surface custom keywords too.',
+    ),
   value: z.boolean().describe('Whether the keyword is set on the email.'),
 });
 
@@ -45,10 +47,13 @@ const EmailSummary = z.object({
   from: z.array(EmailAddress).optional(),
   to: z.array(EmailAddress).optional(),
   subject: z.string().optional(),
-  preview: z.string().optional().describe(
-    'Server-computed snippet for inbox-row display. Length / wording is ' +
-      'server-decided — Stalwart returns the first ~256 chars of the body.',
-  ),
+  preview: z
+    .string()
+    .optional()
+    .describe(
+      'Server-computed snippet for inbox-row display. Length / wording is ' +
+        'server-decided — Stalwart returns the first ~256 chars of the body.',
+    ),
   receivedAt: z.string().describe('ISO 8601 / RFC 3339 timestamp from the server.'),
   keywords: z
     .array(Keyword)
@@ -79,8 +84,18 @@ export const threadList = capability({
     '(D-041). One thread per row — JMAP collapses the thread server-side. JMAP ' +
     'methods: Email/query + Email/get (chained via back-reference, one roundtrip).',
   input: z.object({
-    mailboxId: z.string().optional().describe('JMAP mailbox id from `mailbox.list`. Provide exactly one of mailboxId or hasKeyword.'),
-    hasKeyword: z.string().optional().describe('JMAP keyword filter — returns threads where the latest email has this keyword set (value: true). Used for label-filtered views. Provide exactly one of mailboxId or hasKeyword.'),
+    mailboxId: z
+      .string()
+      .optional()
+      .describe(
+        'JMAP mailbox id from `mailbox.list`. Provide exactly one of mailboxId or hasKeyword.',
+      ),
+    hasKeyword: z
+      .string()
+      .optional()
+      .describe(
+        'JMAP keyword filter — returns threads where the latest email has this keyword set (value: true). Used for label-filtered views. Provide exactly one of mailboxId or hasKeyword.',
+      ),
     position: z
       .number()
       .int()
@@ -97,10 +112,7 @@ export const threadList = capability({
   }),
   output: z.object({
     threads: z.array(ThreadSummary),
-    position: z
-      .number()
-      .int()
-      .describe('Echoed from the JMAP `Email/query` response.'),
+    position: z.number().int().describe('Echoed from the JMAP `Email/query` response.'),
     total: z
       .number()
       .int()

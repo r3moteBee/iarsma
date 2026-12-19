@@ -63,15 +63,13 @@ describe('typeNodeToInlineMarkdown', () => {
   });
 
   it('renders option, list, enum', () => {
-    expect(
-      typeNodeToInlineMarkdown({ kind: 'option', inner: { kind: 'string' } }),
-    ).toBe('string | null');
-    expect(
-      typeNodeToInlineMarkdown({ kind: 'list', element: { kind: 'string' } }),
-    ).toBe('Array<string>');
-    expect(typeNodeToInlineMarkdown({ kind: 'enum', values: ['a', 'b'] })).toBe(
-      "'a' | 'b'",
+    expect(typeNodeToInlineMarkdown({ kind: 'option', inner: { kind: 'string' } })).toBe(
+      'string | null',
     );
+    expect(typeNodeToInlineMarkdown({ kind: 'list', element: { kind: 'string' } })).toBe(
+      'Array<string>',
+    );
+    expect(typeNodeToInlineMarkdown({ kind: 'enum', values: ['a', 'b'] })).toBe("'a' | 'b'");
   });
 
   it('renders inline records and variants', () => {
@@ -135,7 +133,7 @@ describe('markdownForCapability', () => {
     // simply `string`, with optionality conveyed by the empty Required
     // cell. ZodNullable still renders as `T | null`.
     expect(md).toContain('`body`');
-    expect(md).toMatch(/\| `body` \| `string` \|  \|/);
+    expect(md).toMatch(/\| `body` \| `string` \| {2}\|/);
   });
 
   it('renders empty-record inputs as "(no fields)"', () => {

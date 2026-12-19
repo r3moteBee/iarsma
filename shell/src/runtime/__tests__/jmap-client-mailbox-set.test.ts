@@ -14,20 +14,29 @@ import {
 
 describe('buildMailboxCreateRequest — blank name guard', () => {
   it('throws mailbox_name_invalid for an empty string name', () => {
-    expect(() =>
-      buildMailboxCreateRequest({ accountId: 'c', params: { name: '' } }),
-    ).toThrow(expect.objectContaining({ code: 'mailbox_name_invalid', message: "Folder name can't be empty." }));
+    expect(() => buildMailboxCreateRequest({ accountId: 'c', params: { name: '' } })).toThrow(
+      expect.objectContaining({
+        code: 'mailbox_name_invalid',
+        message: "Folder name can't be empty.",
+      }),
+    );
   });
   it('throws mailbox_name_invalid for a whitespace-only name', () => {
-    expect(() =>
-      buildMailboxCreateRequest({ accountId: 'c', params: { name: '   ' } }),
-    ).toThrow(expect.objectContaining({ code: 'mailbox_name_invalid', message: "Folder name can't be empty." }));
+    expect(() => buildMailboxCreateRequest({ accountId: 'c', params: { name: '   ' } })).toThrow(
+      expect.objectContaining({
+        code: 'mailbox_name_invalid',
+        message: "Folder name can't be empty.",
+      }),
+    );
   });
 });
 
 describe('buildMailboxCreateRequest', () => {
   it('builds a Mailbox/set create with name + parentId', () => {
-    const body = buildMailboxCreateRequest({ accountId: 'c', params: { name: 'Projects', parentId: 'Mb-1' } });
+    const body = buildMailboxCreateRequest({
+      accountId: 'c',
+      params: { name: 'Projects', parentId: 'Mb-1' },
+    });
     const p = JSON.parse(body);
     expect(p.methodCalls[0][0]).toBe('Mailbox/set');
     const create = p.methodCalls[0][1].create.n0;
@@ -57,9 +66,7 @@ describe('buildMailboxCreateRequest', () => {
 describe('parseMailboxCreateResponse', () => {
   it('returns mailboxId from created.n0.id', () => {
     const body = JSON.stringify({
-      methodResponses: [
-        ['Mailbox/set', { created: { n0: { id: 'Mb-new-1' } } }, '0'],
-      ],
+      methodResponses: [['Mailbox/set', { created: { n0: { id: 'Mb-new-1' } } }, '0']],
     });
     expect(parseMailboxCreateResponse(body)).toEqual({ mailboxId: 'Mb-new-1' });
   });
@@ -67,11 +74,18 @@ describe('parseMailboxCreateResponse', () => {
   it('throws mailbox_name_conflict on notCreated with duplicate-like description', () => {
     const body = JSON.stringify({
       methodResponses: [
-        ['Mailbox/set', {
-          notCreated: {
-            n0: { type: 'invalidArguments', description: 'A mailbox with that name already exists' },
+        [
+          'Mailbox/set',
+          {
+            notCreated: {
+              n0: {
+                type: 'invalidArguments',
+                description: 'A mailbox with that name already exists',
+              },
+            },
           },
-        }, '0'],
+          '0',
+        ],
       ],
     });
     expect(() => parseMailboxCreateResponse(body)).toThrow();
@@ -85,11 +99,15 @@ describe('parseMailboxCreateResponse', () => {
   it('throws mailbox_set_failed on notCreated with non-conflict error', () => {
     const body = JSON.stringify({
       methodResponses: [
-        ['Mailbox/set', {
-          notCreated: {
-            n0: { type: 'overQuota', description: 'Mailbox limit reached' },
+        [
+          'Mailbox/set',
+          {
+            notCreated: {
+              n0: { type: 'overQuota', description: 'Mailbox limit reached' },
+            },
           },
-        }, '0'],
+          '0',
+        ],
       ],
     });
     try {
@@ -102,9 +120,7 @@ describe('parseMailboxCreateResponse', () => {
 
   it('throws jmap_parse_error when no result present', () => {
     const body = JSON.stringify({
-      methodResponses: [
-        ['Mailbox/set', {}, '0'],
-      ],
+      methodResponses: [['Mailbox/set', {}, '0']],
     });
     try {
       parseMailboxCreateResponse(body);
@@ -151,9 +167,7 @@ describe('fetchMailboxCreateCommit', () => {
     const fetchFn = makeFetch((init) => {
       captured = init;
       return jsonRes({
-        methodResponses: [
-          ['Mailbox/set', { created: { n0: { id: 'Mb-abc' } } }, '0'],
-        ],
+        methodResponses: [['Mailbox/set', { created: { n0: { id: 'Mb-abc' } } }, '0']],
       });
     });
     const result = await fetchMailboxCreateCommit({
@@ -205,30 +219,49 @@ describe('buildMailboxUpdateRequest — blank name guard', () => {
   it('throws mailbox_name_invalid for an empty string name', () => {
     expect(() =>
       buildMailboxUpdateRequest({ accountId: 'c', params: { mailboxId: 'Mb-9', name: '' } }),
-    ).toThrow(expect.objectContaining({ code: 'mailbox_name_invalid', message: "Folder name can't be empty." }));
+    ).toThrow(
+      expect.objectContaining({
+        code: 'mailbox_name_invalid',
+        message: "Folder name can't be empty.",
+      }),
+    );
   });
   it('throws mailbox_name_invalid for a whitespace-only name', () => {
     expect(() =>
       buildMailboxUpdateRequest({ accountId: 'c', params: { mailboxId: 'Mb-9', name: '  \t  ' } }),
-    ).toThrow(expect.objectContaining({ code: 'mailbox_name_invalid', message: "Folder name can't be empty." }));
+    ).toThrow(
+      expect.objectContaining({
+        code: 'mailbox_name_invalid',
+        message: "Folder name can't be empty.",
+      }),
+    );
   });
 });
 
 describe('buildMailboxUpdateRequest', () => {
   it('builds a Mailbox/set update for rename', () => {
-    const body = buildMailboxUpdateRequest({ accountId: 'c', params: { mailboxId: 'Mb-9', name: 'Renamed' } });
+    const body = buildMailboxUpdateRequest({
+      accountId: 'c',
+      params: { mailboxId: 'Mb-9', name: 'Renamed' },
+    });
     const p = JSON.parse(body);
     expect(p.methodCalls[0][0]).toBe('Mailbox/set');
     expect(p.methodCalls[0][1].update).toEqual({ 'Mb-9': { name: 'Renamed' } });
   });
   it('includes JMAP mail capabilities in using array', () => {
-    const body = buildMailboxUpdateRequest({ accountId: 'acc1', params: { mailboxId: 'Mb-1', name: 'Foo' } });
+    const body = buildMailboxUpdateRequest({
+      accountId: 'acc1',
+      params: { mailboxId: 'Mb-1', name: 'Foo' },
+    });
     const p = JSON.parse(body);
     expect(p.using).toContain('urn:ietf:params:jmap:core');
     expect(p.using).toContain('urn:ietf:params:jmap:mail');
   });
   it('sets the accountId on the method args', () => {
-    const body = buildMailboxUpdateRequest({ accountId: 'myacct', params: { mailboxId: 'Mb-x', name: 'X' } });
+    const body = buildMailboxUpdateRequest({
+      accountId: 'myacct',
+      params: { mailboxId: 'Mb-x', name: 'X' },
+    });
     const p = JSON.parse(body);
     expect(p.methodCalls[0][1].accountId).toBe('myacct');
   });
@@ -241,9 +274,7 @@ describe('buildMailboxUpdateRequest', () => {
 describe('parseMailboxUpdateResponse', () => {
   it('returns { updated: true } when mailboxId appears in updated', () => {
     const body = JSON.stringify({
-      methodResponses: [
-        ['Mailbox/set', { updated: { 'Mb-9': {} } }, '0'],
-      ],
+      methodResponses: [['Mailbox/set', { updated: { 'Mb-9': {} } }, '0']],
     });
     expect(parseMailboxUpdateResponse(body, 'Mb-9')).toEqual({ updated: true });
   });
@@ -251,11 +282,18 @@ describe('parseMailboxUpdateResponse', () => {
   it('throws mailbox_name_conflict on notUpdated with duplicate-like description', () => {
     const body = JSON.stringify({
       methodResponses: [
-        ['Mailbox/set', {
-          notUpdated: {
-            'Mb-9': { type: 'invalidArguments', description: 'A mailbox with that name already exists' },
+        [
+          'Mailbox/set',
+          {
+            notUpdated: {
+              'Mb-9': {
+                type: 'invalidArguments',
+                description: 'A mailbox with that name already exists',
+              },
+            },
           },
-        }, '0'],
+          '0',
+        ],
       ],
     });
     try {
@@ -269,11 +307,15 @@ describe('parseMailboxUpdateResponse', () => {
   it('throws mailbox_set_failed on notUpdated with non-conflict error', () => {
     const body = JSON.stringify({
       methodResponses: [
-        ['Mailbox/set', {
-          notUpdated: {
-            'Mb-9': { type: 'forbidden', description: 'Not allowed' },
+        [
+          'Mailbox/set',
+          {
+            notUpdated: {
+              'Mb-9': { type: 'forbidden', description: 'Not allowed' },
+            },
           },
-        }, '0'],
+          '0',
+        ],
       ],
     });
     try {
@@ -286,9 +328,7 @@ describe('parseMailboxUpdateResponse', () => {
 
   it('throws jmap_parse_error when no result present', () => {
     const body = JSON.stringify({
-      methodResponses: [
-        ['Mailbox/set', {}, '0'],
-      ],
+      methodResponses: [['Mailbox/set', {}, '0']],
     });
     try {
       parseMailboxUpdateResponse(body, 'Mb-9');
@@ -309,9 +349,7 @@ describe('fetchMailboxUpdateCommit', () => {
     const fetchFn = makeFetch((init) => {
       captured = init;
       return jsonRes({
-        methodResponses: [
-          ['Mailbox/set', { updated: { 'Mb-9': {} } }, '0'],
-        ],
+        methodResponses: [['Mailbox/set', { updated: { 'Mb-9': {} } }, '0']],
       });
     });
     const result = await fetchMailboxUpdateCommit({

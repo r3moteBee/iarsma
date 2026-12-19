@@ -93,7 +93,10 @@ describe('typeNodeToJsonSchema — composites', () => {
       cases: [
         {
           tag: 'a',
-          payload: { kind: 'record', fields: [{ name: 'value', type: { kind: 'string' }, optional: false }] },
+          payload: {
+            kind: 'record',
+            fields: [{ name: 'value', type: { kind: 'string' }, optional: false }],
+          },
         },
         { tag: 'b', payload: null },
       ],
