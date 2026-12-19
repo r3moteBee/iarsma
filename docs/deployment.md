@@ -26,6 +26,20 @@ just package 0.1.0
 ```
 Useful for testing a build before tagging, or for air-gapped operators who pull the tagged commit and build their own zip.
 
+### Testing a signed-in build before tagging
+A tag publishes to everyone pinned to the `latest` URL, so try the candidate against your real server first. Build it with your server as the issuer and serve it from `https://localhost:5173`:
+
+```bash
+export VITE_OIDC_ISSUER=https://<your-mail-server>
+export VITE_OAUTH_CLIENT_ID=webmail
+export VITE_OAUTH_REDIRECT_URI=https://localhost:5173/auth/callback
+export VITE_TLS_CERT=/path/to/localhost.pem VITE_TLS_KEY=/path/to/localhost-key.pem   # e.g. from mkcert
+VITE_BASE_PATH=/ pnpm --filter '@iarsma/shell' build
+pnpm --filter '@iarsma/shell' preview
+```
+
+The redirect URI must be registered on the OAuth client, and Stalwart's CORS settings must allow `https://localhost:5173`. You are signed in to your live account, so anything you send or delete is real. This build has your server compiled in; don't publish it.
+
 ### Bundle layout
 The zip's files live **at the root** — no wrapper directory. Stalwart's Web Apps fetcher serves the zip's root at the configured URL prefix; nesting under a folder would land URLs at `<prefix>/<folder>/...` (wrong).
 
@@ -144,6 +158,18 @@ Open `https://<your-mail-server>/<prefix>/` in a browser, click **Sign in with S
 
 ### Updating
 Stalwart re-fetches the zip at the configured frequency. With the stable `releases/latest/download/...` URL pinned, every new tag-driven release auto-applies on the next refetch tick (or click **"Update applications"** to trigger immediately). Re-run `just verify-deployment` afterward to catch any version skew.
+
+#### Upgrading to v0.17.0
+Agent sends, deletes and folder moves now wait for approval in the webmail (D-062). That takes a matching webmail and MCP server, so if you run the MCP server, update both:
+
+1. **Webmail first.** v0.16.0 and earlier can list these approvals but not run them: Approve fails with "not wired in this browser build". After "Update applications", reload open webmail tabs.
+2. **Then the MCP server**, from the same tag. Before restarting it, set:
+   - `IARSMA_FILES_ALLOWED_USERS` to the Stalwart usernames whose agents may use `files.*` (comma-separated). Empty means nobody.
+   - `IARSMA_LOCAL_SCOPES` only if something connects over stdio or the shared `IARSMA_MCP_HTTP_TOKEN`. Empty denies those callers every tool. Per-agent Stalwart keys don't need it.
+
+Agents may need changes too: a destructive tool called without `mode: 'commit'` now only previews, and committed mail sends, deletes and folder moves return `pending_approval` instead of a result.
+
+To roll back the webmail, point the Resource URL at the v0.16.0 versioned zip and click "Update applications". Until the MCP server is rolled back as well, agent mail approvals can't be completed.
 
 For a cross-prefix deploy not covered by the canonical matrix, dispatch the workflow manually:
 ```bash
