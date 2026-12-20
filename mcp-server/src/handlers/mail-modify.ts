@@ -93,7 +93,10 @@ export function createMailModifyHandler(deps: MailModifyDeps): ToolHandler {
 
 function buildRequestBody(opts: { accountId: string; params: MailModifyInput }): string {
   const { accountId, params } = opts;
-  const patchObj: Record<string, boolean> = {};
+  // JMAP keyword values are always `true`; a keyword is removed by
+  // patching it to `null` (RFC 8621 §4.1.1, RFC 8620 §5.3). The shell
+  // does the same for mark-unread / unflag.
+  const patchObj: Record<string, boolean | null> = {};
   if (params.patch.mailboxIds !== undefined) {
     for (const [id, value] of Object.entries(params.patch.mailboxIds)) {
       patchObj[`mailboxIds/${id}`] = value;
@@ -101,10 +104,10 @@ function buildRequestBody(opts: { accountId: string; params: MailModifyInput }):
   }
   if (params.patch.keywords !== undefined) {
     for (const [keyword, value] of Object.entries(params.patch.keywords)) {
-      patchObj[`keywords/${keyword}`] = value;
+      patchObj[`keywords/${keyword}`] = value ? true : null;
     }
   }
-  const update: Record<string, Record<string, boolean>> = {};
+  const update: Record<string, Record<string, boolean | null>> = {};
   for (const emailId of params.emailIds) {
     update[emailId] = { ...patchObj };
   }
