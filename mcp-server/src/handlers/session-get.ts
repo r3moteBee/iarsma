@@ -25,6 +25,7 @@
 
 import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
+import { withTimeout } from '../fetch-timeout.js';
 import { resolveBearer } from './_resolve-bearer.js';
 
 /**
@@ -102,13 +103,16 @@ export function createSessionGetHandler(deps: SessionGetDeps): ToolHandler {
     const url = `${deps.jmapBaseUrl.replace(/\/$/, '')}/.well-known/jmap`;
     let response: Response;
     try {
-      response = await fetchImpl(url, {
-        method: 'GET',
-        headers: {
-          accept: 'application/json',
-          authorization: `Bearer ${token}`,
-        },
-      });
+      response = await fetchImpl(
+        url,
+        withTimeout({
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+            authorization: `Bearer ${token}`,
+          },
+        }),
+      );
     } catch (e) {
       throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
     }

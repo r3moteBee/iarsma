@@ -25,34 +25,35 @@ const EmailKeywordsPatch = z
       .string()
       .optional()
       .describe(
-        'JSON-encoded `{mailboxId: boolean}` map. `true` adds the email to ' +
-          'that mailbox; `false` removes it. Empty / missing entries leave a ' +
-          'mailbox membership untouched. Use mailbox.list to resolve ids by role.',
+        'Folder changes as `{mailboxId: boolean}`: `true` adds the email to ' +
+          'that mailbox, `false` removes it; mailboxes not listed are left ' +
+          'alone. Send it as an object, or as that object in JSON text ' +
+          '(`"{\\"Mb-1\\":true}"`) if your client enforces the string type. ' +
+          'Get ids from mailbox.list. Any folder change by an agent waits for approval.',
       ),
     keywords: z
       .string()
       .optional()
       .describe(
-        'JSON-encoded `{keyword: boolean}` map. Standard JMAP keywords ' +
-          'include `$seen`, `$flagged`, `$answered`, `$draft`. Custom labels ' +
-          '(no $ prefix) are also supported.',
+        'Keyword changes as `{keyword: boolean}`, as an object or JSON text. ' +
+          'Standard keywords include `$seen`, `$flagged`, `$answered`; custom ' +
+          'labels (no `$`) work too. Keyword changes run without approval, ' +
+          'except clearing or setting `$draft`, which waits for approval. ' +
+          '`$approval_*` keywords are refused.',
       ),
   })
-  .describe(
-    'Path-style patch. Both fields are serialized as JSON strings because ' +
-      'WIT records (D-036) require fixed-shape, statically-typed fields — ' +
-      'open-ended maps from id → boolean go on the wire as JSON. The handler ' +
-      'parses them at the invocation boundary.',
-  );
+  .describe('Changes to apply. Set `mailboxIds`, `keywords`, or both.');
 
 export const mailModify = capability({
   name: 'mail.modify',
   version: '0.0.1',
   scopes: ['mail:modify'],
   description:
-    'Move emails between mailboxes or toggle keywords (`$seen`, `$flagged`, ' +
-    '`$answered`, etc.). JMAP: `Email/set` `update`. Dry-run returns the ' +
-    'patch that would be applied; commit issues the real update.',
+    'Move emails between mailboxes or set keywords (`$seen`, `$flagged`, ' +
+    'labels). Preview returns the patch and changes nothing. Commit applies ' +
+    'keyword changes at once; for an agent, any folder change (including a ' +
+    'move to Trash) is queued for the account owner to approve in Approvals. ' +
+    'JMAP: Email/set update.',
   isDestructive: true,
   input: z.object({
     emailIds: z

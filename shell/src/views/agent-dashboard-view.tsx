@@ -61,8 +61,9 @@ export function AgentDashboardView({
       </header>
 
       <p className={styles.lede}>
-        Issue, revoke, and audit the agents authorized against this mailbox. Token records live in
-        Stalwart, so this list and the Revoke buttons work from any device you sign in on.
+        Issue and revoke agent tokens for this mailbox. Tokens are stored in Stalwart, so this list
+        and the Revoke buttons work from any device you sign in on. Agent calls are not logged yet,
+        so the activity counts stay at zero.
       </p>
 
       {/* Aggregate metrics — large readable numbers, no chart yet. */}
@@ -243,8 +244,8 @@ function AgentRow({
               }
             >
               <p>
-                Revoke the <strong>{a.name}</strong> token? Agents using it will start getting 401s
-                within a few seconds. This can't be undone.
+                Revoke the <strong>{a.name}</strong> token? Agents using it are locked out within 30
+                seconds. This can't be undone.
               </p>
             </Dialog>
           </>

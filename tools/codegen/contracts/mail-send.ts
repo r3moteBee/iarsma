@@ -64,12 +64,12 @@ export const mailSend = capability({
   version: '0.0.1',
   scopes: ['mail:send'],
   description:
-    'Send an email through the configured outbound relay. JMAP: ' +
-    'chained `Email/set` + `EmailSubmission/set` (one HTTP request via ' +
-    'back-reference). Dry-run returns recipients (visible + envelope), ' +
-    'subject, body preview snippet, attachment count, and estimated ' +
-    'send time; commit issues the real submission and returns the ' +
-    'created Email + EmailSubmission ids.',
+    'Send an email. Preview returns the recipients, subject, a body ' +
+    'snippet, and an estimated size, and sends nothing. For an agent, ' +
+    'commit does not send: it queues the message for the account owner ' +
+    'to approve in Approvals and returns `{status: "pending_approval", ' +
+    'approvalId}`. The message goes out only when they approve it. ' +
+    'JMAP: Email/set + EmailSubmission/set.',
   isDestructive: true,
   input: z.object({
     sentMailboxId: z
@@ -80,7 +80,7 @@ export const mailSend = capability({
     identityId: z
       .string()
       .describe(
-        'JMAP Identity id (from `Identity/get`). Determines the sending identity the relay binds to; the value MUST be registered server-side. Phase 2 item 6 surfaces selection in the UI.',
+        "JMAP Identity id for the sender; get it from identity.list, and use that identity's email as `from`.",
       ),
     from: EmailAddress.describe(
       "Sender — typically the identity's email; can differ when an alias is allowed by the identity. The server validates the relationship at submission.",
@@ -92,15 +92,11 @@ export const mailSend = capability({
     bodyText: z
       .string()
       .optional()
-      .describe(
-        'Plain-text body. At least one of `bodyText` / `bodyHtml` must be present; the host path rejects empty bodies at commit time.',
-      ),
+      .describe('Plain-text body. The call fails unless `bodyText` or `bodyHtml` is set.'),
     bodyHtml: z
       .string()
       .optional()
-      .describe(
-        'HTML body, already sanitized by the composer (Phase 2 item 1) before reaching here.',
-      ),
+      .describe('HTML body. Sent as given: the MCP server does not sanitize it.'),
     inReplyTo: z
       .string()
       .optional()
@@ -113,13 +109,13 @@ export const mailSend = capability({
       .string()
       .optional()
       .describe(
-        'ISO 8601 timestamp for delayed send. Absent = immediate. The relay rejects past timestamps; the contract does not pre-validate.',
+        'ISO 8601 time to send later. Omit to send right away. Past times are rejected by the mail server.',
       ),
     attachments: z
       .array(AttachmentRef)
       .optional()
       .describe(
-        'Attachments by blob id. Each entry MUST come from a prior `attachment.upload` call against the same JMAP account.',
+        'Attachments by JMAP blob id from the same account. Agents have no upload tool yet, so they can only reuse existing blob ids.',
       ),
   }),
   output: z.object({

@@ -222,16 +222,13 @@ describe('ApprovalsView', () => {
 
       render(<ApprovalsView approvals={approvedOnly} onApprove={noop} onDeny={noop} />);
 
-      expect(screen.getByText(/no pending approvals/i)).toBeInTheDocument();
-      expect(
-        screen.getByText(/agents that require approval will appear here/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/nothing waiting for approval/i)).toBeInTheDocument();
     });
 
     it('shows correct message when no approvals at all', () => {
       render(<ApprovalsView approvals={[]} onApprove={noop} onDeny={noop} />);
 
-      expect(screen.getByText(/no approval history yet/i)).toBeInTheDocument();
+      expect(screen.getByText(/nothing happens until you press/i)).toBeInTheDocument();
     });
   });
 

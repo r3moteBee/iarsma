@@ -39,6 +39,13 @@ export type ApprovalsViewProps = {
 
 type TabFilter = 'pending' | 'approved' | 'denied' | 'all';
 
+const EMPTY_TAB_TEXT: Readonly<Record<TabFilter, string>> = {
+  pending: 'Nothing waiting for approval.',
+  approved: 'No approved requests in this list.',
+  denied: 'No denied requests in this list.',
+  all: 'No requests.',
+};
+
 // ── Relative timestamp helper ─────────────────────────────────────
 
 function relativeTime(iso: string): string {
@@ -412,18 +419,16 @@ export function ApprovalsView({
 
       {approvals.length === 0 ? (
         <div className={styles['empty']}>
-          <p>No approval history yet.</p>
+          <p>Nothing waiting for approval.</p>
           <p style={{ marginTop: '0.75em', color: 'var(--fg-muted)' }}>
-            Some agent actions require human approval before they run — mostly destructive ones like
-            sending mail or writing files. When that happens you'll see the proposed action here
-            with
-            <strong> Approve</strong> / <strong>Deny</strong> buttons.
+            Agents can&apos;t send mail, delete it, move it between folders, or change files on
+            their own. Those requests wait here, and nothing happens until you press{' '}
+            <strong>Approve</strong>. Approving runs it right away, as you. This list refreshes when
+            you open it.
           </p>
         </div>
       ) : filtered.length === 0 ? (
-        <p className={styles['empty']}>
-          No pending approvals. Agents that require approval will appear here.
-        </p>
+        <p className={styles['empty']}>{EMPTY_TAB_TEXT[activeTab]}</p>
       ) : (
         <div role="list" aria-label="Approval requests" className={styles['list']}>
           {filtered.map((approval) => (

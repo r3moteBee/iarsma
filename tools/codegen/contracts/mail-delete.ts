@@ -38,21 +38,18 @@ export const mailDelete = capability({
   version: '0.0.2',
   scopes: ['mail:delete'],
   description:
-    'Move emails to Trash. Soft-delete only — the messages stay in ' +
-    'the account and can be restored. Permanent destruction is ' +
-    '`mail.purge`, which is intentionally UI-only and not granted ' +
-    'to agents (D-055). Commit issues a two-step JMAP chain: ' +
-    'resolve Trash + memberships, then `Email/set update`.',
+    'Move emails to Trash; they can be restored. Agents cannot delete ' +
+    'permanently. Preview changes nothing. For an agent, commit queues ' +
+    'the move for the account owner to approve in Approvals and returns ' +
+    '`{status: "pending_approval", approvalId}`.',
   isDestructive: true,
   input: z.object({
     emailIds: z
       .array(z.string())
       .min(1)
       .describe(
-        'One or more JMAP Email ids. Resolve via thread.list / ' +
-          'thread.get / thread.search. Each email is moved to Trash ' +
-          'and removed from its previous mailbox(es); none of the ' +
-          'fields like subject / from are required from the caller.',
+        'One or more JMAP Email ids, from thread.list, thread.get, or ' +
+          'thread.search. Each email moves to Trash and leaves its other mailboxes.',
       ),
   }),
   output: z.object({

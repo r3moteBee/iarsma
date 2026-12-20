@@ -16,6 +16,7 @@
 
 import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
+import { withTimeout } from '../fetch-timeout.js';
 import { resolveBearer } from './_resolve-bearer.js';
 import {
   type SessionGetDeps as JmapDeps,
@@ -98,6 +99,11 @@ export function createMailSendHandler(deps: MailSendDeps): ToolHandler {
         },
         subject: params.subject,
         bodyPreview,
+        hasBodyText: params.bodyText !== undefined,
+        hasBodyHtml: params.bodyHtml !== undefined,
+        attachmentCount: params.attachments?.length ?? 0,
+        attachmentBlobIds: (params.attachments ?? []).map((a) => a.blobId),
+        estimatedSendTime: params.sendAt ?? new Date().toISOString(),
         estimatedSize: envelope.length,
         identityId: params.identityId,
       };
@@ -389,7 +395,7 @@ async function tryFetch(
   init: RequestInit,
 ): Promise<Response> {
   try {
-    return await fetchImpl(url, init);
+    return await fetchImpl(url, withTimeout(init));
   } catch (e) {
     throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }

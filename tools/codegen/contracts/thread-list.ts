@@ -80,35 +80,27 @@ export const threadList = capability({
   version: '0.1.0',
   scopes: ['mail:read.metadata'],
   description:
-    'List threads in a mailbox, most recent first, paginated by position+limit ' +
-    '(D-041). One thread per row — JMAP collapses the thread server-side. JMAP ' +
-    'methods: Email/query + Email/get (chained via back-reference, one roundtrip).',
+    'List threads in a mailbox, newest first, one row per thread. Page with ' +
+    '`position` and `limit`. JMAP: Email/query + Email/get.',
   input: z.object({
     mailboxId: z
       .string()
       .optional()
       .describe(
-        'JMAP mailbox id from `mailbox.list`. Provide exactly one of mailboxId or hasKeyword.',
+        'Mailbox id from `mailbox.list`. Required for agents (MCP). In the browser, pass exactly one of mailboxId or hasKeyword.',
       ),
     hasKeyword: z
       .string()
       .optional()
       .describe(
-        'JMAP keyword filter — returns threads where the latest email has this keyword set (value: true). Used for label-filtered views. Provide exactly one of mailboxId or hasKeyword.',
+        'Browser only; the MCP server ignores it. Lists threads whose latest email has this keyword (used for label views).',
       ),
     position: z
       .number()
       .int()
       .optional()
       .describe('Zero-indexed offset into the result set. Defaults to 0 when omitted.'),
-    limit: z
-      .number()
-      .int()
-      .optional()
-      .describe(
-        'Page size. Defaults to 50; capped server-side at 200 to keep the ' +
-          'metadata response under the JMAP request size budget.',
-      ),
+    limit: z.number().int().optional().describe('Page size. Defaults to 50; capped at 200.'),
   }),
   output: z.object({
     threads: z.array(ThreadSummary),

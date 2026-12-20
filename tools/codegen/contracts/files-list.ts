@@ -31,7 +31,7 @@ export const filesList = capability({
   version: '0.0.1',
   scopes: ['files:read'],
   description:
-    'List the entries at a directory path in the connected GitHub repo. ' +
+    "List the entries at a directory path in the MCP server's configured GitHub repo. " +
     'Pass an empty string for the repo root. Uses the GitHub REST `contents` ' +
     'endpoint scoped to the configured branch.',
   input: z.object({
