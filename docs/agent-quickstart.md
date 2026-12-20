@@ -8,14 +8,14 @@ This is the agent-side companion to `docs/architecture.md` (server side) and `do
 
 Phase 2's MCP read surface exposes these capabilities:
 
-| Tool | Purpose | Scope |
-|------|---------|-------|
-| `session.get` | Resolve the JMAP account and discover `urn:iarsma:agent-context`. | `session:read` |
-| `mailbox.list` | Get the user's mailbox tree (Inbox, Sent, Drafts, custom folders). | `mail:read.metadata` |
-| `thread.list` | Page through threads in a given mailbox, newest first. | `mail:read.metadata` |
-| `thread.get` | Fetch a full thread: every message, body parts, attachment metadata. | `mail:read` |
-| `thread.search` | Server-side full-text search across the account. | `mail:read` |
-| `mail.draft` | Create a draft message. Supports `dryRun` for preview. | `mail:draft` |
+| Tool            | Purpose                                                              | Scope                |
+| --------------- | -------------------------------------------------------------------- | -------------------- |
+| `session.get`   | Resolve the JMAP account and discover `urn:iarsma:agent-context`.    | `session:read`       |
+| `mailbox.list`  | Get the user's mailbox tree (Inbox, Sent, Drafts, custom folders).   | `mail:read.metadata` |
+| `thread.list`   | Page through threads in a given mailbox, newest first.               | `mail:read.metadata` |
+| `thread.get`    | Fetch a full thread: every message, body parts, attachment metadata. | `mail:read`          |
+| `thread.search` | Server-side full-text search across the account.                     | `mail:read`          |
+| `mail.draft`    | Create a draft message. Supports `dryRun` for preview.               | `mail:draft`         |
 
 Phase 3 adds the destructive write surface (`mail.send`, mailbox/keyword mutations) and per-agent scope enforcement. Phase 2 ships **stdio** + **Streamable HTTP** transports with a single shared-secret bearer; the same MCP client code works against both.
 
@@ -85,7 +85,7 @@ After connecting (via stdio or HTTP), the MCP server advertises the same URN ins
 }
 ```
 
-Use Option A when you need to find the endpoint *before* connecting. Use Option B when you've already connected and want to discover sibling services (the action-log endpoint, an optional memory backend).
+Use Option A when you need to find the endpoint _before_ connecting. Use Option B when you've already connected and want to discover sibling services (the action-log endpoint, an optional memory backend).
 
 Full schema: `docs/discovery.md`.
 
@@ -121,19 +121,13 @@ End-to-end flow using Anthropic's MCP SDK (TypeScript). Substitute `@modelcontex
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
-const transport = new StreamableHTTPClientTransport(
-  new URL('https://sw-mail.example.net/mcp'),
-  {
-    requestInit: {
-      headers: { authorization: 'Bearer your-shared-secret' },
-    },
+const transport = new StreamableHTTPClientTransport(new URL('https://sw-mail.example.net/mcp'), {
+  requestInit: {
+    headers: { authorization: 'Bearer your-shared-secret' },
   },
-);
+});
 
-const client = new Client(
-  { name: 'iarsma-quickstart', version: '0.0.1' },
-  { capabilities: {} },
-);
+const client = new Client({ name: 'iarsma-quickstart', version: '0.0.1' }, { capabilities: {} });
 await client.connect(transport);
 
 // 1. List mailboxes — find the Inbox.
@@ -142,27 +136,21 @@ const mailboxesRes = await client.callTool({
   arguments: {},
 });
 const mailboxes = (mailboxesRes.content[0] as { text: string }).text;
-const inboxId = JSON.parse(mailboxes).find(
-  (m: { role?: string }) => m.role === 'inbox',
-)!.id;
+const inboxId = JSON.parse(mailboxes).find((m: { role?: string }) => m.role === 'inbox')!.id;
 
 // 2. List threads in the Inbox.
 const threadsRes = await client.callTool({
   name: 'thread.list',
   arguments: { mailboxId: inboxId, limit: 10 },
 });
-const { threads } = JSON.parse(
-  (threadsRes.content[0] as { text: string }).text,
-);
+const { threads } = JSON.parse((threadsRes.content[0] as { text: string }).text);
 
 // 3. Read the latest thread.
 const threadGetRes = await client.callTool({
   name: 'thread.get',
   arguments: { threadId: threads[0].id },
 });
-const { emails } = JSON.parse(
-  (threadGetRes.content[0] as { text: string }).text,
-);
+const { emails } = JSON.parse((threadGetRes.content[0] as { text: string }).text);
 console.log(`Latest message subject: ${emails[emails.length - 1].subject}`);
 ```
 
@@ -173,9 +161,7 @@ const searchRes = await client.callTool({
   name: 'thread.search',
   arguments: { query: 'project plan', limit: 5 },
 });
-const { threads: hits } = JSON.parse(
-  (searchRes.content[0] as { text: string }).text,
-);
+const { threads: hits } = JSON.parse((searchRes.content[0] as { text: string }).text);
 console.log(`Found ${hits.length} thread(s).`);
 ```
 
@@ -202,7 +188,9 @@ const commitRes = await client.callTool({
   name: 'mail.draft',
   arguments: {
     mode: 'commit',
-    params: { /* same payload */ },
+    params: {
+      /* same payload */
+    },
   },
 });
 ```
@@ -211,10 +199,14 @@ A destructive tool called **without** a `mode` previews; it never commits by def
 
 ### Sending and deleting mail need the owner's approval
 
-An agent's `mail.send` or `mail.delete` commit, or a `mail.modify` that moves mail between folders, never runs directly (D-062). The server checks the request, queues it in the user's Approvals view and returns:
+An agent's `mail.send` or `mail.delete` commit, or a `mail.modify` that moves mail between folders or sets or clears `$draft`, never runs directly (D-062). `mail.modify` refuses `$approval_*` keywords, and `mail.draft` only writes to the Drafts mailbox. `mail.send` needs an `identityId`; get it from `identity.list`. The server checks the request, queues it in the user's Approvals view and returns:
 
 ```json
-{ "status": "pending_approval", "approvalId": "<id>", "message": "mail.send is waiting for the account owner to approve it..." }
+{
+  "status": "pending_approval",
+  "approvalId": "<id>",
+  "message": "mail.send is waiting for the account owner to approve it..."
+}
 ```
 
 Nothing is sent or moved until the user approves it in Iarsma; the browser then runs it with the user's own session. The commit needs an HTTP connection with a per-agent key, because the approval is written with that key; stdio callers get `forbidden`.
@@ -287,13 +279,15 @@ The server prints which transports are active:
 
 ## Troubleshooting
 
-| Symptom | Likely cause |
-|---------|--------------|
-| `401 Unauthorized` | Missing or wrong `Authorization: Bearer <token>`. Check the env var on the server matches the header on the client. |
-| `404 Not Found` on POST | Wrong path. The endpoint is `/mcp`, not `/`. |
-| Tool returns `not_implemented` | `IARSMA_JMAP_BASE_URL` or `IARSMA_AGENT_TOKEN` not set on the server — the handlers couldn't bind. |
-| `jmap_http_error` | The JMAP server (Stalwart) refused the request. Check the token has the right scopes against Stalwart. |
-| `invalid_input` | The arguments don't match the contract's input schema. Re-check against `mcp-server/dist/tools/<tool>.json`. |
+| Symptom                        | Likely cause                                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `401 Unauthorized`             | Missing or wrong `Authorization: Bearer <token>`. Check the env var on the server matches the header on the client.                                                             |
+| `404 Not Found` on POST        | Wrong path. The endpoint is `/mcp`, not `/`.                                                                                                                                    |
+| Tool returns `not_implemented` | `IARSMA_JMAP_BASE_URL` or `IARSMA_AGENT_TOKEN` not set on the server — the handlers couldn't bind.                                                                              |
+| `jmap_http_error`              | The JMAP server (Stalwart) refused the request. Check the token has the right scopes against Stalwart.                                                                          |
+| `invalid_input`                | The arguments don't match the contract's input schema. Re-check against `mcp-server/dist/tools/<tool>.json`.                                                                    |
+| `too_large`                    | `files.read` hit a file GitHub won't return through its contents API (over 1 MB, a symlink or a submodule).                                                                     |
+| `tool_error`                   | The handler failed without a more specific code; the message says why. Handler codes such as `not_configured`, `jmap_set_error` and `not_found` are passed through as they are. |
 
 ## What's next (Phase 3 preview)
 

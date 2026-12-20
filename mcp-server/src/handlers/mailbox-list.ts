@@ -20,6 +20,7 @@ import {
   session as jmapClientSession,
 } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
+import { withTimeout } from '../fetch-timeout.js';
 import { resolveBearer } from './_resolve-bearer.js';
 import {
   type SessionGetDeps as JmapDeps,
@@ -135,7 +136,7 @@ async function tryFetch(
   init: RequestInit,
 ): Promise<Response> {
   try {
-    return await fetchImpl(url, init);
+    return await fetchImpl(url, withTimeout(init));
   } catch (e) {
     throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }

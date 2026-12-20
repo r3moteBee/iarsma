@@ -23,6 +23,7 @@
 
 import { hasAllScopes, type ScopeSet } from './scope-filter.js';
 import type { ToolRegistration } from './tool-loader.js';
+import { normalizeMailModifyInput } from './handlers/mail-modify-input.js';
 import { requiredScope } from './tool-scopes.js';
 
 export type InvocationOptions = {
@@ -105,7 +106,38 @@ export function requiresApproval(name: string, input: unknown): boolean {
   if (name !== 'mail.modify' || input === null || typeof input !== 'object') return false;
   const patch = (input as { patch?: unknown }).patch;
   if (patch === null || typeof patch !== 'object') return false;
-  return (patch as { mailboxIds?: unknown }).mailboxIds !== undefined;
+  if ((patch as { mailboxIds?: unknown }).mailboxIds !== undefined) return true;
+  // Clearing `$draft` turns an agent-written draft into what looks like a
+  // received message, so it waits for the human like a folder move does.
+  const keywords = (patch as { keywords?: unknown }).keywords;
+  if (keywords !== null && typeof keywords === 'object') {
+    return Object.keys(keywords).some((k) => k.toLowerCase() === '$draft');
+  }
+  return false;
+}
+
+/**
+ * Tool-specific input normalization that has to happen before the input is
+ * queued for approval, so the stored params are the ones the browser runs.
+ */
+const INPUT_NORMALIZERS: ReadonlyMap<string, (input: unknown) => unknown> = new Map([
+  ['mail.modify', normalizeMailModifyInput],
+]);
+
+/** Pass a handler's `err.code` through to the agent when it set one. */
+function errorCode(e: unknown): string {
+  if (e !== null && typeof e === 'object') {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === 'string' && code.length > 0) return code;
+  }
+  return e instanceof Error ? 'tool_error' : 'unknown_error';
+}
+
+function toFailure(e: unknown): InvocationResult {
+  const code = errorCode(e);
+  const message = e instanceof Error ? e.message : String(e);
+  if (code === 'unauthorized') return { kind: 'denied', code: 'unauthorized', message };
+  return { kind: 'error', code, message };
 }
 
 export type ToolHandler = (
@@ -143,6 +175,15 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
           code: 'scope_denied',
           message: `Tool '${name}' requires scope '${missing}' which is not granted.`,
         };
+      }
+
+      const normalize = INPUT_NORMALIZERS.get(name);
+      if (normalize !== undefined) {
+        try {
+          input = normalize(input);
+        } catch (e) {
+          return toFailure(e);
+        }
       }
 
       const dryRun = options.dryRun ?? false;
@@ -193,11 +234,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
               "Iarsma's Approvals view. Nothing has been sent or changed yet.",
           };
         } catch (e) {
-          return {
-            kind: 'error',
-            code: e instanceof Error ? 'tool_error' : 'unknown_error',
-            message: e instanceof Error ? e.message : String(e),
-          };
+          return toFailure(e);
         }
       }
 
@@ -205,11 +242,7 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         const output = await handler(input, { ...ctx, dryRun });
         return dryRun ? { kind: 'preview', preview: output } : { kind: 'ok', output };
       } catch (e) {
-        return {
-          kind: 'error',
-          code: e instanceof Error ? 'tool_error' : 'unknown_error',
-          message: e instanceof Error ? e.message : String(e),
-        };
+        return toFailure(e);
       }
     },
   };
