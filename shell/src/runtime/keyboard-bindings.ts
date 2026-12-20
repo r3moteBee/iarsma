@@ -42,6 +42,7 @@ export const KEYBOARD_BINDINGS: ReadonlyArray<Binding> = [
     action: 'Undo the most recent reversible action',
     scope: 'global',
   },
+  { keys: '⌘K / Ctrl-K', action: 'Open or close the command palette', scope: 'global' },
   { keys: 'Esc', action: 'Close any open overlay', scope: 'global' },
   // Mailbox sidebar ────────────────────────────────────────────────
   { keys: '↑', action: 'Focus previous mailbox', scope: 'mailbox-sidebar' },
@@ -77,6 +78,7 @@ export const KEYBOARD_BINDINGS: ReadonlyArray<Binding> = [
   { keys: 'Shift-I', action: 'Mark focused thread read', scope: 'thread-list' },
   { keys: 'Shift-U', action: 'Mark focused thread unread', scope: 'thread-list' },
   { keys: 'x', action: 'Toggle selection of focused thread', scope: 'thread-list' },
+  { keys: 'Esc', action: 'Clear the selection', scope: 'thread-list' },
   // Thread view ────────────────────────────────────────────────────
   {
     keys: 'n / ↓',

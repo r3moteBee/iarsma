@@ -1922,7 +1922,7 @@ function DeleteConfirmDialog({
       }
     >
       <p>
-        Are you sure you want to delete <strong>{eventTitle}</strong>? This action cannot be undone.
+        Delete <strong>{eventTitle}</strong>? This can't be undone.
       </p>
     </Dialog>
   );

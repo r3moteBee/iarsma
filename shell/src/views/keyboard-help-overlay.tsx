@@ -116,8 +116,8 @@ export function KeyboardHelpOverlay() {
           <BindingGroup key={scope} scope={scope} bindings={grouped.get(scope) ?? []} />
         ))}
         <p style={{ marginTop: '1em', color: 'var(--text-2)', fontSize: '0.9em' }}>
-          See <code>docs/keyboard.md</code> for the full reference, including reserved bindings for
-          future capabilities.
+          More detail, including keys reserved for future features: <code>docs/keyboard.md</code> in
+          the Iarsma repository.
         </p>
       </div>
     </div>

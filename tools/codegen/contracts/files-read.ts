@@ -19,10 +19,9 @@ export const filesRead = capability({
   version: '0.0.1',
   scopes: ['files:read'],
   description:
-    'Read a single file from the connected GitHub repo. Text files are ' +
-    'decoded UTF-8; binaries (detected by extension) are returned base64. ' +
-    'The returned `sha` is the current blob SHA — feed it to `files.propose_write` ' +
-    'so the eventual commit can detect concurrent edits.',
+    "Read one file from the MCP server's configured GitHub repo. Text files " +
+    'come back as UTF-8; binaries (judged by extension) as base64. `sha` is ' +
+    'the current blob SHA.',
   input: z.object({
     path: z.string().min(1).describe('File path relative to repo root.'),
   }),

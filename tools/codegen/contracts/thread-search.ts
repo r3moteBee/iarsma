@@ -56,20 +56,16 @@ export const threadSearch = capability({
   version: '0.0.1',
   scopes: ['mail:read'],
   description:
-    "Server-side full-text search across the user's mailboxes. " +
-    'JMAP: `Email/query` with a `text` filter, chained with ' +
-    '`Email/get` (one round-trip via back-reference). Response is ' +
-    'the same `{threads, position, total}` shape as `thread.list` so ' +
-    'the ThreadList UI can render either.',
+    "Full-text search across the user's mailboxes, run by the mail server. " +
+    'Returns the same `{threads, position, total}` shape as `thread.list`. ' +
+    'JMAP: Email/query with a `text` filter + Email/get.',
   input: z.object({
     query: z
       .string()
       .min(1)
       .describe(
-        'Search text. The server matches against subject, body, and ' +
-          'header fields. The exact match rules are server-defined ' +
-          '(Stalwart uses tantivy under the hood) — clients should ' +
-          'treat results as "best-effort, ranked by the server."',
+        'Search text, matched against subject, body, and headers. ' +
+          'Matching and ranking are up to the mail server.',
       ),
     inMailboxId: z
       .string()

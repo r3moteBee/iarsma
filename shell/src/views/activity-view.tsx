@@ -138,6 +138,11 @@ export function ActivityView({
         />
       </div>
 
+      <p className={styles['muted']}>
+        Actions taken in this browser, stored on this device. Calls agents make through the MCP
+        server are not recorded here.
+      </p>
+
       {/* aria-live region for verify announcement (status pill is visual). */}
       <div className={styles['statusRegion']} aria-live="polite" role="status">
         {integrityStatus === 'verified' ? 'Chain verified.' : ''}

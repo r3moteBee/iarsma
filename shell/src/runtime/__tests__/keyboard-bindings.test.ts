@@ -11,12 +11,12 @@ import { KEYBOARD_BINDINGS, SCOPE_LABELS, bindingsByScope } from '../keyboard-bi
 describe('KEYBOARD_BINDINGS', () => {
   it('declares the binding set with the expected counts per scope', () => {
     const grouped = bindingsByScope();
-    // Global: `?`, `c`, `/`, ⌘Z/Ctrl-Z, Esc (5). Mailbox sidebar 7,
-    // thread list 9 (nav 5 + #, Shift-I, Shift-U per U-7 + x toggle selection), thread view 5.
-    // Bump deliberately as bindings land.
-    expect(grouped.get('global')?.length).toBe(5);
+    // Global: `?`, `c`, `/`, ⌘Z/Ctrl-Z, ⌘K/Ctrl-K, Esc (6). Mailbox sidebar 7,
+    // thread list 10 (nav 5 + #, Shift-I, Shift-U per U-7 + x toggle selection + Esc clear
+    // selection), thread view 5. Bump deliberately as bindings land.
+    expect(grouped.get('global')?.length).toBe(6);
     expect(grouped.get('mailbox-sidebar')?.length).toBe(7);
-    expect(grouped.get('thread-list')?.length).toBe(9);
+    expect(grouped.get('thread-list')?.length).toBe(10);
     expect(grouped.get('thread-view')?.length).toBe(5);
   });
 

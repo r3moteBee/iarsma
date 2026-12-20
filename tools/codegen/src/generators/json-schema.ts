@@ -65,8 +65,10 @@ function wrappedDestructiveInput(input: TypeNode, name: string): JSONSchema {
         type: 'string',
         enum: ['preview', 'commit'],
         description:
-          "`'preview'` returns the proposed action via the `preview` payload; " +
-          "`'commit'` performs the action and returns the result + a log-entry reference.",
+          "`'preview'` shows what would happen and changes nothing. `'commit'` runs it. " +
+          'For an agent, committing mail.send, mail.delete, files.propose_write, or a ' +
+          'mail.modify that changes folders queues the action for the account owner to ' +
+          'approve in Approvals instead of running it.',
       },
       params: typeNodeToJsonSchema(input),
     },
