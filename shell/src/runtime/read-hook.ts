@@ -86,11 +86,21 @@ export function useReadHook<I, O>(opts: UseReadHookOptions<I>): UseReadHookResul
         const result = await invoker.invoke<I, O>(
           opts.name,
           opts.input,
-          bypassCache ? { bypassCache: true } : {},
+          bypassCache
+            ? { bypassCache: true }
+            : {
+                // A cache hit is shown at once; when its background
+                // revalidation lands, show the fresh value too.
+                onRevalidated: (fresh) => setState({ status: 'success', data: fresh as O }),
+              },
         );
         setState({ status: 'success', data: result as O });
       } catch (e) {
-        setState({ status: 'error', error: toToolError(e) });
+        // A failed background refresh keeps the data already on screen
+        // rather than swapping it for an error view.
+        setState((prev) =>
+          prev.status === 'success' ? prev : { status: 'error', error: toToolError(e) },
+        );
       }
     },
     // `inputKey` stands in for `opts.input`, which is a new object each render.
@@ -121,6 +131,7 @@ export function useReadHook<I, O>(opts: UseReadHookOptions<I>): UseReadHookResul
     error: state.status === 'error' ? state.error : undefined,
     isLoading: state.status === 'loading',
     isIdle: state.status === 'idle',
-    refetch: fetchOnce,
+    // An explicit refetch (Refresh button) asks for fresh data.
+    refetch: () => fetchOnce(true),
   };
 }

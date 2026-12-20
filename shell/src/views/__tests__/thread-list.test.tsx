@@ -661,6 +661,27 @@ describe('ThreadList — per-row Delete outside Trash (PR 31)', () => {
   });
 });
 
+describe('ThreadList — row actions cover the whole thread', () => {
+  it('Delete on a row sends every email of that thread', async () => {
+    const deleted: unknown[] = [];
+    const thread = FIXTURES.threads[0]!;
+    renderThreadList({
+      onDelete: (input) => deleted.push(input),
+      invokerOverrides: {
+        resolveThreadEmailIds: async (ids) =>
+          new Map(ids.map((id) => [id, ['E-older', thread.latestEmail.id]])),
+      },
+    });
+    await waitForList();
+    fireEvent.click(screen.getAllByRole('button', { name: /^delete: /i })[0]!);
+    await waitFor(() => expect(deleted).toHaveLength(1));
+    expect((deleted[0] as { emailIds: string[] }).emailIds).toEqual([
+      'E-older',
+      thread.latestEmail.id,
+    ]);
+  });
+});
+
 // ──────────────────────────────────────────────────────────────────────
 // Trash UI — PR 30
 // ──────────────────────────────────────────────────────────────────────

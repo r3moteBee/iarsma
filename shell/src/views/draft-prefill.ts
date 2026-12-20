@@ -11,10 +11,9 @@
  *      `references` if present) so a draft started as a reply
  *      reopens with the same threading.
  *
- * Known limitation (documented in docs/compose-ui.md): saving the
- * reopened draft creates a NEW draft and orphans the original. A
- * future `mail.draft.update` capability will update-in-place; until
- * then operators see two draft rows after every edit.
+ * `draftEmailId` carries the draft's id so the composer can remove it
+ * once a newer copy is saved (mail.draft only creates) or the message
+ * is sent.
  */
 
 import type { ComposePrefill } from '../compose-state.js';
@@ -22,6 +21,7 @@ import type { EmailFull } from '../runtime/jmap-client.js';
 
 export function buildDraftPrefill(email: EmailFull): ComposePrefill {
   return {
+    draftEmailId: email.id,
     ...(email.to !== undefined && email.to.length > 0 ? { to: email.to } : {}),
     ...(email.cc !== undefined && email.cc.length > 0 ? { cc: email.cc } : {}),
     ...(email.bcc !== undefined && email.bcc.length > 0 ? { bcc: email.bcc } : {}),

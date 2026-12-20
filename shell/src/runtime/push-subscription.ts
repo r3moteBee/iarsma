@@ -129,6 +129,11 @@ export type UsePushSubscriptionOptions = {
   readonly session: Session | null;
   readonly getAuthToken: () => string | null | Promise<string | null>;
   readonly onStateChange: (changes: StateChange) => void;
+  /** Called each time the stream connects again after the first time.
+   *  Changes made while it was down (the gap between `closeafter=state`
+   *  reconnects, or a hidden tab's closed stream) were never pushed, so
+   *  the caller should treat this like a state change. */
+  readonly onReconnected?: () => void;
 };
 
 /**
@@ -145,6 +150,8 @@ export function usePushSubscription(opts: UsePushSubscriptionOptions): void {
   // EventSource listener without forcing a reconnect on every render.
   const onStateChangeRef = useRef(opts.onStateChange);
   onStateChangeRef.current = opts.onStateChange;
+  const onReconnectedRef = useRef(opts.onReconnected);
+  onReconnectedRef.current = opts.onReconnected;
 
   const getAuthTokenRef = useRef(opts.getAuthToken);
   getAuthTokenRef.current = opts.getAuthToken;
@@ -241,6 +248,8 @@ export function usePushSubscription(opts: UsePushSubscriptionOptions): void {
       }
     }
 
+    let hasConnected = false;
+
     async function open(): Promise<void> {
       close();
       if (cancelled) return;
@@ -284,6 +293,10 @@ export function usePushSubscription(opts: UsePushSubscriptionOptions): void {
         // Successful response — reset the failure counter so the next
         // disconnect starts the backoff schedule from the top.
         reconnectAttempts = 0;
+        if (hasConnected) {
+          onReconnectedRef.current?.();
+        }
+        hasConnected = true;
         const body = response.body;
         if (body === null) {
           scheduleReconnect();

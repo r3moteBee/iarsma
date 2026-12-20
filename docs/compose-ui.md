@@ -17,6 +17,7 @@ The compose surface is a **modal dialog** rendered above the inbox layout. Both 
 ### Why not split-pane
 
 The argument for split-pane is "you can see the original thread while replying." Two reasons we're OK without that:
+
 - Squire renders the **quoted block inline** at the top of the body (with `contenteditable=false`), so the reply text and the quoted history sit in the same scrollable surface. The original is visible IN the composer; no need to see it elsewhere on screen.
 - The modal can be large enough that the composer feels roomy. 80% viewport height + ~40em wide is plenty for prose. We don't need to give up the inbox underneath.
 
@@ -63,11 +64,11 @@ Open ─────────────────────────
 
 ## Wire-up to capabilities
 
-| Surface | Capability | Notes |
-|---------|-----------|-------|
-| Save-on-blur | `mail.draft.commit()` | Debounced 500ms. First save creates the draft; future saves *replace* by recreating + deleting the old one (Phase 2 simplification — JMAP Email/set has separate `update` and `destroy` operations; we'll add a dedicated `mail.draft.update` capability later). |
-| Send button | `mail.send.preview()` | Renders into a confirmation modal. |
-| Confirmation modal | `mail.send.commit()` | Closes on success. Errors surface inline. |
+| Surface            | Capability            | Notes                                                                                                                                                                                                                                                            |
+| ------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save-on-blur       | `mail.draft.commit()` | Debounced 500ms. First save creates the draft; future saves _replace_ by recreating + deleting the old one (Phase 2 simplification — JMAP Email/set has separate `update` and `destroy` operations; we'll add a dedicated `mail.draft.update` capability later). |
+| Send button        | `mail.send.preview()` | Renders into a confirmation modal.                                                                                                                                                                                                                               |
+| Confirmation modal | `mail.send.commit()`  | Closes on success. Errors surface inline.                                                                                                                                                                                                                        |
 
 ## Identity (item 6 dependency)
 
@@ -116,6 +117,7 @@ The picker UI reserves a slot for an image-resize component (Phase 5 fills it in
 ### Reserved: inline image rewriting
 
 The plan's note that "`<img src="blob:...">` rewrites to `cid:<blobId>` on send" lands in a future polish PR. The plumbing is wired (attachments accept `disposition: 'inline'` + a `cid` field), but the body-scanning + upload-and-rewrite flow needs:
+
 - The composer's sanitizer policy to accept `<img>` from local paste/drop (currently strips them).
 - An on-Send body-scan pass to find `<img src="blob:...">`, fetch the blob, upload, and replace the src.
 
@@ -125,15 +127,9 @@ Until then, dropping an image into the composer body gets stripped by the saniti
 
 When the user is in the **Drafts mailbox** and clicks a thread, the click opens the composer prefilled with the draft body — instead of routing to the read-only ThreadView. The detection lives in `ThreadList`: it reads `useMailboxList` and branches on `role === 'drafts'` for the currently-selected mailbox.
 
-### Known limitation: edit creates a new draft
+### Saving replaces the previous copy
 
-Today the save-on-blur path always calls `mail.draft.commit()` which JMAP-creates a *new* Email/set entry. Editing an existing draft therefore leaves the **original draft in place** and produces a *second* draft row with the user's edits. The composer's `lastDraftIdRef` tracks the most recent save id but doesn't issue a `destroy` against the previous one.
-
-Two future capabilities close this gap:
-- `mail.draft.update` — JMAP `Email/set { update }` operation. Replaces the draft body in-place; preserves the same `emailId`.
-- `mail.draft.delete` — JMAP `Email/set { destroy }`. Drops the original when the new save lands.
-
-Until those land, expect drafts to accumulate after each edit. The user can clean up via Stalwart admin or manual JMAP calls.
+`mail.draft` can only create, so every save is a new Email. The composer keeps one copy per message anyway: after a save succeeds it purges the copy that save replaces (the previous save, or the reopened draft, whose id arrives as `prefill.draftEmailId`). A save with nothing changed since the last one is skipped, saves run one at a time, and Send waits for the last save (with a send delay, it saves first, so Undo leaves the current text in Drafts). Cancel saves pending edits like closing does. A future `mail.draft.update` (JMAP `Email/set { update }`) would keep the same `emailId` instead.
 
 ## Out of scope (item 4)
 

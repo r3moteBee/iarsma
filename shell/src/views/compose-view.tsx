@@ -184,7 +184,14 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
     () => (prefill.cc?.length ?? 0) > 0 || (prefill.bcc?.length ?? 0) > 0,
   );
   const [subject, setSubject] = useState(prefill.subject ?? '');
-  const [bodyHtml, setBodyHtml] = useState(prefill.bodyHtml ?? '');
+  // A plain-text draft (e.g. one an agent made with mail.draft bodyText)
+  // has no bodyHtml; show its text rather than an empty editor.
+  const [bodyHtml, setBodyHtml] = useState(
+    () => prefill.bodyHtml ?? (prefill.bodyText !== undefined ? textToHtml(prefill.bodyText) : ''),
+  );
+  // Bumped to remount the (uncontrolled) Composer when the body is set
+  // from outside it, e.g. the signature inserted after identities load.
+  const [composerKey, setComposerKey] = useState(0);
   // PR 52 / CoWork #6 — Squire instance is owned by Composer; the
   // toolbar reads it via this state. `null` until Composer mounts and
   // again after unmount, so the toolbar renders disabled in between.
@@ -201,7 +208,7 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   useEffect(() => {
     if (sigInsertedRef.current) return;
     if (selectedIdentity === null) return;
-    if ((prefill.bodyHtml ?? '') !== '') {
+    if ((prefill.bodyHtml ?? '') !== '' || (prefill.bodyText ?? '') !== '') {
       // Reply / draft / forward — leave existing content untouched.
       // Future polish: insert above the quoted block on replies.
       sigInsertedRef.current = true;
@@ -217,11 +224,13 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
       sigInsertedRef.current = true;
       return;
     }
-    // Two newlines between the (empty) message area and the
-    // signature so the contenteditable shows a clean break.
-    setBodyHtml(`\n\n${sig}`);
+    // Two empty lines above the signature so the cursor has somewhere
+    // to land. The signature is plain text, so it is escaped; and the
+    // Composer only reads its value on mount, so remount it.
+    setBodyHtml(`<div><br></div><div><br></div>${textToHtml(sig)}`);
+    setComposerKey((k) => k + 1);
     sigInsertedRef.current = true;
-  }, [selectedIdentity, prefill.bodyHtml, bodyHtml]);
+  }, [selectedIdentity, prefill.bodyHtml, prefill.bodyText, bodyHtml]);
   // `bodyText` is derived from the composer's HTML for the JMAP request.
   // Phase 2 ships single-format-at-a-time: if the user pasted HTML we
   // send HTML; otherwise a plain-text body. The composer is HTML-first
@@ -262,6 +271,13 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   // remembered in `lastDraftIdRef` so future updates / deletes can
   // target it.
   const lastDraftIdRef = useRef<string | null>(null);
+  // The reopened draft this session replaces (see draft-prefill.ts).
+  const replacedDraftIdRef = useRef<string | null>(prefill.draftEmailId ?? null);
+  // What the last successful save stored, so an unchanged form (another
+  // blur, closing without edits) doesn't create yet another copy.
+  const lastSavedSnapshotRef = useRef<string | null>(null);
+  // The save in flight, so saves run one at a time and Send can wait.
+  const savingRef = useRef<Promise<void> | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // doSaveDraft closes over form state; the setTimeout callback fires
   // 500ms later and must call the LATEST doSaveDraft (with current
@@ -297,27 +313,45 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
     ) {
       return;
     }
+    const draftInput = {
+      mailboxId: draftsMailboxId,
+      from: { email: fromEmail },
+      to:
+        parsedTo.recipients.length > 0
+          ? parsedTo.recipients
+          : [{ email: 'unknown@example.invalid' }],
+      ...(parsedCc.recipients.length > 0 ? { cc: parsedCc.recipients } : {}),
+      ...(parsedBcc.recipients.length > 0 ? { bcc: parsedBcc.recipients } : {}),
+      subject: trimmedSubject,
+      ...(trimmedBody !== '' ? { bodyHtml: trimmedBody } : {}),
+      ...(prefill.inReplyTo !== undefined ? { inReplyTo: prefill.inReplyTo } : {}),
+      ...(prefill.references !== undefined ? { references: prefill.references } : {}),
+      ...(attachments.length > 0 ? { attachments: attachments.map(toAttachmentRef) } : {}),
+    };
+    const snapshot = JSON.stringify(draftInput);
+    if (snapshot === lastSavedSnapshotRef.current) return;
     try {
-      const result = await draftHook.commit({
-        mailboxId: draftsMailboxId,
-        from: { email: fromEmail },
-        to:
-          parsedTo.recipients.length > 0
-            ? parsedTo.recipients
-            : [{ email: 'unknown@example.invalid' }],
-        ...(parsedCc.recipients.length > 0 ? { cc: parsedCc.recipients } : {}),
-        ...(parsedBcc.recipients.length > 0 ? { bcc: parsedBcc.recipients } : {}),
-        subject: trimmedSubject,
-        ...(trimmedBody !== '' ? { bodyHtml: trimmedBody } : {}),
-        ...(prefill.inReplyTo !== undefined ? { inReplyTo: prefill.inReplyTo } : {}),
-        ...(prefill.references !== undefined ? { references: prefill.references } : {}),
-        ...(attachments.length > 0 ? { attachments: attachments.map(toAttachmentRef) } : {}),
-      });
+      const result = await draftHook.commit(draftInput);
+      lastSavedSnapshotRef.current = snapshot;
+      // mail.draft can only create, so each save is a new email. Remove
+      // the copy it supersedes (the previous save, or the reopened
+      // draft) so Drafts keeps one copy per message.
+      const superseded = lastDraftIdRef.current ?? replacedDraftIdRef.current;
       lastDraftIdRef.current = result.emailId;
+      replacedDraftIdRef.current = null;
+      if (superseded !== null && superseded !== result.emailId) {
+        try {
+          await invoker.invoke('mail.purge', { emailIds: [superseded] });
+        } catch (e) {
+          // eslint-disable-next-line no-console
+          console.warn('[iarsma] failed to remove the superseded draft:', e);
+        }
+      }
     } catch (e) {
       setDraftError(e instanceof Error ? e.message : 'Failed to save draft.');
     }
   }, [
+    invoker,
     draftHook,
     draftsMailboxId,
     fromEmail,
@@ -332,9 +366,24 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   ]);
 
   // Keep the latest doSaveDraft pinned in the ref the debounce reads.
+  // Saves are chained so two never run at once (each would create its
+  // own copy) and `flushDraft` can wait for the last one.
   useEffect(() => {
-    doSaveDraftRef.current = doSaveDraft;
+    doSaveDraftRef.current = () => {
+      const run = (savingRef.current ?? Promise.resolve()).then(() => doSaveDraft());
+      savingRef.current = run;
+      return run;
+    };
   }, [doSaveDraft]);
+
+  /** Save now (dropping any pending debounce) and wait for it. */
+  const flushDraft = useCallback(async (): Promise<void> => {
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    await doSaveDraftRef.current();
+  }, []);
 
   // Clean up the timer on unmount.
   useEffect(() => {
@@ -449,7 +498,15 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
       // On the buffered path: the SendBuffer's onPurgeDraft runs the
       // purge inside its fire callback, so Undo (cancel-before-fire)
       // preserves the draft.
-      const draftToPurge = lastDraftIdRef.current ?? undefined;
+      // Save the latest text first: Undo leaves the message in Drafts,
+      // and without this, edits after the last save (or a message never
+      // saved at all) were lost on Undo.
+      if (sendBuffer !== null && sendDelayMs > 0) {
+        await flushDraft();
+      } else if (savingRef.current !== null) {
+        await savingRef.current;
+      }
+      const draftToPurge = lastDraftIdRef.current ?? replacedDraftIdRef.current ?? undefined;
       if (sendBuffer !== null && sendDelayMs > 0) {
         sendBuffer.enqueue(
           input as MailSendInput,
@@ -473,9 +530,10 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
           }
         }
       }
-      // Clear the draft ref so a re-opened Compose doesn't try to
+      // Clear the draft refs so a re-opened Compose doesn't try to
       // touch the now-deleted draft again.
       lastDraftIdRef.current = null;
+      replacedDraftIdRef.current = null;
       setSendPreview(null);
       setSendPreviewHash(null);
       onClose();
@@ -502,6 +560,7 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
     sendBuffer,
     sendDelayMs,
     onClose,
+    flushDraft,
   ]);
 
   // U-10 — when the user has opted to skip the review dialog, a Send
@@ -517,14 +576,21 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   // during this session, delete it via mail.delete; then close. If
   // nothing was ever saved, the destructive button is hidden so the
   // user can't "discard" something that doesn't exist on the server.
-  const hasSavedDraft = lastDraftIdRef.current !== null;
+  const hasSavedDraft = lastDraftIdRef.current !== null || replacedDraftIdRef.current !== null;
   const onDiscard = useCallback(() => {
-    const id = lastDraftIdRef.current;
-    if (id === null) {
-      onClose();
-      return;
-    }
     void (async () => {
+      // Let a save already under way finish first, or it would leave a
+      // fresh copy behind after the discard.
+      if (saveTimerRef.current !== null) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (savingRef.current !== null) await savingRef.current.catch(() => {});
+      const id = lastDraftIdRef.current ?? replacedDraftIdRef.current;
+      if (id === null) {
+        onClose();
+        return;
+      }
       try {
         await invoker.invoke('mail.delete', { emailIds: [id] });
       } catch (e) {
@@ -549,12 +615,8 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   // clicking X / pressing Escape leaves the 500ms timer dangling
   // and the draft is silently discarded.
   const handleClose = useCallback((): void => {
-    if (saveTimerRef.current !== null) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    void doSaveDraftRef.current().finally(() => onClose());
-  }, [onClose]);
+    void flushDraft().finally(() => onClose());
+  }, [flushDraft, onClose]);
 
   return (
     <>
@@ -564,7 +626,8 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
         title={title}
         footer={
           <>
-            <Button variant="secondary" onClick={onClose}>
+            {/* Cancel keeps the draft like closing does: it saves pending edits first. */}
+            <Button variant="secondary" onClick={handleClose}>
               Cancel
             </Button>
             {hasSavedDraft ? (
@@ -698,6 +761,7 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
             <ComposerToolbar editor={editor} />
             <div className={styles['bodyWrapper']} onBlur={triggerDebouncedSave}>
               <Composer
+                key={composerKey}
                 label="Message body"
                 value={bodyHtml}
                 onChange={setBodyHtml}
@@ -967,4 +1031,21 @@ function buildSendInput(args: {
     ...(args.prefill.references !== undefined ? { references: args.prefill.references } : {}),
     ...(args.attachments.length > 0 ? { attachments: args.attachments.map(toAttachmentRef) } : {}),
   };
+}
+
+/** Plain text → editor HTML, one block per line, escaped. */
+function textToHtml(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => `<div>${line === '' ? '<br>' : escapeHtml(line)}</div>`)
+    .join('');
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }

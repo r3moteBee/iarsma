@@ -91,7 +91,10 @@ function ThreadViewWithThread({
   readonly threadId: string;
   readonly labels: readonly LabelDef[];
 }) {
-  const { data, error, isLoading, refetch } = useThreadGet({ threadId });
+  const { data, error, isLoading: loading, isIdle, refetch } = useThreadGet({ threadId });
+  // Before the first fetch starts the hook is idle, not loading; without
+  // this a freshly opened thread flashed "This thread is empty".
+  const isLoading = loading || isIdle;
 
   if (isLoading) {
     return (
@@ -122,6 +125,9 @@ function ThreadViewWithThread({
 
   return (
     <ThreadViewLoaded
+      // Expanded/focused state is per thread (and per message count, so a
+      // message that arrives while the thread is open starts expanded).
+      key={`${threadId}:${data.emails.length}`}
       emails={data.emails as ReadonlyArray<EmailFull>}
       refetch={refetch}
       labels={labels}

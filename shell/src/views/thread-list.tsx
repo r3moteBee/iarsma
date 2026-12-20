@@ -288,7 +288,6 @@ function ThreadListWithMailbox({
   readonly labels: readonly LabelDef[];
 }) {
   const { data, error, isLoading, refetch } = useThreadList({ mailboxId });
-  const setSelectedThreadId = useSetAtom(selectedThreadIdAtom);
   const setSelectedThreadIds = useSetAtom(selectedThreadIdsAtom);
   const setSelectionAnchor = useSetAtom(selectionAnchorIndexAtom);
   const mailboxes = useMailboxList({});
@@ -314,12 +313,16 @@ function ThreadListWithMailbox({
     return list.filter((m) => m.id !== mailboxId);
   }, [mailboxes.data, mailboxId]);
 
-  // Reset thread selection when the mailbox changes.
+  // Reset the checkbox selection when the mailbox changes. The open
+  // thread is NOT cleared here: on a reload or deep link (and on
+  // Back/Forward) the router sets mailbox and thread together, and
+  // clearing the thread on mount threw that away and pushed an extra
+  // history entry. Picking a folder in the sidebar closes the open
+  // thread instead (App.tsx handleMailboxSelect).
   useEffect(() => {
-    setSelectedThreadId(null);
     setSelectedThreadIds(new Set());
     setSelectionAnchor(null);
-  }, [mailboxId, setSelectedThreadId, setSelectedThreadIds, setSelectionAnchor]);
+  }, [mailboxId, setSelectedThreadIds, setSelectionAnchor]);
 
   const title = getMailboxLabel(currentMailbox, 'Mail');
   const threadsLen = data?.threads.length ?? 0;
@@ -587,12 +590,29 @@ function ThreadListBody(props: {
   // doesn't have a generated React hook today — invoking via
   // `useInvoker` is the same path the existing send/draft flows use.
   const bumpPushGeneration = useSetAtom(pushGenerationAtom);
+
+  // Row actions get the row's newest email id. Acting on that alone left
+  // the older messages behind: delete/move stranded them (the row came
+  // back showing the previous message) and mark-read left them unread.
+  // Expand to the whole thread, as the bulk actions already do.
+  const rowEmailIds = useCallback(
+    async (emailId: string): Promise<string[]> => {
+      const thread = threads.find((t) => t.latestEmail.id === emailId);
+      if (thread === undefined || invoker.resolveThreadEmailIds === undefined) return [emailId];
+      const ids = (await invoker.resolveThreadEmailIds([thread.id])).get(thread.id);
+      return ids !== undefined && ids.length > 0 ? [...ids] : [emailId];
+    },
+    [threads, invoker],
+  );
+
   const toggleKeyword = useCallback(
     (emailId: string, keyword: '$seen' | '$flagged', set: boolean) => {
       void (async () => {
         try {
           await invoker.invoke('mail.modify', {
-            emailIds: [emailId],
+            // Read/unread covers the whole conversation; a flag stays on
+            // the one message it was set on.
+            emailIds: keyword === '$seen' ? await rowEmailIds(emailId) : [emailId],
             patch: { keywords: { [keyword]: set ? true : null } },
           });
           await refetch();
@@ -604,7 +624,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch, bumpPushGeneration],
+    [invoker, refetch, bumpPushGeneration, rowEmailIds],
   );
 
   // PR 31 — per-row delete. Outside Trash, this is a soft delete to
@@ -615,7 +635,7 @@ function ThreadListBody(props: {
     (emailId: string) => {
       void (async () => {
         try {
-          await invoker.invoke('mail.delete', { emailIds: [emailId] });
+          await invoker.invoke('mail.delete', { emailIds: await rowEmailIds(emailId) });
           await refetch();
         } catch (e) {
           // eslint-disable-next-line no-console
@@ -623,7 +643,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch],
+    [invoker, refetch, rowEmailIds],
   );
 
   // U-3 — restore a trashed message to the Inbox. Removes the Trash
@@ -643,7 +663,7 @@ function ThreadListBody(props: {
       void (async () => {
         try {
           await invoker.invoke('mail.modify', {
-            emailIds: [emailId],
+            emailIds: await rowEmailIds(emailId),
             patch: { mailboxIds: { [trashId]: false, [inboxId]: true } },
           });
           await refetch();
@@ -655,7 +675,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch, bumpPushGeneration, props.inboxMailboxId, mailboxId],
+    [invoker, refetch, bumpPushGeneration, props.inboxMailboxId, mailboxId, rowEmailIds],
   );
 
   // Task 7 — move a message to another folder via mail.modify. The
@@ -668,7 +688,7 @@ function ThreadListBody(props: {
       void (async () => {
         try {
           await invoker.invoke('mail.modify', {
-            emailIds: [emailId],
+            emailIds: await rowEmailIds(emailId),
             patch: { mailboxIds: { [fromId]: false, [targetMailboxId]: true } },
           });
           await refetch();
@@ -679,7 +699,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch, bumpPushGeneration, mailboxId],
+    [invoker, refetch, bumpPushGeneration, mailboxId, rowEmailIds],
   );
 
   // Task 10 — toggle a label keyword on a single email. `add=true`

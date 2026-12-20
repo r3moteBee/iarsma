@@ -26,6 +26,7 @@ import {
   pendingDeleteUndoAtom,
   searchQueryAtom,
   selectedMailboxIdAtom,
+  selectedThreadIdAtom,
   type MailLayout as MailLayoutType,
 } from './mail-state.js';
 import { resolveMoveUndo } from './runtime/move-undo.js';
@@ -86,6 +87,7 @@ import {
   type CommitHistoryEntry,
 } from './views/files-view.js';
 import { githubClient, type GitHubConfig } from './runtime/github-client.js';
+import { isEditableElement, isPlainShortcutKey } from './runtime/shortcut-keys.js';
 import {
   indexedDbGitHubConfigStore,
   inMemoryGitHubConfigStore,
@@ -724,6 +726,7 @@ function SignedInShell({
     session: pushSession,
     getAuthToken: getAuthTokenAsync,
     onStateChange: () => bumpPushGeneration((n) => n + 1),
+    onReconnected: () => bumpPushGeneration((n) => n + 1),
   });
   const [searchQuery, setSearchQuery] = useAtom(searchQueryAtom);
   const [labelFilterKey, setLabelFilterKey] = useState<string | null>(null);
@@ -817,12 +820,17 @@ function SignedInShell({
     [sidebarMailboxes],
   );
 
+  const setSelectedThreadId = useSetAtom(selectedThreadIdAtom);
   const handleMailboxSelect = useCallback(
     (id: string) => {
+      // Picking another folder closes the open thread (it belongs to the
+      // old folder). Done here rather than on every mailbox change so a
+      // deep link or Back/Forward keeps the thread it names.
+      if (id !== selectedMailboxId) setSelectedThreadId(null);
       setSelectedMailboxId(id);
       setLabelFilterKey(null);
     },
-    [setSelectedMailboxId],
+    [setSelectedMailboxId, setSelectedThreadId, selectedMailboxId],
   );
 
   const handleLabelSelect = useCallback(
@@ -961,7 +969,9 @@ function SignedInShell({
         );
         if (!cancelled) setCalendars(list as ReadonlyArray<CalendarEntry>);
 
-        const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1);
+        // The month grid and week view show days from the previous month
+        // (up to six), so start the window a week early.
+        const monthStart = new Date(calendarDate.getFullYear(), calendarDate.getMonth(), 1 - 7);
         const monthEnd = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 2, 1);
         type EventListItem = {
           id: string;
@@ -984,15 +994,27 @@ function SignedInShell({
             >
           >;
         };
-        const events = await invoker.invoke<unknown, { events: ReadonlyArray<EventListItem> }>(
-          'event.list',
-          {
+        // event.list pages (50 by default, 200 at most); read every page
+        // so a busy month doesn't silently drop the later events.
+        const PAGE = 200;
+        const MAX_PAGES = 10;
+        const all: EventListItem[] = [];
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const res = (await invoker.invoke<
+            unknown,
+            { events: ReadonlyArray<EventListItem>; total?: number }
+          >('event.list', {
             after: monthStart.toISOString(),
             before: monthEnd.toISOString(),
-          },
-        );
+            position: all.length,
+            limit: PAGE,
+          })) as { events: ReadonlyArray<EventListItem>; total?: number };
+          const got = res.events ?? [];
+          all.push(...got);
+          if (got.length < PAGE || (res.total !== undefined && all.length >= res.total)) break;
+        }
         if (!cancelled) {
-          const e = events as { events: ReadonlyArray<EventListItem> };
+          const e = { events: all };
           // Map JMAP's calendarIds:{cal-1:true} → flat calendarId for the
           // view. Pick the first true entry; multi-calendar membership is
           // a rare case we can revisit when it matters.
@@ -2221,17 +2243,21 @@ function useGlobalKeyboardShortcuts(): void {
       }
       if (event.key === 'c') {
         // `c` opens a new empty composer. Suppressed when focus is in
-        // a text input / contenteditable so it doesn't hijack typing.
-        if (isEditableElement(event.target)) return;
+        // a text input / contenteditable so it doesn't hijack typing,
+        // and with a modifier held: ⌘C / Ctrl-C is copy, and blocking it
+        // made selected mail text impossible to copy.
+        if (!isPlainShortcutKey(event)) return;
         event.preventDefault();
-        setComposeState({ kind: 'open', prefill: {} });
+        // An already-open composer (focus on one of its buttons) keeps
+        // its draft, including a reply's threading headers.
+        setComposeState((prev) => (prev.kind === 'open' ? prev : { kind: 'open', prefill: {} }));
         return;
       }
       if (event.key === '/') {
         // `/` focuses the search input. Suppressed when focus is in
         // an editable surface (so typing "/" in the composer stays
         // a literal slash).
-        if (isEditableElement(event.target)) return;
+        if (!isPlainShortcutKey(event)) return;
         const el = searchInputRefHandle.current;
         if (el === null) return;
         event.preventDefault();
@@ -2248,14 +2274,6 @@ function useGlobalKeyboardShortcuts(): void {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [setOpen, setComposeState, invoker]);
-}
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (target === null || !(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  if (target.isContentEditable) return true;
-  return false;
 }
 
 function CallbackView({
