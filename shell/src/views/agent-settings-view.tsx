@@ -200,8 +200,9 @@ function SendingSection() {
         Sending
       </h3>
       <p className={styles['sectionDescription']}>
-        Holds each message you send for this many seconds so you can undo it. Closing the tab during
-        the wait cancels the send. 0 sends at once, with no undo. Max {MAX_SEND_DELAY_MS / 1000}s.
+        Holds each message you send, and each agent send you approve, for this many seconds so you
+        can undo it. Closing the tab during the wait cancels the send. 0 sends at once, with no
+        undo. Max {MAX_SEND_DELAY_MS / 1000}s.
       </p>
       <div className={styles['appearanceRow']}>
         <label className={styles['appearanceLabel']} htmlFor="send-delay-input">

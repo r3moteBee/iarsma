@@ -141,3 +141,26 @@ describe('SendBuffer', () => {
     });
   });
 });
+
+describe('SendBuffer failures', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps a failed send until it is dismissed', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const buffer = createSendBuffer({
+      onFire: async () => {
+        throw new Error('token expired');
+      },
+    });
+    const id = buffer.enqueue(PARAMS, 1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(buffer.list()).toHaveLength(0);
+    expect(buffer.failures()).toEqual([
+      expect.objectContaining({ id, params: PARAMS, message: 'token expired' }),
+    ]);
+    buffer.dismissFailure(id);
+    expect(buffer.failures()).toEqual([]);
+    warn.mockRestore();
+  });
+});
