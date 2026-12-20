@@ -34,7 +34,7 @@ concurrency:
 
 env:
   PNPM_VERSION: '9.12.0'
-  NODE_VERSION: '20'
+  NODE_VERSION: '24'
   CARGO_COMPONENT_VERSION: '0.21.1'
 
 jobs:

@@ -11,16 +11,16 @@
 #   1. `builder` installs every workspace dep with the dev profile and
 #      compiles TypeScript + runs codegen so `dist/` + the JSON tool
 #      registrations exist.
-#   2. `runner` is a slim node:20 image with only the runtime files:
+#   2. `runner` is a slim node:24 image with only the runtime files:
 #      mcp-server/dist, wasm-bindings/*, tools/codegen/dist/, and a
 #      production-trimmed node_modules tree.
 #
-# Image size lands at ~120 MB compressed (alpine + node:20 + the
+# Image size lands at ~120 MB compressed (alpine + node:24 + the
 # WASM bundles). The runner doesn't include pnpm — it just runs
 # `node mcp-server/dist/index.js`.
 
 # ── Stage 1: builder ───────────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 # pnpm via corepack (no extra apt-get / npm install dance).
 RUN corepack enable && corepack prepare pnpm@9 --activate
@@ -55,7 +55,7 @@ RUN pnpm --filter @iarsma/codegen build && pnpm codegen
 RUN pnpm --filter @iarsma/mcp-server build
 
 # ── Stage 2: runner ────────────────────────────────────────────────
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 
 # Stalwart's typical container labels — useful for tooling.
 LABEL org.opencontainers.image.title="iarsma-mcp"

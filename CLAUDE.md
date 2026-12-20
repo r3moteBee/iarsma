@@ -12,7 +12,7 @@ Workflow:
 - One feature per PR, linked to a decision-log entry where applicable.
 
 Toolchain expected:
-- Node 20+ via pnpm, Rust stable + wasm32-wasip2 target, cargo-component, jco.
+- Node 24+ via pnpm, Rust stable + wasm32-wasip2 target, cargo-component, jco.
 - pnpm workspace + Cargo workspace, Justfile orchestrator.
 
 Author: Brent (single solo developer). Self-hosted target: Stalwart on OCI free tier.
