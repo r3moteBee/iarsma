@@ -41,21 +41,17 @@ export const filesProposeWrite = capability({
   scopes: ['files:write'],
   isDestructive: true,
   description:
-    'Propose a write to a file in the connected GitHub repo. Dry-run reads the ' +
-    'current content and returns a unified diff. Commit appends a pending ' +
-    "approval to the user's Approvals mailbox; the actual GitHub commit happens " +
-    'browser-side after the human approves.',
+    'Propose a change to a file in the GitHub repo. Preview returns a diff ' +
+    'against the current file. Commit queues the change for the account ' +
+    'owner to approve in Approvals; their browser makes the GitHub commit ' +
+    'when they approve, to the repo it has connected.',
   input: z.object({
     path: z.string().min(1).describe('Target file path relative to repo root.'),
-    content: z
-      .string()
-      .describe(
-        'Proposed new content. UTF-8 for text; base64 (no whitespace) for binaries — match `encoding`.',
-      ),
+    content: z.string().describe('New file content, as text.'),
     encoding: z
       .enum(['utf-8', 'base64'])
       .describe(
-        '`utf-8` for text content (the default for source files); `base64` for binary content. The browser committer encodes appropriately for GitHub on the way out.',
+        "Use `utf-8`. `base64` is accepted, but the browser commits the content as text, so binary files aren't supported yet.",
       ),
     message: z
       .string()

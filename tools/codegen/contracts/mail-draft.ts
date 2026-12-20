@@ -90,10 +90,10 @@ export const mailDraft = capability({
   version: '0.0.1',
   scopes: ['mail:draft'],
   description:
-    "Create a draft message in the user's Drafts mailbox. JMAP: " +
-    '`Email/set` create with the `$draft` keyword. Dry-run returns ' +
-    'the proposed Email object without contacting the JMAP server; ' +
-    'commit issues the real Email/set request.',
+    "Create a draft in the user's Drafts mailbox. Preview returns what " +
+    'would be saved without contacting the mail server; commit saves the ' +
+    'draft (no approval needed, nothing is sent). JMAP: Email/set create ' +
+    'with the `$draft` keyword.',
   isDestructive: true,
   input: z.object({
     mailboxId: z
@@ -102,7 +102,7 @@ export const mailDraft = capability({
         'Drafts mailbox id — typically resolved via `mailbox.list` (filter by `role: "drafts"`).',
       ),
     from: EmailAddress.describe(
-      'Sender. Phase 2 ships with this set by the UI; Phase 2 item 6 (identity selector) wires it from `Identity/get` so the value lines up with a registered JMAP identity.',
+      "Sender. Use an address the account can send as, usually the account's own.",
     ),
     to: z.array(EmailAddress),
     cc: z.array(EmailAddress).optional(),
@@ -111,14 +111,12 @@ export const mailDraft = capability({
     bodyText: z
       .string()
       .optional()
-      .describe(
-        'Plain-text body. At least one of `bodyText` / `bodyHtml` must be present; the contract codegen does not enforce that today, but the host path rejects empty bodies at commit time.',
-      ),
+      .describe('Plain-text body. Commit fails unless `bodyText` or `bodyHtml` is set.'),
     bodyHtml: z
       .string()
       .optional()
       .describe(
-        'HTML body. The composer (Phase 2 item 1) already routes paste through the `iarsma:html-sanitizer` component, so values arriving here are pre-sanitized; the host re-sanitizes defensively on commit.',
+        'HTML body. Saved as given: the MCP server does not sanitize it. The browser composer sanitizes its own HTML before calling.',
       ),
     inReplyTo: z
       .string()
@@ -132,7 +130,7 @@ export const mailDraft = capability({
       .array(AttachmentRef)
       .optional()
       .describe(
-        'Attachments by blob id. Each entry MUST come from a prior `attachment.upload` call against the same JMAP account.',
+        'Attachments by JMAP blob id from the same account. Agents have no upload tool yet, so they can only reuse existing blob ids.',
       ),
   }),
   output: z.object({

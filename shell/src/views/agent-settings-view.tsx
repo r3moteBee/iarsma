@@ -146,8 +146,7 @@ function AppearanceSection() {
         Appearance
       </h3>
       <p className={styles['sectionDescription']}>
-        Theme, accent, and density. The same controls live in the sidebar footer; changing them here
-        updates everywhere immediately.
+        Theme, accent, and density. The same controls are in the sidebar footer.
       </p>
       <div className={styles['appearanceRow']}>
         <span className={styles['appearanceLabel']}>Theme</span>
@@ -201,8 +200,8 @@ function SendingSection() {
         Sending
       </h3>
       <p className={styles['sectionDescription']}>
-        Buffers outgoing mail locally for a short window so you can undo a send before it actually
-        leaves. Setting this to 0 sends immediately — no undo. Max {MAX_SEND_DELAY_MS / 1000}s.
+        Holds each message you send for this many seconds so you can undo it. Closing the tab during
+        the wait cancels the send. 0 sends at once, with no undo. Max {MAX_SEND_DELAY_MS / 1000}s.
       </p>
       <div className={styles['appearanceRow']}>
         <label className={styles['appearanceLabel']} htmlFor="send-delay-input">
@@ -238,7 +237,7 @@ function SendingSection() {
       </div>
       <p className={styles['sectionDescription']}>
         Shows a review dialog (recipients, subject, preview) before each message you send. Turn off
-        to send straight to the undo window.
+        to skip it.
       </p>
     </section>
   );
@@ -344,8 +343,8 @@ function SignaturesSection() {
         Signatures
       </h3>
       <p className={styles['sectionDescription']}>
-        Per-identity sign-off text. New messages composed under an identity auto-prepend the trimmed
-        signature; existing drafts and replies are left as-is so saved content is never clobbered.
+        Each sending identity can have its own signature. It's added to the end of new messages;
+        replies, forwards, and saved drafts don't get it.
       </p>
       {loading ? <p className={styles['sectionDescription']}>Loading…</p> : null}
       {!loading && identities.length === 0 ? (
@@ -540,9 +539,8 @@ function VacationSection() {
         Vacation responder
       </h3>
       <p className={styles['sectionDescription']}>
-        When enabled, the server auto-replies to incoming mail with the subject and body below.
-        Optional dates let you schedule the responder in advance — leave blank to start now / never
-        auto-expire.
+        When on, the server auto-replies to incoming mail with the subject and message below. Leave
+        the dates blank to start now and keep replying until you turn it off.
       </p>
       {loading ? <p className={styles['sectionDescription']}>Loading…</p> : null}
       {!loading ? (
@@ -789,7 +787,7 @@ const client = new Client(
 );
 await client.connect(transport);
 
-// The server reports only the tools your token's scopes permit.
+// Lists all mail tools; Stalwart refuses calls your token's scopes don't cover.
 const { tools } = await client.listTools();
 console.log(tools.map((t) => t.name));`;
 
@@ -799,13 +797,11 @@ console.log(tools.map((t) => t.name));`;
       <div className={styles['mcpDocsBody']}>
         <h4>How this fits together</h4>
         <p>
-          This webmail at <CopyableValue value={jmapBaseUrl} /> issues{' '}
-          <strong>Stalwart API keys</strong> directly into Stalwart's server-side key store, then
-          shows them in the list below. Agents don't connect here — they connect to a separate{' '}
-          <strong>MCP server</strong> process that talks to Stalwart on each agent's behalf. Every
-          agent call is validated against Stalwart by the MCP server using the agent's own bearer;
-          revoking a key here locks the agent out within seconds. The list works from any device
-          because Stalwart owns it, not your browser.
+          Tokens issued here are <strong>Stalwart API keys</strong> for{' '}
+          <CopyableValue value={jmapBaseUrl} />. Stalwart stores them, so the list below is the same
+          on every device. Agents don't connect to this webmail: they connect to a separate{' '}
+          <strong>MCP server</strong>, which checks each agent's key with Stalwart and uses that key
+          for every mail call. Revoking a key locks the agent out within 30 seconds.
         </p>
         {configuredMcpUrl !== null ? (
           <p>
@@ -815,18 +811,17 @@ console.log(tools.map((t) => t.name));`;
           </p>
         ) : (
           <p>
-            This deployment does not yet advertise a running MCP server URL (
-            <code>VITE_AGENT_CONTEXT_WEBMAIL_MCP_URL</code> is unset). The operator section below
-            brings one up.
+            This deployment doesn't advertise an MCP server URL, so ask your operator for it. The
+            operator section below brings one up.
           </p>
         )}
 
         <h4>Connect your agent (this is what most users do)</h4>
         <ol>
           <li>
-            <strong>Issue a token</strong> using the form below this panel. Pick scopes carefully —
-            agents only see the tools their token permits, and revoking a token is the only kill
-            switch. The secret is shown once.
+            <strong>Issue a token</strong> with the form below. Pick scopes carefully: Stalwart
+            refuses any call the token's scopes don't cover. Revoke it to cut the agent off. The
+            secret is shown once.
           </li>
           <li>
             <strong>Point your agent at the MCP server</strong>:{' '}
@@ -841,9 +836,8 @@ console.log(tools.map((t) => t.name));`;
           </li>
           <li>
             <strong>Set the Authorization header</strong> to{' '}
-            <code>Bearer &lt;the-secret-from-step-1&gt;</code>. That's it — no <code>.env</code>{' '}
-            file on the server, no operator coordination. The MCP server introspects your token
-            against Stalwart and runs each call with your mailbox's permissions.
+            <code>Bearer &lt;the-secret-from-step-1&gt;</code>. Nothing else is needed on the
+            server. Each mail call runs with that token's permissions.
           </li>
         </ol>
 
@@ -858,32 +852,40 @@ console.log(tools.map((t) => t.name));`;
 
         <h4>What the agent can do</h4>
         <p>
-          Tool names match the scopes you grant. For example, <code>mail:read</code> exposes{' '}
-          <code>mailbox.list</code>, <code>thread.list</code>, <code>thread.get</code>, and{' '}
-          <code>thread.search</code>; <code>mail:send</code> adds <code>mail.send</code>;{' '}
-          <code>mail:modify</code> adds <code>mail.modify</code> (flag/mark-read/move). Destructive
-          tools like <code>mail.send</code> and <code>mail.modify</code> honor a <em>dry-run</em>{' '}
-          mode the agent should exercise before committing.
+          <code>mail:read</code> covers <code>session.get</code>, <code>mailbox.list</code>,{' '}
+          <code>thread.list</code>, <code>thread.get</code>, and <code>thread.search</code>;{' '}
+          <code>mail:draft</code> covers <code>mail.draft</code>; <code>mail:send</code> covers{' '}
+          <code>mail.send</code>; <code>mail:modify</code> covers <code>mail.modify</code> (flag,
+          mark read, label, move); <code>mail:delete</code> covers <code>mail.delete</code>. The
+          other scopes have no agent tools yet.
+        </p>
+        <p>
+          <code>mail.send</code>, <code>mail.delete</code>, and any <code>mail.modify</code> that
+          moves mail don't run when the agent calls them. They wait in <strong>Approvals</strong>{' '}
+          until you approve them. A write tool called without <code>mode: 'commit'</code> only
+          returns a preview.
+        </p>
+        <p>
+          <code>files.*</code> tools work only for accounts the operator lists in{' '}
+          <code>IARSMA_FILES_ALLOWED_USERS</code>, and file writes also wait in Approvals.
         </p>
 
         <h4>Audit</h4>
         <p>
-          Every agent call appears in the <strong>Activity</strong> view with a hash-chain audit
-          entry. Each token row below has an <em>Activity</em> link that pre-filters Activity by
-          that agent.
+          The <strong>Activity</strong> view logs actions taken in this browser, including agent
+          requests you approve (logged as you). Calls agents make through the MCP server are not
+          logged yet, so the per-agent counts and <em>Activity</em> links below stay empty.
         </p>
 
         <h4>Operator: bring up the MCP server (one-time)</h4>
         <p>
-          This is only for the person running the Stalwart host. Users issuing tokens don't need any
-          of this. The MCP server is multi-tenant: <strong>one instance per Stalwart host</strong>{' '}
-          serves agents for every mailbox.
+          Only for the person running the Stalwart host. One MCP server per Stalwart host serves
+          agents for every mailbox.
         </p>
         <CodeBlock value={composeQuickstart} />
         <p>
-          Your <code>.env</code> needs only the Stalwart URL and one operator credential — an admin
-          Bearer token Stalwart uses to authorize introspection requests. No per-user values go
-          here:
+          Your <code>.env</code> needs only the Stalwart URL. No admin credential or per-user values
+          go here:
         </p>
         <CodeBlock value={envFileContents} />
         <p>
@@ -1010,14 +1012,14 @@ export function IssueTokenForm({
         <div style={{ marginBottom: 'var(--space-md)' }}>
           <Notice variant="warning" onDismiss={() => setIssuedSecret(null)}>
             <p style={{ margin: '0 0 0.5em' }}>
-              <strong>Client Secret:</strong>{' '}
+              <strong>Secret:</strong>{' '}
               <code style={{ wordBreak: 'break-all' }}>{issuedSecret.clientSecret}</code>
             </p>
             <Button size="sm" variant="secondary" onClick={handleCopy} aria-label="Copy secret">
               {copyFeedback ? 'Copied!' : 'Copy'}
             </Button>
             <p style={{ margin: '0.5em 0 0', fontSize: '0.9em' }}>
-              This secret won't be shown again. Store it securely now.
+              Copy it now. It won't be shown again.
             </p>
           </Notice>
         </div>
@@ -1085,8 +1087,9 @@ function FilesSection(props: FilesSettingsPanelProps) {
         Files
       </h3>
       <p className={styles['sectionDescription']}>
-        Connect a GitHub repository so agents and the Files view can read and propose changes
-        against it.
+        Connect a GitHub repository to browse and edit it in the Files view. Agent file changes you
+        approve are committed here too. Agents read files through the MCP server's own GitHub
+        settings, not this one.
       </p>
       <FilesSettingsPanel {...props} />
     </section>

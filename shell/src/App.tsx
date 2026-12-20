@@ -522,7 +522,7 @@ function prepareApprovedAction(
       if (gh === null) {
         throw new Error(
           'Cannot execute files.propose_write — GitHub is not connected in the browser. ' +
-            'Connect under Settings → GitHub Files before approving.',
+            'Connect it under Settings → Files before approving.',
         );
       }
       const params = approval.params as {
