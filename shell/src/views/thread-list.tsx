@@ -82,7 +82,7 @@ import {
 import type { LabelDef } from '../runtime/label-registry.js';
 import { resolveLabels } from '../runtime/label-registry.js';
 import type { ToolError } from '../runtime/types.js';
-import { buildDraftPrefill } from './draft-prefill.js';
+import { buildDraftPrefill, isDraftEmail } from './draft-prefill.js';
 import styles from './thread-list.module.css';
 
 // Canonical English label for special-use mailboxes. Mirrors the map
@@ -288,7 +288,6 @@ function ThreadListWithMailbox({
   readonly labels: readonly LabelDef[];
 }) {
   const { data, error, isLoading, refetch } = useThreadList({ mailboxId });
-  const setSelectedThreadId = useSetAtom(selectedThreadIdAtom);
   const setSelectedThreadIds = useSetAtom(selectedThreadIdsAtom);
   const setSelectionAnchor = useSetAtom(selectionAnchorIndexAtom);
   const mailboxes = useMailboxList({});
@@ -314,12 +313,16 @@ function ThreadListWithMailbox({
     return list.filter((m) => m.id !== mailboxId);
   }, [mailboxes.data, mailboxId]);
 
-  // Reset thread selection when the mailbox changes.
+  // Reset the checkbox selection when the mailbox changes. The open
+  // thread is NOT cleared here: on a reload or deep link (and on
+  // Back/Forward) the router sets mailbox and thread together, and
+  // clearing the thread on mount threw that away and pushed an extra
+  // history entry. Picking a folder in the sidebar closes the open
+  // thread instead (App.tsx handleMailboxSelect).
   useEffect(() => {
-    setSelectedThreadId(null);
     setSelectedThreadIds(new Set());
     setSelectionAnchor(null);
-  }, [mailboxId, setSelectedThreadId, setSelectedThreadIds, setSelectionAnchor]);
+  }, [mailboxId, setSelectedThreadIds, setSelectionAnchor]);
 
   const title = getMailboxLabel(currentMailbox, 'Mail');
   const threadsLen = data?.threads.length ?? 0;
@@ -527,7 +530,12 @@ function ThreadListBody(props: {
           // A draft thread typically has a single email — take the
           // latest one (chronological order is preserved by the
           // parser).
-          const draftEmail = result.emails[result.emails.length - 1] as EmailFull | undefined;
+          // The thread can also hold received mail (a reply that came in
+          // after the draft was saved), so take the newest email that is
+          // actually a draft.
+          const emails = result.emails as ReadonlyArray<EmailFull>;
+          const draftEmail =
+            [...emails].reverse().find((e) => isDraftEmail(e)) ?? emails[emails.length - 1];
           if (draftEmail === undefined) return;
           setComposeState({
             kind: 'open',
@@ -587,12 +595,30 @@ function ThreadListBody(props: {
   // doesn't have a generated React hook today — invoking via
   // `useInvoker` is the same path the existing send/draft flows use.
   const bumpPushGeneration = useSetAtom(pushGenerationAtom);
+
+  // Row actions get the row's newest email id. For read/unread that left
+  // the older messages unread (the badge never cleared), so expand to the
+  // whole thread. Delete/move/restore stay on the one message: thread.get
+  // doesn't say which folder each email is in, and applying them to the
+  // whole thread would also move the user's Sent copies and drafts.
+  const rowEmailIds = useCallback(
+    async (emailId: string): Promise<string[]> => {
+      const thread = threads.find((t) => t.latestEmail.id === emailId);
+      if (thread === undefined || invoker.resolveThreadEmailIds === undefined) return [emailId];
+      const ids = (await invoker.resolveThreadEmailIds([thread.id])).get(thread.id);
+      return ids !== undefined && ids.length > 0 ? [...ids] : [emailId];
+    },
+    [threads, invoker],
+  );
+
   const toggleKeyword = useCallback(
     (emailId: string, keyword: '$seen' | '$flagged', set: boolean) => {
       void (async () => {
         try {
           await invoker.invoke('mail.modify', {
-            emailIds: [emailId],
+            // Read/unread covers the whole conversation; a flag stays on
+            // the one message it was set on.
+            emailIds: keyword === '$seen' ? await rowEmailIds(emailId) : [emailId],
             patch: { keywords: { [keyword]: set ? true : null } },
           });
           await refetch();
@@ -604,7 +630,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch, bumpPushGeneration],
+    [invoker, refetch, bumpPushGeneration, rowEmailIds],
   );
 
   // PR 31 — per-row delete. Outside Trash, this is a soft delete to

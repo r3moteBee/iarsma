@@ -13,13 +13,14 @@
  * testing an indirection rather than the wired behavior.
  */
 
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { cleanup, createEvent, fireEvent, render, waitFor } from '@testing-library/react';
 import { Provider as JotaiProvider, useAtomValue, useSetAtom } from 'jotai';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { composeStateAtom } from '../compose-state.js';
 import { keyboardHelpOpenAtom } from '../keyboard-state.js';
 import { inMemoryUndoRegistry, type UndoRegistry } from '../runtime/undo-registry.js';
+import { isEditableElement, isPlainShortcutKey } from '../runtime/shortcut-keys.js';
 
 afterEach(() => {
   cleanup();
@@ -64,9 +65,9 @@ function useGlobalKeyboardShortcuts(invoker: FakeInvoker, registry: UndoRegistry
         return;
       }
       if (event.key === 'c') {
-        if (isEditableElement(event.target)) return;
+        if (!isPlainShortcutKey(event)) return;
         event.preventDefault();
-        setComposeState({ kind: 'open', prefill: {} });
+        setComposeState((prev) => (prev.kind === 'open' ? prev : { kind: 'open', prefill: {} }));
         return;
       }
       if (event.key === 'Escape') {
@@ -76,14 +77,6 @@ function useGlobalKeyboardShortcuts(invoker: FakeInvoker, registry: UndoRegistry
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [setOpen, setComposeState, invoker, registry]);
-}
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (target === null || !(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  if (target.isContentEditable) return true;
-  return false;
 }
 
 const NOOP_INVOKER: FakeInvoker = { invoke: vi.fn<InvokeFn>() };
@@ -162,6 +155,21 @@ describe('Global keyboard shortcuts', () => {
     fireEvent.keyDown(document.body, { key: 'c' });
     expect(getByTestId('compose-state').textContent).toBe('open');
   });
+
+  it.each([{ metaKey: true }, { ctrlKey: true }, { altKey: true }])(
+    'c with %o is left to the browser (copy), not compose',
+    (mods) => {
+      const { getByTestId } = render(
+        <JotaiProvider>
+          <Harness />
+        </JotaiProvider>,
+      );
+      const event = createEvent.keyDown(document.body, { key: 'c', ...mods });
+      fireEvent(document.body, event);
+      expect(getByTestId('compose-state').textContent).toBe('closed');
+      expect(event.defaultPrevented).toBe(false);
+    },
+  );
 
   it('c does NOT open the composer when typed inside an <input>', () => {
     const { getByTestId } = render(

@@ -83,7 +83,7 @@ export function cachedInvoker(opts: CachedInvokerOptions): Invoker {
   // Lifetime matches the invoker instance (one IarsmaProvider, one
   // sign-in session). On sign-out a fresh invoker is constructed.
   const inFlight = new Map<string, Promise<unknown>>();
-  const inRevalidate = new Map<string, Promise<void>>();
+  const inRevalidate = new Map<string, Promise<unknown>>();
 
   return {
     async invoke<I, O>(
@@ -159,7 +159,10 @@ export function cachedInvoker(opts: CachedInvokerOptions): Invoker {
           if (cached !== MISS) {
             // Stale-while-revalidate. Return cached; kick off (or join)
             // the background revalidation tracked in `inRevalidate`.
-            void scheduleRevalidate<I, O>(name, input, cacheKey, purpose, owner);
+            const onFresh = options.onRevalidated;
+            void scheduleRevalidate<I, O>(name, input, cacheKey, purpose, owner).then((fresh) => {
+              if (fresh !== MISS && onFresh !== undefined) onFresh(fresh);
+            });
             return cached;
           }
           const result = (await opts.inner.invoke<I, O>(name, input, options)) as O;
@@ -241,16 +244,18 @@ export function cachedInvoker(opts: CachedInvokerOptions): Invoker {
     cacheKey: string,
     purpose: CachePurposeKey,
     owner: string | undefined,
-  ): Promise<void> {
+  ): Promise<O | typeof MISS> {
     const dedupKey = dedupKeyFor(name, cacheKey, owner);
     const existing = inRevalidate.get(dedupKey);
-    if (existing !== undefined) return existing;
-    const promise = (async () => {
+    if (existing !== undefined) return existing as Promise<O | typeof MISS>;
+    const promise = (async (): Promise<O | typeof MISS> => {
       try {
         const result = (await opts.inner.invoke<I, O>(name, input, {})) as O;
         await putRow(purpose, cacheKey, owner, result);
+        return result;
       } catch (e) {
         opts.onRevalidationError?.(name, e);
+        return MISS;
       } finally {
         inRevalidate.delete(dedupKey);
       }

@@ -183,7 +183,7 @@ pub fn parse_email_query_response(json: &str) -> Result<EmailQueryResult, EmailQ
             message: format!("Email/query payload not parseable: {e}"),
         })?;
     let position = query.position.unwrap_or(0);
-    let _ids = require(query.ids, "Email/query.ids")?;
+    let ids = require(query.ids, "Email/query.ids")?;
 
     if method_responses.len() < 2 {
         return Err(EmailQueryParseError {
@@ -220,6 +220,9 @@ pub fn parse_email_query_response(json: &str) -> Result<EmailQueryResult, EmailQ
         .into_iter()
         .map(into_email_summary)
         .collect::<Result<Vec<_>, _>>()?;
+    // Email/get may return `list` in any order (RFC 8620 §5.1); the
+    // query's `ids` carry the sort the caller asked for.
+    let emails = crate::parse_thread_get::order_by_ids(emails, &ids, |e| e.id.as_str());
 
     Ok(EmailQueryResult {
         emails,

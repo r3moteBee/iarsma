@@ -258,6 +258,11 @@ pub fn parse_thread_get_response(json: &str) -> Result<ThreadGetResult, ThreadGe
         .into_iter()
         .map(into_full_email)
         .collect::<Result<Vec<_>, _>>()?;
+    // RFC 8620 §5.1: Email/get may return `list` in any order. Callers
+    // rely on thread order (the newest message last), so put the emails
+    // in `emailIds` order; any the thread doesn't name keep their place
+    // at the end.
+    let emails = order_by_ids(emails, &email_ids, |e| e.id.as_str());
 
     Ok(ThreadGetResult {
         thread_id,
@@ -318,8 +323,14 @@ fn into_full_email(raw: RawFullEmail) -> Result<EmailFull, ThreadGetParseError> 
     // Concatenate text and html bodies in the order JMAP returned them.
     // Multipart/alternative selection (prefer text vs html) is the
     // consumer's call — we surface both so the UI can pick.
-    let body_text = concat_body(&raw.text_body, &body_values, "\n\n");
-    let body_html = concat_body(&raw.html_body, &body_values, "\n");
+    //
+    // RFC 8621 §4.1.4: with no HTML alternative, `htmlBody` lists the
+    // text/plain part (and with no plain alternative, `textBody` lists
+    // the text/html part). Taking those parts as-is rendered plain text
+    // as HTML (lines run together, `<addr>` stripped) and gave agents
+    // raw HTML as `bodyText`, so only parts of the wanted type count.
+    let body_text = concat_body(&raw.text_body, &body_values, "\n\n", "text/plain");
+    let body_html = concat_body(&raw.html_body, &body_values, "\n", "text/html");
 
     let attachments = raw
         .attachments
@@ -362,10 +373,20 @@ fn concat_body(
     parts: &Option<Vec<RawBodyPart>>,
     body_values: &BTreeMap<String, String>,
     separator: &str,
+    wanted_type: &str,
 ) -> Option<String> {
     let parts = parts.as_ref()?;
     let mut chunks: Vec<&str> = Vec::new();
     for part in parts {
+        // A part with no `type` is kept (servers always send it, but an
+        // absent field shouldn't drop the body); any other type is not
+        // this body's.
+        if let Some(mime) = &part.mime_type {
+            let base = mime.split(';').next().unwrap_or("").trim();
+            if !base.eq_ignore_ascii_case(wanted_type) {
+                continue;
+            }
+        }
         let part_id = match &part.part_id {
             Some(id) => id,
             None => continue,
@@ -379,6 +400,26 @@ fn concat_body(
     } else {
         Some(chunks.join(separator))
     }
+}
+
+/// Reorder `items` to follow `ids`; items whose id isn't listed are
+/// appended in their original order.
+pub(crate) fn order_by_ids<T>(items: Vec<T>, ids: &[String], id_of: impl Fn(&T) -> &str) -> Vec<T> {
+    let rank: std::collections::HashMap<&str, usize> = ids
+        .iter()
+        .enumerate()
+        .map(|(i, id)| (id.as_str(), i))
+        .collect();
+    let mut keyed: Vec<(usize, usize, T)> = items
+        .into_iter()
+        .enumerate()
+        .map(|(pos, item)| {
+            let r = rank.get(id_of(&item)).copied().unwrap_or(usize::MAX);
+            (r, pos, item)
+        })
+        .collect();
+    keyed.sort_by_key(|(r, pos, _)| (*r, *pos));
+    keyed.into_iter().map(|(_, _, item)| item).collect()
 }
 
 fn into_attachment(raw: RawBodyPart) -> Result<Attachment, ThreadGetParseError> {
@@ -477,6 +518,63 @@ mod tests {
         let first = &result.emails[0];
         let html = first.body_html.as_deref().expect("expected body_html");
         assert!(html.contains("<p>Hi Alice"), "got {html:?}");
+    }
+
+    fn email_json(id: &str, text_type: &str, html_type: &str) -> String {
+        format!(
+            r#"{{"id":"{id}","threadId":"T1","receivedAt":"2026-01-01T00:00:00Z",
+              "textBody":[{{"partId":"1","type":"{text_type}"}}],
+              "htmlBody":[{{"partId":"1","type":"{html_type}"}}],
+              "bodyValues":{{"1":{{"value":"line one\nsee <bob@x.example>"}}}}}}"#
+        )
+    }
+
+    fn thread_json(email_ids: &str, emails: &[String]) -> String {
+        format!(
+            r#"{{"methodResponses":[
+              ["Thread/get",{{"list":[{{"id":"T1","emailIds":{email_ids}}}]}},"0"],
+              ["Email/get",{{"list":[{}]}},"1"]]}}"#,
+            emails.join(",")
+        )
+    }
+
+    #[test]
+    fn plain_text_only_mail_has_no_html_body() {
+        let json = thread_json(r#"["E1"]"#, &[email_json("E1", "text/plain", "text/plain")]);
+        let result = parse_thread_get_response(&json).unwrap();
+        let e = &result.emails[0];
+        assert_eq!(e.body_html, None);
+        assert_eq!(
+            e.body_text.as_deref(),
+            Some("line one\nsee <bob@x.example>")
+        );
+    }
+
+    #[test]
+    fn html_only_mail_has_no_text_body() {
+        let json = thread_json(
+            r#"["E1"]"#,
+            &[email_json("E1", "text/html; charset=utf-8", "text/html")],
+        );
+        let result = parse_thread_get_response(&json).unwrap();
+        let e = &result.emails[0];
+        assert_eq!(e.body_text, None);
+        assert!(e.body_html.is_some());
+    }
+
+    #[test]
+    fn emails_follow_thread_order_whatever_order_email_get_uses() {
+        let json = thread_json(
+            r#"["E1","E2","E3"]"#,
+            &[
+                email_json("E3", "text/plain", "text/html"),
+                email_json("E1", "text/plain", "text/html"),
+                email_json("E2", "text/plain", "text/html"),
+            ],
+        );
+        let result = parse_thread_get_response(&json).unwrap();
+        let ids: Vec<&str> = result.emails.iter().map(|e| e.id.as_str()).collect();
+        assert_eq!(ids, vec!["E1", "E2", "E3"]);
     }
 
     #[test]
