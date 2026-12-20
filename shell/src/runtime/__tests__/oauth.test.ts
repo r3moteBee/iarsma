@@ -11,7 +11,7 @@
  * needs a signed-id-token fixture and is deferred to Phase 1).
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { inMemoryAuthStorage, type AuthStorage, type StoredTokens } from '../auth-storage.js';
 import {
   _resetDiscoveryCacheForTests,
@@ -56,6 +56,17 @@ function discoveryFetch(overrides: Record<string, unknown> = {}): typeof fetch {
     return new Response('not-found', { status: 404 });
   }) as unknown as typeof fetch;
 }
+
+// Node 24 ships a real `navigator.locks`; Node 20 has no `navigator` at all.
+// Pin it to lock-free so these tests don't depend on the Node version: the
+// simulated "tabs" share one process, and a deliberately hung refresh would
+// hold a real lock across tests. Tests that cover locking supply their own.
+beforeEach(() => {
+  vi.stubGlobal('navigator', {});
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('startSignIn', () => {
   it('redirects to the authorization endpoint with all required PKCE params', async () => {
@@ -554,6 +565,30 @@ describe('getAccessToken — refresh', () => {
     ]);
     expect(results).toEqual(['at-1', 'at-1']);
     expect(issuer.state.tokenPosts).toBe(1);
+  });
+
+  it('uses navigator.locks by default when the browser has it', async () => {
+    _resetDiscoveryCacheForTests();
+    const issuer = fakeIssuer('rt-0');
+    const backing = sharedBacking(EXPIRED);
+    let tail: Promise<unknown> = Promise.resolve();
+    const request = vi.fn((_name: string, fn: () => Promise<unknown>) => {
+      const run = tail.then(fn, fn);
+      tail = run.catch(() => {});
+      return run;
+    });
+    vi.stubGlobal('navigator', { locks: { request } });
+    const deps = { config: CONFIG, fetch: issuer.fetch, now: () => NOW };
+    const results = await Promise.all([
+      getAccessToken({ ...deps, storage: backing.tab() }),
+      getAccessToken({ ...deps, storage: backing.tab() }),
+    ]);
+    expect(results).toEqual(['at-1', 'at-1']);
+    expect(issuer.state.tokenPosts).toBe(1);
+    expect(request.mock.calls.map(([name]) => name)).toEqual([
+      'iarsma.auth.refresh',
+      'iarsma.auth.refresh',
+    ]);
   });
 
   it('ends the session when another tab signed out', async () => {
