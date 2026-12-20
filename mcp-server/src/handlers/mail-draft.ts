@@ -19,6 +19,7 @@
 
 import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
+import { withTimeout } from '../fetch-timeout.js';
 import { resolveBearer } from './_resolve-bearer.js';
 import {
   type SessionGetDeps as JmapDeps,
@@ -123,6 +124,7 @@ export function createMailDraftHandler(deps: MailDraftDeps): ToolHandler {
     } catch (e) {
       throw new Error(`JMAP session response could not be parsed: ${describe(e)}`);
     }
+    await requireDraftsMailbox(fetchImpl, session, token, params.mailboxId);
     const body = buildRequestBody({
       accountId: session.primaryAccountIdMail,
       params,
@@ -139,6 +141,55 @@ export function createMailDraftHandler(deps: MailDraftDeps): ToolHandler {
     requireOk(response, 'JMAP Email/set (mail.draft)');
     return parseEmailSetResponse(await response.text());
   };
+}
+
+/**
+ * Refuse to create the draft anywhere but the account's Drafts mailbox.
+ * mail.draft runs without approval, so without this an agent could drop
+ * a message with any From address into the Inbox (and then clear
+ * `$draft`), or plant a fake request in the Approvals mailbox.
+ */
+async function requireDraftsMailbox(
+  fetchImpl: typeof fetch,
+  session: { apiUrl: string; primaryAccountIdMail: string },
+  token: string,
+  mailboxId: string,
+): Promise<void> {
+  const response = await tryFetch(fetchImpl, session.apiUrl, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      using: JMAP_USING_MAIL,
+      methodCalls: [
+        [
+          'Mailbox/get',
+          { accountId: session.primaryAccountIdMail, ids: [mailboxId], properties: ['role'] },
+          '0',
+        ],
+      ],
+    }),
+  });
+  requireOk(response, 'JMAP Mailbox/get (mail.draft)');
+  let role: unknown;
+  try {
+    const parsed = JSON.parse(await response.text()) as {
+      methodResponses?: Array<[string, { list?: Array<{ role?: unknown }> }, string]>;
+    };
+    const first = parsed.methodResponses?.[0];
+    role = first !== undefined && first[0] === 'Mailbox/get' ? first[1].list?.[0]?.role : undefined;
+  } catch (e) {
+    throw new Error(`Mailbox/get response could not be parsed: ${describe(e)}`);
+  }
+  if (role !== 'drafts') {
+    throw badInput(
+      'mail.draft input.mailboxId must be the Drafts mailbox (role "drafts"); ' +
+        'find its id with mailbox.list',
+    );
+  }
 }
 
 function buildRequestBody(opts: { accountId: string; params: MailDraftInput }): string {
@@ -332,7 +383,7 @@ async function tryFetch(
   init: RequestInit,
 ): Promise<Response> {
   try {
-    return await fetchImpl(url, init);
+    return await fetchImpl(url, withTimeout(init));
   } catch (e) {
     throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }

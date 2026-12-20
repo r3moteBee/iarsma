@@ -80,7 +80,7 @@ export const mailSend = capability({
     identityId: z
       .string()
       .describe(
-        'JMAP Identity id for the sender; it must exist on the server. The MCP server has no tool that lists identities yet.',
+        "JMAP Identity id for the sender; get it from identity.list, and use that identity's email as `from`.",
       ),
     from: EmailAddress.describe(
       "Sender — typically the identity's email; can differ when an alias is allowed by the identity. The server validates the relationship at submission.",

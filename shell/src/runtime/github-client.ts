@@ -64,8 +64,16 @@ export interface GitHubClient {
   list(path: string): Promise<readonly FileEntry[]>;
   /** Read the file at the given path. */
   read(path: string): Promise<FileContent>;
-  /** Create or update a file. Pass `sha` when updating an existing file. */
-  write(path: string, content: string, message: string, sha?: string): Promise<CommitResult>;
+  /** Create or update a file. Pass `sha` when updating an existing file.
+   *  `encoding: 'base64'` means `content` is already base64 (binary files,
+   *  or an agent proposal sent as base64) and is uploaded as-is. */
+  write(
+    path: string,
+    content: string,
+    message: string,
+    sha?: string,
+    encoding?: 'utf-8' | 'base64',
+  ): Promise<CommitResult>;
   /** Delete a file. `sha` is the current blob SHA (required by GitHub). */
   delete(path: string, message: string, sha: string): Promise<CommitResult>;
   /** Commit history for a single path. */
@@ -73,6 +81,36 @@ export interface GitHubClient {
 }
 
 // ── Helpers (module-private) ────────────────────────────────────────
+
+/**
+ * Reject a path that could leave the repo's `contents/` tree. Segments are
+ * URL-encoded, but `fetch` still resolves `.` and `..`, so a path such as
+ * `../../other-repo/contents/x` (for example from an agent's approved
+ * files.propose_write) would reach another repo with the user's token.
+ * `''` (the repo root) is allowed only where `allowRoot` is set.
+ */
+export function assertRepoRelativePath(path: string, allowRoot = false): void {
+  if (path === '' && allowRoot) return;
+  const bad = (why: string): never => {
+    throw new Error(`GitHub path ${JSON.stringify(path)} is not allowed: ${why}`);
+  };
+  if (path === '') bad('it is empty');
+  if (path.startsWith('/')) bad('it must be relative to the repo root');
+  if (path.includes('\\')) bad('it contains a backslash');
+  for (const segment of path.replace(/\/$/, '').split('/')) {
+    let decoded = segment;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      // Not valid percent-encoding; the raw segment is checked below.
+    }
+    if (segment === '' || decoded === '') bad('it contains an empty segment');
+    if (segment === '.' || segment === '..' || decoded === '.' || decoded === '..') {
+      bad('it contains "." or ".." segments');
+    }
+    if (decoded.includes('/') || decoded.includes('\\')) bad('it contains an encoded separator');
+  }
+}
 
 /** Encode each path segment but leave '/' separators intact. */
 function encodeContentsPath(path: string): string {
@@ -177,8 +215,9 @@ export function githubClient(config: GitHubConfig, opts?: GitHubClientOptions): 
     return doFetch(`${base}${path}`, { ...init, headers });
   }
 
-  function contentsUrl(path: string, query?: string): string {
-    const encoded = encodeContentsPath(path);
+  function contentsUrl(path: string, query?: string, allowRoot = false): string {
+    assertRepoRelativePath(path, allowRoot);
+    const encoded = encodeContentsPath(path.replace(/\/$/, ''));
     const suffix = query !== undefined ? `?${query}` : '';
     return `/repos/${config.owner}/${config.repo}/contents/${encoded}${suffix}`;
   }
@@ -193,7 +232,7 @@ export function githubClient(config: GitHubConfig, opts?: GitHubClientOptions): 
 
   return {
     async list(path) {
-      const resp = await api(contentsUrl(path, `ref=${encodeURIComponent(branch)}`));
+      const resp = await api(contentsUrl(path, `ref=${encodeURIComponent(branch)}`, true));
       if (!resp.ok) {
         throw new Error(`github list ${path}: ${resp.status} ${await errorText(resp)}`);
       }
@@ -236,8 +275,9 @@ export function githubClient(config: GitHubConfig, opts?: GitHubClientOptions): 
       };
     },
 
-    async write(path, content, message, sha) {
-      const encoded = encodeUtf8Base64(content);
+    async write(path, content, message, sha, encoding = 'utf-8') {
+      const encoded =
+        encoding === 'base64' ? stripBase64Whitespace(content) : encodeUtf8Base64(content);
       const body: Record<string, unknown> = {
         message,
         content: encoded,

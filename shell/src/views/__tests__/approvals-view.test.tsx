@@ -341,8 +341,8 @@ describe('ApprovalsView', () => {
       expect(screen.getByTestId('approval-mail-modify').textContent).toBe(
         'Change the folders of 1 email',
       );
-      expect(screen.getByText('Add to mailbox Mb-trash')).toBeInTheDocument();
-      expect(screen.getByText('Remove from mailbox Mb-inbox')).toBeInTheDocument();
+      expect(screen.getByText('Add to an unknown folder (Mb-trash)')).toBeInTheDocument();
+      expect(screen.getByText('Remove from an unknown folder (Mb-inbox)')).toBeInTheDocument();
     });
 
     it('has no axe violations with mail approvals', async () => {
@@ -369,5 +369,55 @@ describe('ApprovalsView', () => {
 
       expect(await runAxe(container)).toEqual([]);
     });
+  });
+});
+
+describe('ApprovalsView — December 2026 fixes', () => {
+  it('shows why an approval failed', async () => {
+    const onApprove = vi.fn(async () => {
+      throw new Error('GitHub is not connected in the browser.');
+    });
+    render(
+      <ApprovalsView approvals={[SAMPLE_APPROVALS[0]!]} onApprove={onApprove} onDeny={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Approve failed: GitHub is not connected in the browser.',
+    );
+  });
+
+  it('names folders in a mail.modify card, and lists keyword changes', () => {
+    render(
+      <ApprovalsView
+        approvals={[
+          {
+            id: 'm1',
+            toolName: 'mail.modify',
+            agentName: 'Agent',
+            summary: 'Move',
+            requestedAt: new Date().toISOString(),
+            status: 'pending',
+            preview: {},
+            params: {
+              emailIds: ['e1'],
+              patch: { mailboxIds: '{"Mb-inbox":false,"Mb-x":true}', keywords: { $seen: true } },
+            },
+          },
+        ]}
+        onApprove={vi.fn()}
+        onDeny={vi.fn()}
+        mailboxName={(id) => (id === 'Mb-inbox' ? 'Inbox' : undefined)}
+      />,
+    );
+    expect(screen.getByText('Remove from "Inbox"')).toBeTruthy();
+    expect(screen.getByText('Add to an unknown folder (Mb-x)')).toBeTruthy();
+    expect(screen.getByText('Set $seen')).toBeTruthy();
+  });
+
+  it('shows a load error', () => {
+    render(
+      <ApprovalsView approvals={[]} onApprove={vi.fn()} onDeny={vi.fn()} loadError="JMAP 500" />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load approvals: JMAP 500");
   });
 });

@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from './button.js';
 import { useSendBufferOrNull } from '../runtime/send-buffer-context.js';
-import type { SendHold } from '../runtime/send-buffer.js';
+import type { SendFailure, SendHold } from '../runtime/send-buffer.js';
 import styles from './send-toast.module.css';
 
 const TICK_MS = 250;
@@ -21,19 +21,40 @@ const TICK_MS = 250;
 export function SendToast() {
   const buffer = useSendBufferOrNull();
   const [holds, setHolds] = useState<readonly SendHold[]>([]);
+  const [failures, setFailures] = useState<readonly SendFailure[]>([]);
 
   useEffect(() => {
     if (buffer === null) return;
-    const refresh = (): void => setHolds(buffer.list());
+    const refresh = (): void => {
+      setHolds(buffer.list());
+      setFailures(buffer.failures());
+    };
     refresh();
     const handle = window.setInterval(refresh, TICK_MS);
     return () => window.clearInterval(handle);
   }, [buffer]);
 
-  if (buffer === null || holds.length === 0) return null;
+  if (buffer === null || (holds.length === 0 && failures.length === 0)) return null;
 
   return (
     <div className={styles['stack']} role="region" aria-label="Pending sends">
+      {failures.map((f) => (
+        <div key={f.id} className={styles['toast']} role="alert">
+          <span className={styles['label']}>
+            Not sent to {describeRecipients(f)}: {f.message}
+          </span>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              buffer.dismissFailure(f.id);
+              setFailures(buffer.failures());
+            }}
+          >
+            Dismiss
+          </Button>
+        </div>
+      ))}
       {holds.map((h) => {
         const seconds = Math.max(0, Math.ceil(h.remainingMs / 1000));
         return (
@@ -54,7 +75,7 @@ export function SendToast() {
   );
 }
 
-function describeRecipients(h: SendHold): string {
+function describeRecipients(h: { readonly params: SendHold['params'] }): string {
   const to = h.params.to ?? [];
   if (to.length === 0) return 'pending message';
   const first = to[0]!.email;

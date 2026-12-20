@@ -14,6 +14,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { PreviewCard } from '../components/preview-card.js';
+import { pickMailModifyInput } from '../runtime/approved-actions.js';
 import styles from './approvals-view.module.css';
 
 // ── Types ─────────────────────────────────────────────────────────
@@ -31,11 +32,18 @@ export type ApprovalCardData = {
 
 export type ApprovalsViewProps = {
   readonly approvals: readonly ApprovalCardData[];
+  /** Rejections are shown on the card (e.g. GitHub not connected). */
   readonly onApprove: (id: string) => Promise<void>;
   readonly onDeny: (id: string) => Promise<void>;
   readonly isLoading?: boolean;
   readonly pendingCount?: number;
+  /** Why the list couldn't be loaded, if it couldn't. */
+  readonly loadError?: string;
+  /** Folder name for a mailbox id, so folder changes read as names. */
+  readonly mailboxName?: (mailboxId: string) => string | undefined;
 };
+
+type MailboxNameFn = (mailboxId: string) => string | undefined;
 
 type TabFilter = 'pending' | 'approved' | 'denied' | 'all';
 
@@ -89,7 +97,12 @@ function relativeTime(iso: string): string {
  * the tool's shape. Returns null for unknown tools so the caller
  * falls back to the raw-JSON disclosure.
  */
-function formatPreviewBody(toolName: string, preview: unknown, params: unknown): ReactNode | null {
+function formatPreviewBody(
+  toolName: string,
+  preview: unknown,
+  params: unknown,
+  mailboxName: MailboxNameFn,
+): ReactNode | null {
   // mail.send renders from `params`, which is exactly what runs on Approve
   // (D-062). The agent-built preview truncates the body.
   if (toolName === 'mail.send' && isMailSendParams(params)) {
@@ -98,8 +111,11 @@ function formatPreviewBody(toolName: string, preview: unknown, params: unknown):
   if (toolName === 'mail.delete' && isMailDeleteParams(params)) {
     return <MailDeleteApprovalBody count={params.emailIds.length} preview={preview} />;
   }
-  if (toolName === 'mail.modify' && isMailModifyParams(params)) {
-    return <MailModifyApprovalBody params={params} />;
+  if (toolName === 'mail.modify') {
+    const input = pickMailModifyInput(params);
+    if (input !== null) {
+      return <MailModifyApprovalBody params={input} mailboxName={mailboxName} />;
+    }
   }
   if (toolName === 'files.propose_write' && isFilesProposeWritePreview(preview)) {
     const isCreate = preview.diff.isCreate === true;
@@ -108,6 +124,14 @@ function formatPreviewBody(toolName: string, preview: unknown, params: unknown):
         <p style={{ margin: '0 0 var(--space-sm)' }}>
           {isCreate ? 'Create ' : 'Edit '}
           <code style={{ fontFamily: 'ui-monospace, monospace' }}>{preview.path}</code>
+          {preview.repo !== undefined ? (
+            <>
+              {' in '}
+              <code style={{ fontFamily: 'ui-monospace, monospace' }}>
+                {preview.repo.owner}/{preview.repo.repo}@{preview.repo.branch}
+              </code>
+            </>
+          ) : null}
         </p>
         <pre
           data-testid="approval-diff"
@@ -187,18 +211,10 @@ function isMailSendParams(v: unknown): v is MailSendParams {
 type MailModifyParams = {
   readonly emailIds: readonly string[];
   readonly patch: {
-    readonly mailboxIds: Readonly<Record<string, boolean>>;
+    readonly mailboxIds?: Readonly<Record<string, boolean>>;
     readonly keywords?: Readonly<Record<string, boolean | null>>;
   };
 };
-
-function isMailModifyParams(v: unknown): v is MailModifyParams {
-  if (!isMailDeleteParams(v)) return false;
-  const patch = (v as { patch?: unknown }).patch;
-  if (patch === null || typeof patch !== 'object') return false;
-  const mailboxIds = (patch as { mailboxIds?: unknown }).mailboxIds;
-  return mailboxIds !== null && typeof mailboxIds === 'object';
-}
 
 function isMailDeleteParams(v: unknown): v is { readonly emailIds: readonly string[] } {
   if (v === null || typeof v !== 'object') return false;
@@ -333,20 +349,32 @@ function MailDeleteApprovalBody({ count, preview }: MailDeleteApprovalProps) {
   );
 }
 
-function describeMailboxChange([mailboxId, add]: [string, boolean]): string {
-  return `${add ? 'Add to' : 'Remove from'} mailbox ${mailboxId}`;
-}
-
-function MailModifyApprovalBody({ params }: { readonly params: MailModifyParams }) {
+function MailModifyApprovalBody({
+  params,
+  mailboxName,
+}: {
+  readonly params: MailModifyParams;
+  readonly mailboxName: MailboxNameFn;
+}) {
   const count = params.emailIds.length;
-  const changes = Object.entries(params.patch.mailboxIds).map(describeMailboxChange);
+  const folder = (id: string): string => {
+    const name = mailboxName(id);
+    return name !== undefined ? `"${name}"` : `an unknown folder (${id})`;
+  };
+  const changes = Object.entries(params.patch.mailboxIds ?? {}).map(
+    ([id, add]) => `${add ? 'Add to' : 'Remove from'} ${folder(id)}`,
+  );
+  const keywordChanges = Object.entries(params.patch.keywords ?? {}).map(
+    ([k, on]) => `${on === true ? 'Set' : 'Clear'} ${k}`,
+  );
   return (
     <>
       <p data-testid="approval-mail-modify" style={{ margin: '0 0 var(--space-sm)' }}>
-        Change the folders of {count} {count === 1 ? 'email' : 'emails'}
+        {changes.length > 0 ? 'Change the folders of' : 'Change'} {count}{' '}
+        {count === 1 ? 'email' : 'emails'}
       </p>
       <ul style={{ margin: 0 }}>
-        {changes.map((c) => (
+        {[...changes, ...keywordChanges].map((c) => (
           <li key={c}>{c}</li>
         ))}
       </ul>
@@ -356,6 +384,7 @@ function MailModifyApprovalBody({ params }: { readonly params: MailModifyParams 
 
 type FilesProposeWritePreview = {
   readonly path: string;
+  readonly repo?: { readonly owner: string; readonly repo: string; readonly branch: string };
   readonly diff: {
     readonly unified: string;
     readonly baseSha: string;
@@ -370,6 +399,18 @@ function isFilesProposeWritePreview(v: unknown): v is FilesProposeWritePreview {
   if (typeof o.path !== 'string') return false;
   if (o.diff === null || typeof o.diff !== 'object') return false;
   const d = o.diff as { unified?: unknown; baseSha?: unknown };
+  const r = (o as { repo?: unknown }).repo;
+  if (r !== undefined) {
+    const repo = r as { owner?: unknown; repo?: unknown; branch?: unknown } | null;
+    if (
+      repo === null ||
+      typeof repo.owner !== 'string' ||
+      typeof repo.repo !== 'string' ||
+      typeof repo.branch !== 'string'
+    ) {
+      return false;
+    }
+  }
   return typeof d.unified === 'string' && typeof d.baseSha === 'string';
 }
 
@@ -381,6 +422,8 @@ export function ApprovalsView({
   onDeny,
   isLoading,
   pendingCount,
+  loadError,
+  mailboxName = () => undefined,
 }: ApprovalsViewProps) {
   const [activeTab, setActiveTab] = useState<TabFilter>('pending');
 
@@ -417,14 +460,20 @@ export function ApprovalsView({
         <TabButton label="All" isActive={activeTab === 'all'} onClick={() => setActiveTab('all')} />
       </nav>
 
+      {loadError !== undefined ? (
+        <p role="alert" className={styles['empty']}>
+          Couldn&apos;t load approvals: {loadError}
+        </p>
+      ) : null}
+
       {approvals.length === 0 ? (
         <div className={styles['empty']}>
           <p>Nothing waiting for approval.</p>
           <p style={{ marginTop: '0.75em', color: 'var(--fg-muted)' }}>
             Agents can&apos;t send mail, delete it, move it between folders, or change files on
             their own. Those requests wait here, and nothing happens until you press{' '}
-            <strong>Approve</strong>. Approving runs it right away, as you. This list refreshes when
-            you open it.
+            <strong>Approve</strong>. Approving runs it as you; an approved send waits out your send
+            delay, so you can still undo it. This list refreshes when you open it.
           </p>
         </div>
       ) : filtered.length === 0 ? (
@@ -437,6 +486,7 @@ export function ApprovalsView({
               approval={approval}
               onApprove={onApprove}
               onDeny={onDeny}
+              mailboxName={mailboxName}
             />
           ))}
         </div>
@@ -476,32 +526,44 @@ function ApprovalCard({
   approval,
   onApprove,
   onDeny,
+  mailboxName,
 }: {
   readonly approval: ApprovalCardData;
   readonly onApprove: (id: string) => Promise<void>;
   readonly onDeny: (id: string) => Promise<void>;
+  readonly mailboxName: MailboxNameFn;
 }) {
   const [acting, setActing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleApprove = async () => {
+  const run = async (action: 'approve' | 'deny') => {
     setActing(true);
+    setError(null);
     try {
-      await onApprove(approval.id);
+      await (action === 'approve' ? onApprove : onDeny)(approval.id);
+    } catch (e) {
+      setError(
+        `${action === 'approve' ? 'Approve' : 'Deny'} failed: ${
+          e instanceof Error
+            ? e.message
+            : e !== null && typeof e === 'object' && 'message' in e
+              ? String((e as { message: unknown }).message)
+              : String(e)
+        }`,
+      );
     } finally {
       setActing(false);
     }
   };
+  const handleApprove = () => run('approve');
+  const handleDeny = () => run('deny');
 
-  const handleDeny = async () => {
-    setActing(true);
-    try {
-      await onDeny(approval.id);
-    } finally {
-      setActing(false);
-    }
-  };
-
-  const structuredBody = formatPreviewBody(approval.toolName, approval.preview, approval.params);
+  const structuredBody = formatPreviewBody(
+    approval.toolName,
+    approval.preview,
+    approval.params,
+    mailboxName,
+  );
   const showRawDisclosure = structuredBody === null;
 
   return (
@@ -526,6 +588,11 @@ function ApprovalCard({
         }}
         status={approval.status}
       />
+      {error !== null ? (
+        <p role="alert" data-testid={`approval-error-${approval.id}`} className={styles['error']}>
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -37,6 +37,8 @@ export interface ApprovalStore {
   create(input: CreateApprovalInput): Promise<string>;
   list(filter?: {
     status?: 'pending' | 'approved' | 'denied';
+    /** Newest first; at most this many. */
+    limit?: number;
   }): Promise<readonly ApprovalRequest[]>;
   get(approvalId: string): Promise<ApprovalRequest | null>;
   approve(approvalId: string): Promise<void>;
@@ -77,12 +79,12 @@ export function inMemoryApprovalStore(): ApprovalStore {
 
     async list(filter?: {
       status?: 'pending' | 'approved' | 'denied';
+      limit?: number;
     }): Promise<readonly ApprovalRequest[]> {
       const all = Array.from(items.values());
-      if (filter?.status !== undefined) {
-        return all.filter((r) => r.status === filter.status);
-      }
-      return all;
+      const matching =
+        filter?.status !== undefined ? all.filter((r) => r.status === filter.status) : all;
+      return filter?.limit !== undefined ? matching.slice(-filter.limit).reverse() : matching;
     },
 
     async get(approvalId: string): Promise<ApprovalRequest | null> {
@@ -335,6 +337,7 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
 
     async list(filter?: {
       status?: 'pending' | 'approved' | 'denied';
+      limit?: number;
     }): Promise<readonly ApprovalRequest[]> {
       const session = await getSession();
       const accountId = session.primaryAccountIdMail;
@@ -356,6 +359,7 @@ export function jmapApprovalStore(opts: JmapApprovalStoreOptions): ApprovalStore
               accountId,
               filter: queryFilter,
               sort: [{ property: 'receivedAt', isAscending: false }],
+              ...(filter?.limit !== undefined ? { limit: filter.limit } : {}),
             },
             '0',
           ],
