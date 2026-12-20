@@ -71,8 +71,13 @@ export function useReadHook<I, O>(opts: UseReadHookOptions<I>): UseReadHookResul
   const pushGeneration = useAtomValue(pushGenerationAtom);
   const lastKeyRef = useRef<string | null>(null);
 
+  // Bumped by every fetch, so a background revalidation that lands after
+  // a newer fetch has started can't put older data back on screen.
+  const fetchSeqRef = useRef(0);
+
   const fetchOnce = useCallback(
     async (bypassCache = false) => {
+      const seq = ++fetchSeqRef.current;
       // PR 57 — preserve a prior `success` value during a background
       // refetch. The earlier code unconditionally set `{ status: 'loading' }`,
       // which made `data` go `undefined` for one render every time
@@ -91,7 +96,11 @@ export function useReadHook<I, O>(opts: UseReadHookOptions<I>): UseReadHookResul
             : {
                 // A cache hit is shown at once; when its background
                 // revalidation lands, show the fresh value too.
-                onRevalidated: (fresh) => setState({ status: 'success', data: fresh as O }),
+                onRevalidated: (fresh) => {
+                  if (fetchSeqRef.current === seq) {
+                    setState({ status: 'success', data: fresh as O });
+                  }
+                },
               },
         );
         setState({ status: 'success', data: result as O });

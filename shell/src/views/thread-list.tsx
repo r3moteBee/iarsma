@@ -82,7 +82,7 @@ import {
 import type { LabelDef } from '../runtime/label-registry.js';
 import { resolveLabels } from '../runtime/label-registry.js';
 import type { ToolError } from '../runtime/types.js';
-import { buildDraftPrefill } from './draft-prefill.js';
+import { buildDraftPrefill, isDraftEmail } from './draft-prefill.js';
 import styles from './thread-list.module.css';
 
 // Canonical English label for special-use mailboxes. Mirrors the map
@@ -530,7 +530,12 @@ function ThreadListBody(props: {
           // A draft thread typically has a single email — take the
           // latest one (chronological order is preserved by the
           // parser).
-          const draftEmail = result.emails[result.emails.length - 1] as EmailFull | undefined;
+          // The thread can also hold received mail (a reply that came in
+          // after the draft was saved), so take the newest email that is
+          // actually a draft.
+          const emails = result.emails as ReadonlyArray<EmailFull>;
+          const draftEmail =
+            [...emails].reverse().find((e) => isDraftEmail(e)) ?? emails[emails.length - 1];
           if (draftEmail === undefined) return;
           setComposeState({
             kind: 'open',
@@ -591,10 +596,11 @@ function ThreadListBody(props: {
   // `useInvoker` is the same path the existing send/draft flows use.
   const bumpPushGeneration = useSetAtom(pushGenerationAtom);
 
-  // Row actions get the row's newest email id. Acting on that alone left
-  // the older messages behind: delete/move stranded them (the row came
-  // back showing the previous message) and mark-read left them unread.
-  // Expand to the whole thread, as the bulk actions already do.
+  // Row actions get the row's newest email id. For read/unread that left
+  // the older messages unread (the badge never cleared), so expand to the
+  // whole thread. Delete/move/restore stay on the one message: thread.get
+  // doesn't say which folder each email is in, and applying them to the
+  // whole thread would also move the user's Sent copies and drafts.
   const rowEmailIds = useCallback(
     async (emailId: string): Promise<string[]> => {
       const thread = threads.find((t) => t.latestEmail.id === emailId);
@@ -635,7 +641,7 @@ function ThreadListBody(props: {
     (emailId: string) => {
       void (async () => {
         try {
-          await invoker.invoke('mail.delete', { emailIds: await rowEmailIds(emailId) });
+          await invoker.invoke('mail.delete', { emailIds: [emailId] });
           await refetch();
         } catch (e) {
           // eslint-disable-next-line no-console
@@ -643,7 +649,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch, rowEmailIds],
+    [invoker, refetch],
   );
 
   // U-3 — restore a trashed message to the Inbox. Removes the Trash
@@ -663,7 +669,7 @@ function ThreadListBody(props: {
       void (async () => {
         try {
           await invoker.invoke('mail.modify', {
-            emailIds: await rowEmailIds(emailId),
+            emailIds: [emailId],
             patch: { mailboxIds: { [trashId]: false, [inboxId]: true } },
           });
           await refetch();
@@ -675,7 +681,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch, bumpPushGeneration, props.inboxMailboxId, mailboxId, rowEmailIds],
+    [invoker, refetch, bumpPushGeneration, props.inboxMailboxId, mailboxId],
   );
 
   // Task 7 — move a message to another folder via mail.modify. The
@@ -688,7 +694,7 @@ function ThreadListBody(props: {
       void (async () => {
         try {
           await invoker.invoke('mail.modify', {
-            emailIds: await rowEmailIds(emailId),
+            emailIds: [emailId],
             patch: { mailboxIds: { [fromId]: false, [targetMailboxId]: true } },
           });
           await refetch();
@@ -699,7 +705,7 @@ function ThreadListBody(props: {
         }
       })();
     },
-    [invoker, refetch, bumpPushGeneration, mailboxId, rowEmailIds],
+    [invoker, refetch, bumpPushGeneration, mailboxId],
   );
 
   // Task 10 — toggle a label keyword on a single email. `add=true`

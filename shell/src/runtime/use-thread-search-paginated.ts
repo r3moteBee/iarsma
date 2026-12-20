@@ -58,6 +58,9 @@ export type UseThreadSearchPaginatedResult = {
   readonly refetch: () => void;
 };
 
+/** thread.search's page cap (jmap-client MAX_LIMIT). */
+const REFRESH_MAX = 200;
+
 export function useThreadSearchPaginated(
   opts: UseThreadSearchPaginatedOptions,
 ): UseThreadSearchPaginatedResult {
@@ -81,6 +84,8 @@ export function useThreadSearchPaginated(
   // without making it depend on `threads`.
   const loadedCountRef = useRef(0);
   loadedCountRef.current = threads.length;
+  // Rows a refresh wanted to re-read (before the cap below).
+  const requestedRef = useRef(0);
 
   const trimmed = query.trim();
 
@@ -110,9 +115,17 @@ export function useThreadSearchPaginated(
         )) as SearchPageOutput;
         if (reqIdRef.current !== myReq) return;
         const pageThreads = result.threads;
-        setThreads((prev) => (mode === 'more' ? [...prev, ...pageThreads] : pageThreads));
+        // A refresh re-reads at most REFRESH_MAX rows (the server caps a
+        // page); rows loaded beyond that are kept rather than dropped.
+        const partialRefresh = mode === 'refresh' && limit < requestedRef.current;
+        setThreads((prev) => {
+          if (mode === 'more') return [...prev, ...pageThreads];
+          if (!partialRefresh) return pageThreads;
+          const fresh = new Set(pageThreads.map((t) => t.id));
+          return [...pageThreads, ...prev.slice(limit).filter((t) => !fresh.has(t.id))];
+        });
         if (result.total !== undefined) setTotal(result.total);
-        setLastPageWasFull(pageThreads.length >= limit);
+        if (!partialRefresh) setLastPageWasFull(pageThreads.length >= limit);
         setError(undefined);
       } catch (e) {
         if (reqIdRef.current !== myReq) return;
@@ -143,7 +156,8 @@ export function useThreadSearchPaginated(
       return;
     }
     if (lastQueryRef.current === trimmed && loadedCountRef.current > 0) {
-      void fetchPage(0, 'refresh', Math.max(pageSize, loadedCountRef.current));
+      requestedRef.current = Math.max(pageSize, loadedCountRef.current);
+      void fetchPage(0, 'refresh', Math.min(requestedRef.current, REFRESH_MAX));
       return;
     }
     lastQueryRef.current = trimmed;
@@ -173,7 +187,8 @@ export function useThreadSearchPaginated(
   // everything already loaded, keeping the list on screen meanwhile.
   const refetch = useCallback((): void => {
     if (trimmed === '') return;
-    void fetchPage(0, 'refresh', Math.max(pageSize, loadedCountRef.current));
+    requestedRef.current = Math.max(pageSize, loadedCountRef.current);
+    void fetchPage(0, 'refresh', Math.min(requestedRef.current, REFRESH_MAX));
   }, [trimmed, fetchPage, pageSize]);
 
   return {

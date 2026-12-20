@@ -202,6 +202,9 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   // yet). Replies + drafts skip this so the quoted content / saved
   // composition is never clobbered. Fires once per Compose session.
   const sigInsertedRef = useRef(false);
+  // The signature the composer put in the body itself, so a message nobody
+  // has written yet isn't saved as a signature-only draft on close.
+  const untouchedBodyRef = useRef<string>('');
   // Auto-insert effect itself — placed here so it runs after the
   // body state is declared above. Fires once selectedIdentity
   // resolves; the ref guard prevents re-insertion.
@@ -227,7 +230,9 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
     // Two empty lines above the signature so the cursor has somewhere
     // to land. The signature is plain text, so it is escaped; and the
     // Composer only reads its value on mount, so remount it.
-    setBodyHtml(`<div><br></div><div><br></div>${textToHtml(sig)}`);
+    const sigBody = `<div><br></div><div><br></div>${textToHtml(sig)}`;
+    untouchedBodyRef.current = sigBody;
+    setBodyHtml(sigBody);
     setComposerKey((k) => k + 1);
     sigInsertedRef.current = true;
   }, [selectedIdentity, prefill.bodyHtml, prefill.bodyText, bodyHtml]);
@@ -271,6 +276,7 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   // remembered in `lastDraftIdRef` so future updates / deletes can
   // target it.
   const lastDraftIdRef = useRef<string | null>(null);
+  const confirmingRef = useRef(false);
   // The reopened draft this session replaces (see draft-prefill.ts).
   const replacedDraftIdRef = useRef<string | null>(prefill.draftEmailId ?? null);
   // What the last successful save stored, so an unchanged form (another
@@ -309,7 +315,8 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
       parsedCc.recipients.length === 0 &&
       parsedBcc.recipients.length === 0 &&
       trimmedSubject === '' &&
-      trimmedBody === ''
+      (trimmedBody === '' || sameText(bodyHtml, untouchedBodyRef.current)) &&
+      attachments.length === 0
     ) {
       return;
     }
@@ -465,6 +472,11 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
   const onPreviewConfirm = useCallback(async () => {
     if (sentMailboxId === null) return;
     if (selectedIdentity === null) return;
+    // One confirm at a time: the draft flush below awaits and re-renders,
+    // and neither a double click on Confirm nor the skip-review effect
+    // re-running may queue the send twice.
+    if (confirmingRef.current) return;
+    confirmingRef.current = true;
     setSendError(null);
     try {
       const input = buildSendInput({
@@ -541,6 +553,8 @@ function ComposeModal(props: { readonly prefill: ComposePrefill; readonly onClos
       setSendError(err instanceof Error ? err.message : 'Failed to send.');
       setSendPreview(null);
       setSendPreviewHash(null);
+    } finally {
+      confirmingRef.current = false;
     }
   }, [
     sentMailboxId,
@@ -1048,4 +1062,11 @@ function escapeHtml(s: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/** Compare two editor bodies by their text, ignoring markup and spacing
+ *  (the editor may normalize the HTML it was given). */
+function sameText(a: string, b: string): boolean {
+  const text = (h: string): string => h.replace(/<[^>]*>/g, '').replace(/\s+/g, '');
+  return text(a) === text(b);
 }

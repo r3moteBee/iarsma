@@ -193,6 +193,7 @@ export function usePushSubscription(opts: UsePushSubscriptionOptions): void {
             }
           }
           if (Object.keys(merged).length > 0) {
+            lastStreamSawState = true;
             onStateChangeRef.current({ changed: merged });
           }
         }
@@ -249,6 +250,7 @@ export function usePushSubscription(opts: UsePushSubscriptionOptions): void {
     }
 
     let hasConnected = false;
+    let lastStreamSawState = false;
 
     async function open(): Promise<void> {
       close();
@@ -293,10 +295,14 @@ export function usePushSubscription(opts: UsePushSubscriptionOptions): void {
         // Successful response — reset the failure counter so the next
         // disconnect starts the backoff schedule from the top.
         reconnectAttempts = 0;
-        if (hasConnected) {
+        // A stream that ended with `closeafter=state` just delivered a
+        // state change, which already triggered a refresh; only a stream
+        // that dropped (error, hidden tab) may have missed changes.
+        if (hasConnected && !lastStreamSawState) {
           onReconnectedRef.current?.();
         }
         hasConnected = true;
+        lastStreamSawState = false;
         const body = response.body;
         if (body === null) {
           scheduleReconnect();

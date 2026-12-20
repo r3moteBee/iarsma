@@ -93,3 +93,20 @@ describe('buildDraftPrefill — threading', () => {
     expect(p.references).toBeUndefined();
   });
 });
+
+describe('buildDraftPrefill — which draft the composer may replace', () => {
+  it('carries the id of a $draft email with no attachments', () => {
+    expect(buildDraftPrefill(email()).draftEmailId).toBe('E-draft');
+  });
+
+  it('never marks a received (non-draft) email for replacement', () => {
+    expect(buildDraftPrefill(email({ keywords: [] })).draftEmailId).toBeUndefined();
+  });
+
+  it('keeps a draft with attachments, which the composer cannot carry over', () => {
+    const withFile = email({
+      attachments: [{ id: 'B-1', name: 'a.pdf', mimeType: 'application/pdf', size: 1 }],
+    } as unknown as Partial<EmailFull>);
+    expect(buildDraftPrefill(withFile).draftEmailId).toBeUndefined();
+  });
+});

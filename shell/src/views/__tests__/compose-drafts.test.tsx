@@ -198,4 +198,22 @@ describe('ComposeView drafts', () => {
       ),
     );
   });
+
+  it('Cancel on an unwritten message does not save a signature-only draft', async () => {
+    const { drafts } = setup({}, [
+      {
+        id: 'I-1',
+        name: 'Brent',
+        email: 'brent@example.net',
+        mayDelete: false,
+        textSignature: 'Brent',
+      },
+    ]);
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Message body' }).textContent).toContain('Brent'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(drafts).toHaveLength(0);
+  });
 });
