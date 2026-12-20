@@ -99,7 +99,7 @@ export const mailDraft = capability({
     mailboxId: z
       .string()
       .describe(
-        'Drafts mailbox id — typically resolved via `mailbox.list` (filter by `role: "drafts"`).',
+        'The Drafts mailbox id (the mailbox.list entry with `role: "drafts"`). Any other mailbox is refused.',
       ),
     from: EmailAddress.describe(
       "Sender. Use an address the account can send as, usually the account's own.",

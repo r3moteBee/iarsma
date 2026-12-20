@@ -37,6 +37,7 @@
 import { createHash } from 'node:crypto';
 import type { ResolvedIdentity, TokenEntry, TokenStore } from './token-store.js';
 import { makeScopeSet } from './scope-filter.js';
+import { withTimeout } from './fetch-timeout.js';
 
 // ── Options ───────────────────────────────────────────────────────
 
@@ -71,6 +72,9 @@ type CachedResult =
   | { readonly kind: 'active'; readonly identity: ResolvedIdentity; readonly expiresAt: number }
   | { readonly kind: 'inactive'; readonly expiresAt: number };
 
+/** Most introspection results held at once. */
+export const MAX_CACHE_ENTRIES = 1000;
+
 // ── Factory ───────────────────────────────────────────────────────
 
 export function stalwartIntrospectionTokenStore(
@@ -87,9 +91,28 @@ export function stalwartIntrospectionTokenStore(
   let endpointsPromise: Promise<OidcEndpoints> | null = null;
   const cache = new Map<string, CachedResult>();
 
+  /** Store a result, keeping the cache bounded: every distinct bearer
+   *  (including junk from unauthenticated callers) adds an entry, so
+   *  expired entries are swept and the oldest dropped past the cap. */
+  function remember(key: string, value: CachedResult): void {
+    cache.delete(key);
+    if (cache.size >= MAX_CACHE_ENTRIES) {
+      const t = now();
+      for (const [k, v] of cache) {
+        if (v.expiresAt <= t) cache.delete(k);
+      }
+      while (cache.size >= MAX_CACHE_ENTRIES) {
+        const oldest = cache.keys().next().value;
+        if (oldest === undefined) break;
+        cache.delete(oldest);
+      }
+    }
+    cache.set(key, value);
+  }
+
   async function discover(): Promise<OidcEndpoints> {
     const url = `${issuerUrl.replace(/\/$/, '')}/.well-known/openid-configuration`;
-    const res = await fetchFn(url);
+    const res = await fetchFn(url, withTimeout());
     if (!res.ok) {
       throw new Error(`OIDC discovery failed: ${res.status} ${res.statusText}`);
     }
@@ -118,14 +141,17 @@ export function stalwartIntrospectionTokenStore(
   async function introspect(bearer: string): Promise<ResolvedIdentity | null> {
     const endpoints = await getEndpoints();
     const body = new URLSearchParams({ token: bearer });
-    const res = await fetchFn(endpoints.introspectionEndpoint, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${adminToken}`,
-        'content-type': 'application/x-www-form-urlencoded',
-      },
-      body: body.toString(),
-    });
+    const res = await fetchFn(
+      endpoints.introspectionEndpoint,
+      withTimeout({
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${adminToken}`,
+          'content-type': 'application/x-www-form-urlencoded',
+        },
+        body: body.toString(),
+      }),
+    );
     if (!res.ok) {
       throw new Error(`Token introspection failed: ${res.status} ${res.statusText}`);
     }
@@ -169,9 +195,9 @@ export function stalwartIntrospectionTokenStore(
 
       const expiresAt = now() + cacheTtlMs;
       if (identity === null) {
-        cache.set(key, { kind: 'inactive', expiresAt });
+        remember(key, { kind: 'inactive', expiresAt });
       } else {
-        cache.set(key, { kind: 'active', identity, expiresAt });
+        remember(key, { kind: 'active', identity, expiresAt });
       }
       return identity;
     },

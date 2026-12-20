@@ -125,6 +125,26 @@ describe('createMailModifyHandler — commit', () => {
     });
   });
 
+  it('removes a keyword with null, not false', async () => {
+    const fetchSpy = makeTwoStageFetch(SESSION_BODY, EMAIL_SET_UPDATE_OK_BODY);
+    const handler = createMailModifyHandler({
+      jmapBaseUrl: 'https://sw-mail.example.net',
+      bearerToken: 'tok',
+      fetch: fetchSpy,
+    });
+    await handler(
+      { emailIds: ['E-001'], patch: { keywords: { $seen: false, $flagged: true } } },
+      { dryRun: false, scopes: SCOPES },
+    );
+    const call = (fetchSpy as unknown as { mock: { calls: [string, RequestInit][] } }).mock
+      .calls[1]!;
+    const sent = JSON.parse(call[1].body as string);
+    expect(sent.methodCalls[0][1].update['E-001']).toEqual({
+      'keywords/$seen': null,
+      'keywords/$flagged': true,
+    });
+  });
+
   it('surfaces a jmap_set_error when Email/set rejects an update', async () => {
     const body = JSON.stringify({
       methodResponses: [

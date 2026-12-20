@@ -25,18 +25,21 @@ const EmailKeywordsPatch = z
       .string()
       .optional()
       .describe(
-        'Pass an object `{mailboxId: boolean}`, not a string (the schema says ' +
-          'string only because of a codegen limit). `true` adds the email to that ' +
-          'mailbox, `false` removes it; mailboxes not listed are left alone. Get ' +
-          'ids from mailbox.list. Any folder change by an agent waits for approval.',
+        'Folder changes as `{mailboxId: boolean}`: `true` adds the email to ' +
+          'that mailbox, `false` removes it; mailboxes not listed are left ' +
+          'alone. Send it as an object, or as that object in JSON text ' +
+          '(`"{\\"Mb-1\\":true}"`) if your client enforces the string type. ' +
+          'Get ids from mailbox.list. Any folder change by an agent waits for approval.',
       ),
     keywords: z
       .string()
       .optional()
       .describe(
-        'Pass an object `{keyword: boolean}`, not a string. Standard keywords ' +
-          'include `$seen`, `$flagged`, `$answered`, `$draft`; custom labels ' +
-          '(no `$`) work too. Keyword changes run without approval.',
+        'Keyword changes as `{keyword: boolean}`, as an object or JSON text. ' +
+          'Standard keywords include `$seen`, `$flagged`, `$answered`; custom ' +
+          'labels (no `$`) work too. Keyword changes run without approval, ' +
+          'except clearing or setting `$draft`, which waits for approval. ' +
+          '`$approval_*` keywords are refused.',
       ),
   })
   .describe('Changes to apply. Set `mailboxIds`, `keywords`, or both.');

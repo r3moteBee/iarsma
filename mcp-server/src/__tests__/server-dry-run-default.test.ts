@@ -52,7 +52,10 @@ function body(res: Awaited<ReturnType<Client['callTool']>>): unknown {
 describe('dry-run default', () => {
   it('previews a destructive tool called with flat arguments', async () => {
     const client = await connect();
-    const res = await client.callTool({ name: 'mail.modify', arguments: { emailIds: ['e1'] } });
+    const res = await client.callTool({
+      name: 'mail.modify',
+      arguments: { emailIds: ['e1'], patch: { keywords: { $seen: true } } },
+    });
     expect(body(res)).toEqual({ preview: { dryRun: true } });
   });
 
@@ -60,7 +63,10 @@ describe('dry-run default', () => {
     const client = await connect();
     const res = await client.callTool({
       name: 'mail.modify',
-      arguments: { mode: 'commit', params: { emailIds: ['e1'] } },
+      arguments: {
+        mode: 'commit',
+        params: { emailIds: ['e1'], patch: { keywords: { $seen: true } } },
+      },
     });
     expect(body(res)).toEqual({ dryRun: false });
   });
