@@ -16,7 +16,7 @@
  */
 
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { Provider as JotaiProvider } from 'jotai';
+import { Provider as JotaiProvider, useSetAtom } from 'jotai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@iarsma/wasm-bindings/jmap-client', () => ({
@@ -32,6 +32,7 @@ vi.mock('@iarsma/wasm-bindings/action-log', () => ({
 }));
 
 import { IarsmaProvider, mockInvoker } from '../index.js';
+import { pushGenerationAtom } from '../push-subscription.js';
 import { useThreadSearchPaginated } from '../use-thread-search-paginated.js';
 
 afterEach(() => {
@@ -263,5 +264,45 @@ describe('useThreadSearchPaginated — errors', () => {
     await waitFor(() => expect(result.current.error).toBeDefined());
     // The first page still rendered.
     expect(result.current.threads.length).toBe(50);
+  });
+});
+
+describe('useThreadSearchPaginated — push refresh', () => {
+  it('re-reads the loaded range in place instead of clearing the list', async () => {
+    const calls: Array<{ position: number; limit: number; bypass: boolean }> = [];
+    const invoker = mockInvoker({
+      'thread.search': async (input, _dryRun, options) => {
+        const i = input as { position: number; limit: number };
+        calls.push({ position: i.position, limit: i.limit, bypass: options?.bypassCache === true });
+        const count = i.position === 0 ? Math.min(i.limit, 60) : 10;
+        return {
+          threads: Array.from({ length: count }, (_, n) =>
+            makeThread(`T${i.position + n}`, `s${i.position + n}`),
+          ),
+          position: i.position,
+          total: 60,
+        };
+      },
+    });
+    const { result } = renderHook(
+      () => {
+        const search = useThreadSearchPaginated({ query: 'hit' });
+        const bump = useSetAtom(pushGenerationAtom);
+        return { search, bump };
+      },
+      { wrapper: wrap(invoker) },
+    );
+    await waitFor(() => expect(result.current.search.threads.length).toBe(50));
+    act(() => result.current.search.loadMore());
+    await waitFor(() => expect(result.current.search.threads.length).toBe(60));
+
+    const lengths: number[] = [];
+    act(() => result.current.bump((n) => n + 1));
+    lengths.push(result.current.search.threads.length);
+    await waitFor(() => expect(calls).toHaveLength(3));
+    await waitFor(() => expect(result.current.search.isLoadingMore).toBe(false));
+    expect(lengths).toEqual([60]); // never blanked
+    expect(calls[2]).toEqual({ position: 0, limit: 60, bypass: true });
+    expect(result.current.search.threads).toHaveLength(60);
   });
 });

@@ -115,6 +115,17 @@ describe('cachedInvoker — cache hit (stale-while-revalidate)', () => {
     expect(await cache.get('threads', '{"mailboxId":"mb1"}')).toEqual(fetched);
   });
 
+  it('hands the revalidated value to onRevalidated', async () => {
+    await cache.put('threads', '{"mailboxId":"mb1"}', { threads: [{ id: 'OLD' }], position: 0 });
+    const fetched = { threads: [{ id: 'NEW' }], position: 0 };
+    const { invoker } = inner({ 'thread.list': () => fetched });
+    const wrapped = cachedInvoker({ inner: invoker, store: cache });
+    const onRevalidated = vi.fn();
+    await wrapped.invoke('thread.list', { mailboxId: 'mb1' }, { onRevalidated });
+    await flush();
+    expect(onRevalidated).toHaveBeenCalledWith(fetched);
+  });
+
   it('coalesces a SWR background fetch with an in-flight cache-miss fetch', async () => {
     let resolveFetch!: (v: unknown) => void;
     const fetchPromise = new Promise((r) => {

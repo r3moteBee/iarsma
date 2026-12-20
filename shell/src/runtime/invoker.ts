@@ -132,6 +132,13 @@ export type InvocationOptions = {
    */
   readonly bypassCache?: boolean;
   /**
+   * Called with the fresh value when a cache hit's background
+   * revalidation finishes (cachedInvoker only). Without it the fresh
+   * value only reached IndexedDB, so the screen kept showing the cached
+   * one until some later push tick.
+   */
+  readonly onRevalidated?: (value: unknown) => void;
+  /**
    * Set when this invocation replays a registered undo (Activity-log
    * Undo button, delete/move toast, Cmd-Z). Carries the seq of the
    * entry being undone. The loggingInvoker still logs the replay and

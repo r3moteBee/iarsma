@@ -18,6 +18,9 @@ export type ComposePrefill = {
   readonly bodyText?: string;
   readonly inReplyTo?: string;
   readonly references?: string;
+  /** Set when reopening a saved draft: the draft the composer replaces
+   *  on its next save, and removes once the message is sent. */
+  readonly draftEmailId?: string;
 };
 
 export type ComposeState =
