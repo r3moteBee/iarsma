@@ -1067,6 +1067,9 @@ function escapeHtml(s: string): string {
 /** Compare two editor bodies by their text, ignoring markup and spacing
  *  (the editor may normalize the HTML it was given). */
 function sameText(a: string, b: string): boolean {
-  const text = (h: string): string => h.replace(/<[^>]*>/g, '').replace(/\s+/g, '');
+  // DOMParser builds an inert document (no scripts run); only its text
+  // is read, for a comparison, never put back into the page.
+  const text = (h: string): string =>
+    (new DOMParser().parseFromString(h, 'text/html').body.textContent ?? '').replace(/\s+/g, '');
   return text(a) === text(b);
 }
