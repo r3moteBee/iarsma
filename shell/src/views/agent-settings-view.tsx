@@ -853,7 +853,8 @@ console.log(tools.map((t) => t.name));`;
         <h4>What the agent can do</h4>
         <p>
           <code>mail:read</code> covers <code>session.get</code>, <code>mailbox.list</code>,{' '}
-          <code>thread.list</code>, <code>thread.get</code>, and <code>thread.search</code>;{' '}
+          <code>thread.list</code>, <code>thread.get</code>, <code>thread.search</code>, and{' '}
+          <code>identity.list</code> (the sending identities <code>mail.send</code> needs);{' '}
           <code>mail:draft</code> covers <code>mail.draft</code>; <code>mail:send</code> covers{' '}
           <code>mail.send</code>; <code>mail:modify</code> covers <code>mail.modify</code> (flag,
           mark read, label, move); <code>mail:delete</code> covers <code>mail.delete</code>. The
@@ -861,9 +862,10 @@ console.log(tools.map((t) => t.name));`;
         </p>
         <p>
           <code>mail.send</code>, <code>mail.delete</code>, and any <code>mail.modify</code> that
-          moves mail don't run when the agent calls them. They wait in <strong>Approvals</strong>{' '}
-          until you approve them. A write tool called without <code>mode: 'commit'</code> only
-          returns a preview.
+          moves mail or changes its draft flag don't run when the agent calls them. They wait in{' '}
+          <strong>Approvals</strong> until you approve them. A write tool called without{' '}
+          <code>mode: 'commit'</code> only returns a preview. Agents can only create drafts in your
+          Drafts folder.
         </p>
         <p>
           <code>files.*</code> tools work only for accounts the operator lists in{' '}

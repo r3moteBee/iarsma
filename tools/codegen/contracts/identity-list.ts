@@ -62,11 +62,11 @@ const Identity = z.object({
 export const identityList = capability({
   name: 'identity.list',
   version: '0.0.1',
-  scopes: ['mail:send'],
+  scopes: ['mail:read'],
   description:
-    'List every JMAP submission identity the authenticated account ' +
-    'is permitted to send as. Powers the compose-modal identity ' +
-    'selector (Phase 2 item 6).',
+    'List every identity (from address) the account may send as. Pass an ' +
+    "identity's `id` as mail.send's `identityId` and its `email` as `from`. " +
+    'Read-only. JMAP: Identity/get.',
   input: z.object({}),
   output: z.object({
     identities: z.array(Identity),

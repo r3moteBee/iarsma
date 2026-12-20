@@ -19,6 +19,7 @@ import { createFilesListHandler } from './handlers/files-list.js';
 import { createFilesReadHandler } from './handlers/files-read.js';
 import { createFilesProposeWriteHandler } from './handlers/files-propose-write.js';
 import { loadGithubConfigStore } from './github-config.js';
+import { createIdentityListHandler } from './handlers/identity-list.js';
 import { createMailDeleteHandler } from './handlers/mail-delete.js';
 import { createMailDraftHandler } from './handlers/mail-draft.js';
 import { createMailModifyHandler } from './handlers/mail-modify.js';
@@ -90,6 +91,7 @@ async function main(): Promise<void> {
     handlers.set('thread.list', createThreadListHandler(sessionGetDeps));
     handlers.set('thread.get', createThreadGetHandler(sessionGetDeps));
     handlers.set('thread.search', createThreadSearchHandler(sessionGetDeps));
+    handlers.set('identity.list', createIdentityListHandler(sessionGetDeps));
     handlers.set('mail.draft', createMailDraftHandler(sessionGetDeps));
     handlers.set('mail.send', createMailSendHandler(sessionGetDeps));
     handlers.set('mail.modify', createMailModifyHandler(sessionGetDeps));
@@ -97,7 +99,7 @@ async function main(): Promise<void> {
     // eslint-disable-next-line no-console
     console.error(
       `[iarsma-mcp] capabilities wired against ${sessionGetDeps.jmapBaseUrl}: ` +
-        'session.get, mailbox.list, thread.list, thread.get, thread.search, mail.draft, mail.send, mail.modify, mail.delete',
+        'session.get, mailbox.list, thread.list, thread.get, thread.search, identity.list, mail.draft, mail.send, mail.modify, mail.delete',
     );
   }
 

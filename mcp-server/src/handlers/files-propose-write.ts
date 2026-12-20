@@ -13,7 +13,7 @@
  */
 
 import type { ToolHandler } from '../invocation.js';
-import { isBinaryPath, githubReadClient } from '../github-read.js';
+import { assertRepoRelativePath, isBinaryPath, githubReadClient } from '../github-read.js';
 import type { GithubConfigStore } from '../github-config.js';
 import { createApproval, hashPreview } from '../approval-bridge.js';
 
@@ -46,18 +46,33 @@ export function createFilesProposeWriteHandler(deps: FilesProposeWriteDeps): Too
 
     const current = await fetchCurrent(client, params.path);
     const isBinary = isBinaryPath(params.path);
+    // A text file proposed as base64 must be diffed as text: the current
+    // content comes back decoded, so comparing it to the raw base64 would
+    // show every line as changed.
+    const proposedText =
+      !isBinary && params.encoding === 'base64'
+        ? Buffer.from(params.content, 'base64').toString('utf-8')
+        : params.content;
     const unified = isBinary
       ? buildBinaryPlaceholder(params.path, current === null)
-      : unifiedDiff(params.path, current?.content ?? '', params.content, current === null);
+      : unifiedDiff(params.path, current?.content ?? '', proposedText, current === null);
     const diff = {
       unified,
       baseSha: current?.sha ?? '',
       isCreate: current === null,
       isBinary,
     };
+    // The browser commits with its own GitHub settings. Recording which
+    // repo and branch this diff was made against lets it refuse to apply
+    // the change somewhere else.
     const preview = {
       path: params.path,
       message: params.message,
+      repo: {
+        owner: config.owner,
+        repo: config.repo,
+        branch: config.branch ?? 'main',
+      },
       diff,
     };
 
@@ -120,6 +135,10 @@ function buildBinaryPlaceholder(path: string, isCreate: boolean): string {
 // per the standard `diff -u` default.
 const CONTEXT_LINES = 3;
 
+/** The LCS table is n×m; past this many cells the preview would need
+ *  gigabytes of memory, so a summary is shown instead of a diff. */
+export const MAX_DIFF_CELLS = 4_000_000;
+
 export function unifiedDiff(
   path: string,
   oldText: string,
@@ -128,9 +147,13 @@ export function unifiedDiff(
 ): string {
   const a = oldText.length === 0 ? [] : oldText.split('\n');
   const b = newText.length === 0 ? [] : newText.split('\n');
-  const ops = diffLines(a, b);
 
   const header = isCreate ? `--- /dev/null\n+++ b/${path}\n` : `--- a/${path}\n+++ b/${path}\n`;
+
+  if ((a.length + 1) * (b.length + 1) > MAX_DIFF_CELLS) {
+    return header + `(diff too large to show: ${a.length} lines -> ${b.length} lines)\n`;
+  }
+  const ops = diffLines(a, b);
 
   if (ops.every((op) => op.kind === 'eq')) {
     return header;
@@ -206,7 +229,10 @@ function collectHunks(
     // the next change is far enough away to start a new hunk).
     let end = idx;
     while (end < ops.length) {
-      if (ops[end]!.kind === 'eq' && runLengthFrom(ops, end, 'eq') >= CONTEXT_LINES * 2) {
+      // A gap of exactly 2 × CONTEXT_LINES is fully used as context by
+      // both neighbours, so it stays in one hunk (as `diff -u` does);
+      // splitting there printed those lines twice.
+      if (ops[end]!.kind === 'eq' && runLengthFrom(ops, end, 'eq') > CONTEXT_LINES * 2) {
         break;
       }
       end++;
@@ -296,11 +322,18 @@ function parseInput(input: unknown): FilesProposeWriteInput {
   if (typeof i['path'] !== 'string' || i['path'].length === 0) {
     throw badInput('files.propose_write input.path must be a non-empty string');
   }
+  assertRepoRelativePath(i['path']);
+  if (i['path'].endsWith('/')) {
+    throw badInput('files.propose_write input.path must name a file, not a directory');
+  }
   if (typeof i['content'] !== 'string') {
     throw badInput('files.propose_write input.content must be a string');
   }
   if (i['encoding'] !== 'utf-8' && i['encoding'] !== 'base64') {
     throw badInput("files.propose_write input.encoding must be 'utf-8' or 'base64'");
+  }
+  if (i['encoding'] === 'base64' && !isBase64(i['content'])) {
+    throw badInput('files.propose_write input.content is not valid base64');
   }
   if (typeof i['message'] !== 'string' || i['message'].length === 0) {
     throw badInput('files.propose_write input.message must be a non-empty string');
@@ -311,6 +344,11 @@ function parseInput(input: unknown): FilesProposeWriteInput {
     encoding: i['encoding'] as 'utf-8' | 'base64',
     message: i['message'],
   };
+}
+
+function isBase64(s: string): boolean {
+  const compact = s.replace(/\s+/g, '');
+  return compact.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(compact);
 }
 
 function badInput(message: string): Error {

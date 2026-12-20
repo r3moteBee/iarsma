@@ -35,12 +35,29 @@ const EMAIL_SET_OK_BODY = JSON.stringify({
   ],
 });
 
-function makeTwoStageFetch(sessionBody: string, setBody: string, setStatus = 200): typeof fetch {
+function mailboxRoleBody(role: string | null): string {
+  return JSON.stringify({
+    methodResponses: [
+      ['Mailbox/get', { accountId: 'c', list: [{ id: 'Mb-drafts', role }], notFound: [] }, '0'],
+    ],
+  });
+}
+
+/** Session, then the Drafts-mailbox check, then Email/set. */
+function makeTwoStageFetch(
+  sessionBody: string,
+  setBody: string,
+  setStatus = 200,
+  mailboxRole: string | null = 'drafts',
+): typeof fetch {
   let call = 0;
   return vi.fn(async () => {
     call += 1;
     if (call === 1) {
       return new Response(sessionBody, { status: 200, statusText: 'OK' });
+    }
+    if (call === 2) {
+      return new Response(mailboxRoleBody(mailboxRole), { status: 200, statusText: 'OK' });
     }
     return new Response(setBody, {
       status: setStatus,
@@ -109,7 +126,7 @@ describe('createMailDraftHandler — commit', () => {
       threadId: 'T-001',
       size: 256,
     });
-    expect((fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(2);
+    expect((fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(3);
   });
 
   it('surfaces a jmap_set_error when Email/set rejects', async () => {
@@ -139,6 +156,25 @@ describe('createMailDraftHandler — commit', () => {
       expect((e as Error).message).toContain('invalidProperties');
     }
   });
+});
+
+describe('createMailDraftHandler — Drafts mailbox only', () => {
+  it.each([['inbox'], [null]])(
+    'refuses to create the draft in a mailbox with role %s',
+    async (role) => {
+      const fetchSpy = makeTwoStageFetch(SESSION_BODY, EMAIL_SET_OK_BODY, 200, role);
+      const handler = createMailDraftHandler({
+        jmapBaseUrl: 'https://x',
+        bearerToken: 'tok',
+        fetch: fetchSpy,
+      });
+      await expect(handler(SAMPLE_INPUT, { dryRun: false, scopes: SCOPES })).rejects.toMatchObject({
+        code: 'invalid_input',
+      });
+      // Session + Mailbox/get only: Email/set is never sent.
+      expect((fetchSpy as unknown as { mock: { calls: unknown[] } }).mock.calls).toHaveLength(2);
+    },
+  );
 });
 
 describe('createMailDraftHandler — input validation', () => {

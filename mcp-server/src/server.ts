@@ -10,11 +10,11 @@
  *  Tool listing (ListToolsRequest)
  * ─────────────────────────────────────────────────────────────────────────
  *
- * When a `getAgentScopes` resolver is provided (HTTP/SSE transport), the
- * ListTools handler filters the tool list by the agent's scope set using
- * the centralized TOOL_SCOPES constant. Agents only see tools they can
- * call. When no resolver is provided (stdio transport / dev mode), all
- * tools are returned — the dispatch layer still enforces scopes on calls.
+ * ListTools returns only tools that have a handler and that the caller's
+ * scopes permit (TOOL_SCOPES), resolved the same way as for calls below:
+ * a `getAgentScopes` resolver if given, else the per-agent key's scopes
+ * from `authInfo`, else `localScopes`. With none of these (tests), every
+ * implemented tool is listed; the dispatch layer still enforces scopes.
  *
  * ─────────────────────────────────────────────────────────────────────────
  *  Tool calls (CallToolRequest)
@@ -104,12 +104,18 @@ export function createIarsmaMcpServer(opts: IarsmaServerOptions): Server {
     { capabilities },
   );
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
-    const allTools = [...opts.tools.values()];
+  server.setRequestHandler(ListToolsRequestSchema, async (_req, extra) => {
+    // Only list tools this server can run: codegen emits a registration
+    // for every capability (calendar, contacts, labels...), and listing
+    // the ones with no handler just gives agents `not_implemented`.
+    const allTools = [...opts.tools.values()].filter(
+      (t) => opts.handlers === undefined || opts.handlers.has(t.name),
+    );
 
-    // List-time scope filtering: when an identity is available, only return
-    // tools the agent's scopes permit. In dev mode (no identity), return all.
-    const agentScopes = opts.getAgentScopes?.();
+    // List-time scope filtering, with the same scope resolution CallTool
+    // uses: the per-agent key's scopes, else the operator's localScopes.
+    const authInfo = extra.authInfo as { scopes?: ScopeSet } | undefined;
+    const agentScopes = opts.getAgentScopes?.() ?? authInfo?.scopes ?? opts.localScopes;
     const filtered =
       agentScopes !== undefined ? filterToolsByScope(allTools, agentScopes) : allTools;
 

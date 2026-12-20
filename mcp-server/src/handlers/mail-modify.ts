@@ -16,7 +16,10 @@
 
 import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
 import type { ToolHandler } from '../invocation.js';
+import type { MailModifyInput } from './mail-modify-input.js';
+import { withTimeout } from '../fetch-timeout.js';
 import { resolveBearer } from './_resolve-bearer.js';
+import { normalizeMailModifyInput } from './mail-modify-input.js';
 import {
   type SessionGetDeps as JmapDeps,
   loadSessionGetDeps,
@@ -26,15 +29,8 @@ import {
 export { JmapConfigError as MailModifyConfigError, loadSessionGetDeps as loadMailModifyDeps };
 export type MailModifyDeps = JmapDeps;
 
-export type MailModifyPatch = {
-  readonly mailboxIds?: Readonly<Record<string, boolean>>;
-  readonly keywords?: Readonly<Record<string, boolean>>;
-};
-
-export type MailModifyInput = {
-  readonly emailIds: readonly string[];
-  readonly patch: MailModifyPatch;
-};
+export type { MailModifyInput, MailModifyPatch } from './mail-modify-input.js';
+export { normalizeMailModifyInput };
 
 export type MailModifyResult = {
   readonly modifiedCount: number;
@@ -165,35 +161,7 @@ function parseEmailSetUpdateResponse(body: string): MailModifyResult {
 }
 
 function parseInput(input: unknown): MailModifyInput {
-  if (input === null || typeof input !== 'object') {
-    throw badInput('mail.modify input must be an object');
-  }
-  const i = input as Record<string, unknown>;
-  if (!Array.isArray(i.emailIds) || i.emailIds.length === 0) {
-    throw badInput('mail.modify input.emailIds must be a non-empty array of strings');
-  }
-  for (const id of i.emailIds) {
-    if (typeof id !== 'string') {
-      throw badInput('mail.modify input.emailIds must contain only strings');
-    }
-  }
-  if (i.patch === null || typeof i.patch !== 'object') {
-    throw badInput('mail.modify input.patch must be an object');
-  }
-  const patch = i.patch as Record<string, unknown>;
-  if (patch.mailboxIds === undefined && patch.keywords === undefined) {
-    throw badInput('mail.modify input.patch must contain at least one of mailboxIds or keywords');
-  }
-  return {
-    emailIds: i.emailIds as string[],
-    patch: patch as MailModifyPatch,
-  };
-}
-
-function badInput(message: string): Error {
-  const err = new Error(message);
-  (err as Error & { code?: string }).code = 'invalid_input';
-  return err;
+  return normalizeMailModifyInput(input);
 }
 
 async function tryFetch(
@@ -202,7 +170,7 @@ async function tryFetch(
   init: RequestInit,
 ): Promise<Response> {
   try {
-    return await fetchImpl(url, init);
+    return await fetchImpl(url, withTimeout(init));
   } catch (e) {
     throw new Error(`JMAP fetch failed: ${e instanceof Error ? e.message : String(e)}`);
   }

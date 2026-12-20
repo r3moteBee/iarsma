@@ -13,6 +13,7 @@
  */
 
 import { session as jmapClientSession } from '@iarsma/wasm-bindings/jmap-client';
+import { withTimeout } from './fetch-timeout.js';
 
 export type ApprovalParams = {
   readonly toolName: string;
@@ -40,13 +41,16 @@ export async function createApproval(
 ): Promise<string> {
   const fetchImpl = deps.fetch ?? fetch;
   const sessionUrl = `${deps.jmapBaseUrl.replace(/\/$/, '')}/.well-known/jmap`;
-  const sessionResp = await fetchImpl(sessionUrl, {
-    method: 'GET',
-    headers: {
-      accept: 'application/json',
-      authorization: `Bearer ${deps.stalwartApiKey}`,
-    },
-  });
+  const sessionResp = await fetchImpl(
+    sessionUrl,
+    withTimeout({
+      method: 'GET',
+      headers: {
+        accept: 'application/json',
+        authorization: `Bearer ${deps.stalwartApiKey}`,
+      },
+    }),
+  );
   if (!sessionResp.ok) {
     throw makeError(
       sessionResp.status,
@@ -99,15 +103,18 @@ export async function createApproval(
     ],
   });
 
-  const resp = await fetchImpl(session.apiUrl, {
-    method: 'POST',
-    headers: {
-      accept: 'application/json',
-      'content-type': 'application/json',
-      authorization: `Bearer ${deps.stalwartApiKey}`,
-    },
-    body: emailBody,
-  });
+  const resp = await fetchImpl(
+    session.apiUrl,
+    withTimeout({
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        authorization: `Bearer ${deps.stalwartApiKey}`,
+      },
+      body: emailBody,
+    }),
+  );
   if (!resp.ok) {
     throw makeError(resp.status, `Approval Email/set returned ${resp.status} ${resp.statusText}`);
   }
@@ -151,15 +158,18 @@ async function ensureMailbox(
     using: JMAP_USING_MAIL,
     methodCalls: [['Mailbox/query', { accountId, filter: { name: APPROVAL_MAILBOX_NAME } }, '0']],
   });
-  const queryResp = await fetchImpl(apiUrl, {
-    method: 'POST',
-    headers: {
-      accept: 'application/json',
-      'content-type': 'application/json',
-      authorization: `Bearer ${token}`,
-    },
-    body: queryBody,
-  });
+  const queryResp = await fetchImpl(
+    apiUrl,
+    withTimeout({
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        authorization: `Bearer ${token}`,
+      },
+      body: queryBody,
+    }),
+  );
   if (!queryResp.ok) {
     throw makeError(
       queryResp.status,
@@ -180,15 +190,18 @@ async function ensureMailbox(
       ['Mailbox/set', { accountId, create: { m0: { name: APPROVAL_MAILBOX_NAME } } }, '0'],
     ],
   });
-  const createResp = await fetchImpl(apiUrl, {
-    method: 'POST',
-    headers: {
-      accept: 'application/json',
-      'content-type': 'application/json',
-      authorization: `Bearer ${token}`,
-    },
-    body: createBody,
-  });
+  const createResp = await fetchImpl(
+    apiUrl,
+    withTimeout({
+      method: 'POST',
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        authorization: `Bearer ${token}`,
+      },
+      body: createBody,
+    }),
+  );
   if (!createResp.ok) {
     throw makeError(
       createResp.status,
