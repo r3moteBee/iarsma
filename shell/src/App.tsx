@@ -1056,10 +1056,14 @@ function SignedInShell({
   useEffect(() => {
     if (activeView !== 'approvals') return;
     let cancelled = false;
-    // All statuses, so the Approved / Denied / All tabs have something to
-    // show; the view filters by tab.
-    approvalStore
-      .list()
+    // Every pending request, plus the most recent settled ones so the
+    // Approved / Denied / All tabs have something to show (the view
+    // filters by tab). Settled requests pile up, so those are capped.
+    Promise.all([approvalStore.list({ status: 'pending' }), approvalStore.list({ limit: 100 })])
+      .then(([pending, recent]) => {
+        const seen = new Set(pending.map((a) => a.id));
+        return [...pending, ...recent.filter((a) => !seen.has(a.id))];
+      })
       .then((list) => {
         if (!cancelled) {
           setApprovals(list);

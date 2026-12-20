@@ -152,6 +152,16 @@ describe('pickMailModifyInput', () => {
     });
   });
 
+  it('accepts a keyword-only change (a $draft change waits for approval) and removes with null', () => {
+    expect(
+      pickMailModifyInput({ emailIds: ['e1'], patch: { keywords: { $draft: false } } }),
+    ).toEqual({ emailIds: ['e1'], patch: { keywords: { $draft: null } } });
+  });
+
+  it('rejects a patch with nothing to change', () => {
+    expect(pickMailModifyInput({ emailIds: ['e1'], patch: {} })).toBeNull();
+  });
+
   it('rejects a malformed patch', () => {
     expect(pickMailModifyInput({ emailIds: ['e1'], patch: { mailboxIds: '{bad' } })).toBeNull();
   });

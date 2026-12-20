@@ -75,7 +75,7 @@ export function prepareApprovedAction(
     case 'mail.modify': {
       const input = pickMailModifyInput(approval.params);
       if (input === null) {
-        throw new Error('mail.modify approval is missing emailIds or a mailbox change.');
+        throw new Error('mail.modify approval is missing emailIds or a change to make.');
       }
       return async () => {
         await invoker.invoke('mail.modify', input);
@@ -194,12 +194,22 @@ export function pickMailModifyInput(raw: unknown): MailModifyInput | null {
   // the published schema made JSON text; accept both forms.
   const mailboxIds = booleanMap(patch.mailboxIds);
   const keywords = booleanMap(patch.keywords);
-  if (mailboxIds === null || keywords === null || mailboxIds === undefined) return null;
+  if (mailboxIds === null || keywords === null) return null;
+  // A folder change, or a keyword change that still needs approval
+  // (setting or clearing $draft), or both.
+  if (mailboxIds === undefined && keywords === undefined) return null;
   return {
     emailIds: ids as string[],
     patch: {
-      mailboxIds,
-      ...(keywords !== undefined ? { keywords } : {}),
+      ...(mailboxIds !== undefined ? { mailboxIds } : {}),
+      // JMAP removes a keyword by patching it to null, not false.
+      ...(keywords !== undefined
+        ? {
+            keywords: Object.fromEntries(
+              Object.entries(keywords).map(([k, v]) => [k, v ? true : null]),
+            ),
+          }
+        : {}),
     },
   };
 }

@@ -370,7 +370,8 @@ function MailModifyApprovalBody({
   return (
     <>
       <p data-testid="approval-mail-modify" style={{ margin: '0 0 var(--space-sm)' }}>
-        Change the folders of {count} {count === 1 ? 'email' : 'emails'}
+        {changes.length > 0 ? 'Change the folders of' : 'Change'} {count}{' '}
+        {count === 1 ? 'email' : 'emails'}
       </p>
       <ul style={{ margin: 0 }}>
         {[...changes, ...keywordChanges].map((c) => (
