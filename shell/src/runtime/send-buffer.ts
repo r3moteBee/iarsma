@@ -28,6 +28,16 @@ export type SendHold = {
   readonly remainingMs: number;
 };
 
+/** A held send whose real mail.send failed when its timer fired. The
+ *  composer is long closed by then, so the buffer keeps it until the user
+ *  dismisses it (the send toast shows it). */
+export type SendFailure = {
+  readonly id: string;
+  readonly params: MailSendInput;
+  readonly message: string;
+  readonly failedAtMs: number;
+};
+
 export type CreateSendBufferOptions = {
   /** Called when a hold's timer fires. Should issue the real
    *  mail.send through the production invoker chain. */
@@ -56,6 +66,10 @@ export interface SendBuffer {
   cancel(holdId: string): void;
   /** Snapshot of active holds with remainingMs computed at call time. */
   list(): readonly SendHold[];
+  /** Holds whose send failed when it fired, oldest first. */
+  failures(): readonly SendFailure[];
+  /** Forget a failure once the user has seen it. */
+  dismissFailure(id: string): void;
 }
 
 type Entry = {
@@ -69,6 +83,7 @@ type Entry = {
 export function createSendBuffer(opts: CreateSendBufferOptions): SendBuffer {
   const now = opts.now ?? (() => Date.now());
   const holds = new Map<string, Entry>();
+  const failed = new Map<string, SendFailure>();
   let nextId = 1;
 
   return {
@@ -87,6 +102,7 @@ export function createSendBuffer(opts: CreateSendBufferOptions): SendBuffer {
           } catch (e) {
             // eslint-disable-next-line no-console
             console.warn('[iarsma] send-buffer onFire failed:', e);
+            failed.set(id, { id, params, message: describeError(e), failedAtMs: now() });
             return; // Don't purge a draft when the send didn't go.
           }
           // PR 26 — purge the autosaved draft only after the real
@@ -117,6 +133,12 @@ export function createSendBuffer(opts: CreateSendBufferOptions): SendBuffer {
       clearTimeout(e.timer);
       holds.delete(holdId);
     },
+    failures() {
+      return [...failed.values()];
+    },
+    dismissFailure(id) {
+      failed.delete(id);
+    },
     list() {
       const t = now();
       const out: SendHold[] = [];
@@ -132,4 +154,12 @@ export function createSendBuffer(opts: CreateSendBufferOptions): SendBuffer {
       return out;
     },
   };
+}
+
+function describeError(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (e !== null && typeof e === 'object' && 'message' in e) {
+    return String((e as { message: unknown }).message);
+  }
+  return String(e);
 }

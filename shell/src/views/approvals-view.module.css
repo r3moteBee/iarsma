@@ -84,3 +84,10 @@
   color: var(--text-2);
   margin: var(--space-md) 0;
 }
+
+/* Approve / Deny failures (e.g. GitHub not connected, JMAP refused). */
+.error {
+  margin: var(--space-xs, 4px) 0 0;
+  color: var(--destructive, #b42318);
+  font-size: var(--text-sm, 13px);
+}

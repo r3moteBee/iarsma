@@ -59,13 +59,13 @@ import { themePreferenceAtom, resolveTheme } from './runtime/theme.js';
 import { accentAtom, applyAppearance, densityAtom } from './runtime/appearance.js';
 import { hiddenCalendarIdsAtom, toggleCalendarId } from './runtime/calendar-visibility.js';
 import { createSendBuffer, type SendBuffer } from './runtime/send-buffer.js';
-import { SendBufferProvider, useOutboxCount } from './runtime/send-buffer-context.js';
-import type {
-  MailModifyInput,
-  MailSendInput,
-  MailSendResult,
-  Session,
-} from './runtime/jmap-client.js';
+import {
+  SendBufferProvider,
+  useOutboxCount,
+  useSendBufferOrNull,
+} from './runtime/send-buffer-context.js';
+import { sendDelayMsAtom } from './runtime/send-delay-state.js';
+import type { MailSendInput, MailSendResult, Session } from './runtime/jmap-client.js';
 import type { LabelDef } from './runtime/label-registry.js';
 import { DEFAULT_LABEL_COLOR } from './runtime/label-registry.js';
 import { pushGenerationAtom, usePushSubscription } from './runtime/push-subscription.js';
@@ -86,6 +86,7 @@ import {
   type CommitHistoryEntry,
 } from './views/files-view.js';
 import { githubClient, type GitHubConfig } from './runtime/github-client.js';
+import { prepareApprovedAction } from './runtime/approved-actions.js';
 import {
   indexedDbGitHubConfigStore,
   inMemoryGitHubConfigStore,
@@ -413,6 +414,14 @@ function Shell({ config }: { readonly config: ShellConfig }) {
  * The summary is a one-line human-readable description of what the agent
  * is asking for — derived from the tool name + params.
  */
+function describeError(e: unknown): string {
+  if (e instanceof Error) return e.message;
+  if (e !== null && typeof e === 'object' && 'message' in e) {
+    return String((e as { message: unknown }).message);
+  }
+  return String(e);
+}
+
 function toApprovalCard(req: ApprovalRequest): {
   readonly id: string;
   readonly toolName: string;
@@ -466,150 +475,6 @@ function summarizeApproval(req: ApprovalRequest): string {
   }
 }
 
-/**
- * Validate an approved action and return the function that runs it
- * (Phase 5b, D-053; mail tools D-062).
- *
- * The MCP server appends pending approvals but never executes them — the
- * browser holds the credentials (the user's GitHub PAT, the user's JMAP
- * session). When the human approves, the caller validates the action here,
- * flips the approval keyword to `$approval_approved`, and only then runs
- * the returned function, so a failed keyword write can't lead to a second
- * run of the same approval.
- *
- * Per-tool dispatch is intentionally explicit (no registry of executors)
- * so the auth posture for each new approve-able tool is reviewed
- * individually before it lands.
- */
-function prepareApprovedAction(
-  approval: ApprovalRequest,
-  gh: ReturnType<typeof githubClient> | null,
-  invoker: Invoker,
-): () => Promise<void> {
-  switch (approval.toolName) {
-    case 'mail.send': {
-      // D-062: an agent's send runs as the user's own commit, through the
-      // logging invoker, with only the fields the Approvals card showed.
-      const input = pickMailSendInput(approval.params);
-      if (input === null) {
-        throw new Error('mail.send approval is missing recipients, subject, identity or body.');
-      }
-      return async () => {
-        await invoker.invoke('mail.send', input);
-      };
-    }
-    case 'mail.delete': {
-      const params = approval.params as { emailIds?: unknown } | null;
-      const ids = params?.emailIds;
-      if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) {
-        throw new Error('mail.delete approval is missing emailIds.');
-      }
-      const emailIds = ids as string[];
-      return async () => {
-        await invoker.invoke('mail.delete', { emailIds });
-      };
-    }
-    case 'mail.modify': {
-      const input = pickMailModifyInput(approval.params);
-      if (input === null) {
-        throw new Error('mail.modify approval is missing emailIds or a mailbox change.');
-      }
-      return async () => {
-        await invoker.invoke('mail.modify', input);
-      };
-    }
-    case 'files.propose_write': {
-      if (gh === null) {
-        throw new Error(
-          'Cannot execute files.propose_write — GitHub is not connected in the browser. ' +
-            'Connect it under Settings → Files before approving.',
-        );
-      }
-      const params = approval.params as {
-        path?: unknown;
-        content?: unknown;
-        message?: unknown;
-      };
-      const preview = approval.preview as {
-        diff?: { baseSha?: unknown; isCreate?: unknown };
-      };
-      if (
-        typeof params.path !== 'string' ||
-        typeof params.content !== 'string' ||
-        typeof params.message !== 'string'
-      ) {
-        throw new Error('files.propose_write approval is missing path/content/message.');
-      }
-      const { path, content, message } = params;
-      const baseSha =
-        typeof preview.diff?.baseSha === 'string' && preview.diff.baseSha.length > 0
-          ? preview.diff.baseSha
-          : undefined;
-      return async () => {
-        await gh.write(path, content, message, ...(baseSha !== undefined ? [baseSha] : []));
-      };
-    }
-    default:
-      throw new Error(
-        `Approval execution for tool '${approval.toolName}' is not wired in this browser build.`,
-      );
-  }
-}
-
-/**
- * Copy only the `MailSendInput` fields the Approvals card renders, so an
- * agent can't slip an unseen field into an approved send.
- */
-function pickMailSendInput(raw: unknown): MailSendInput | null {
-  if (raw === null || typeof raw !== 'object') return null;
-  const p = raw as Partial<MailSendInput>;
-  if (
-    typeof p.sentMailboxId !== 'string' ||
-    typeof p.identityId !== 'string' ||
-    p.from === undefined ||
-    !Array.isArray(p.to) ||
-    typeof p.subject !== 'string' ||
-    (p.bodyText === undefined && p.bodyHtml === undefined)
-  ) {
-    return null;
-  }
-  return {
-    sentMailboxId: p.sentMailboxId,
-    identityId: p.identityId,
-    from: p.from,
-    to: p.to,
-    subject: p.subject,
-    ...(p.cc !== undefined ? { cc: p.cc } : {}),
-    ...(p.bcc !== undefined ? { bcc: p.bcc } : {}),
-    ...(p.bodyText !== undefined ? { bodyText: p.bodyText } : {}),
-    ...(p.bodyHtml !== undefined ? { bodyHtml: p.bodyHtml } : {}),
-    ...(p.inReplyTo !== undefined ? { inReplyTo: p.inReplyTo } : {}),
-    ...(p.references !== undefined ? { references: p.references } : {}),
-    ...(p.sendAt !== undefined ? { sendAt: p.sendAt } : {}),
-    ...(p.attachments !== undefined ? { attachments: p.attachments } : {}),
-  };
-}
-
-function pickMailModifyInput(raw: unknown): MailModifyInput | null {
-  if (raw === null || typeof raw !== 'object') return null;
-  const p = raw as { emailIds?: unknown; patch?: unknown };
-  const ids = p.emailIds;
-  if (!Array.isArray(ids) || ids.length === 0 || !ids.every((id) => typeof id === 'string')) {
-    return null;
-  }
-  const patch = p.patch as MailModifyInput['patch'] | null | undefined;
-  if (patch === null || typeof patch !== 'object' || patch.mailboxIds === undefined) {
-    return null;
-  }
-  return {
-    emailIds: ids as string[],
-    patch: {
-      mailboxIds: patch.mailboxIds,
-      ...(patch.keywords !== undefined ? { keywords: patch.keywords } : {}),
-    },
-  };
-}
-
 /** SegmentedControl options for the mail layout toggle. Icon glyphs
  *  match the §12 mockup: two vertical bars = side-by-side, two
  *  horizontal bars = stacked. */
@@ -654,6 +519,9 @@ function SignedInShell({
   const isDesktop = breakpoint === 'desktop';
   // P1.3 — let the sidebar Help button open the shortcuts overlay.
   const setKeyboardHelpOpen = useSetAtom(keyboardHelpOpenAtom);
+  // Approved agent sends wait out the same send delay as the user's own.
+  const sendBuffer = useSendBufferOrNull();
+  const sendDelayMs = useAtomValue(sendDelayMsAtom);
 
   // PR 46 — bidirectional sync between window.location and the
   // view / mailbox / thread / search atoms. The hook reads the URL
@@ -1151,6 +1019,7 @@ function SignedInShell({
     [config, getAuthTokenAsync],
   );
   const [approvals, setApprovals] = useState<readonly ApprovalRequest[]>([]);
+  const [approvalsError, setApprovalsError] = useState<string | null>(null);
 
   // ─── GitHub Files state ─────────────────────────────────────────
   const githubConfigStore = useMemo(
@@ -1187,13 +1056,25 @@ function SignedInShell({
   useEffect(() => {
     if (activeView !== 'approvals') return;
     let cancelled = false;
-    approvalStore
-      .list({ status: 'pending' })
-      .then((list) => {
-        if (!cancelled) setApprovals(list);
+    // Every pending request, plus the most recent settled ones so the
+    // Approved / Denied / All tabs have something to show (the view
+    // filters by tab). Settled requests pile up, so those are capped.
+    Promise.all([approvalStore.list({ status: 'pending' }), approvalStore.list({ limit: 100 })])
+      .then(([pending, recent]) => {
+        const seen = new Set(pending.map((a) => a.id));
+        return [...pending, ...recent.filter((a) => !seen.has(a.id))];
       })
-      .catch(() => {
-        if (!cancelled) setApprovals([]);
+      .then((list) => {
+        if (!cancelled) {
+          setApprovals(list);
+          setApprovalsError(null);
+        }
+      })
+      .catch((e: unknown) => {
+        if (!cancelled) {
+          setApprovals([]);
+          setApprovalsError(describeError(e));
+        }
       });
     return () => {
       cancelled = true;
@@ -1726,16 +1607,37 @@ function SignedInShell({
           ) : activeView === 'approvals' ? (
             <ApprovalsView
               approvals={approvals.map(toApprovalCard)}
+              mailboxName={(mailboxId) =>
+                mailboxListResult.data?.find((m) => m.id === mailboxId)?.name
+              }
+              {...(approvalsError !== null ? { loadError: approvalsError } : {})}
               onApprove={async (id) => {
                 const approval = approvals.find((a) => a.id === id);
                 if (approval === undefined) return;
                 // Validate first, then mark approved, then run: if marking
                 // fails nothing has run, and a run that fails can't be
-                // re-approved into a second send.
-                const run = prepareApprovedAction(approval, gh, invoker);
-                await approvalStore.approve(id);
-                await run();
-                setCrudRefresh((n) => n + 1);
+                // re-approved into a second send. Errors reach the card.
+                const run = prepareApprovedAction(approval, {
+                  gh,
+                  ghRepo:
+                    githubConfig !== null
+                      ? {
+                          owner: githubConfig.owner,
+                          repo: githubConfig.repo,
+                          branch: githubConfig.branch || 'main',
+                        }
+                      : null,
+                  invoker,
+                  ...(sendBuffer !== null && sendDelayMs > 0
+                    ? { sendLater: (input) => void sendBuffer.enqueue(input, sendDelayMs) }
+                    : {}),
+                });
+                try {
+                  await approvalStore.approve(id);
+                  await run();
+                } finally {
+                  setCrudRefresh((n) => n + 1);
+                }
               }}
               onDeny={async (id) => {
                 await approvalStore.deny(id);
